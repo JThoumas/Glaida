@@ -30,10 +30,14 @@ import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ChipChoice
 
-/** Create or edit a destination. Pick a folder with the system picker, or type "Music/Lo-fi". */
+/**
+ * Create or edit a destination. Pick a folder with the system picker, or type "Music/Lo-fi". [taken] maps the
+ * paths of the other saved folders to their names, so a duplicate is caught before saving.
+ */
 @Composable
 fun FolderDialog(
     initial: Destination?,
+    taken: Map<String, String>,
     defaultKind: String = "any",
     onDismiss: () -> Unit,
     onSave: (Destination) -> Unit,
@@ -43,6 +47,7 @@ fun FolderDialog(
     var path by remember { mutableStateOf(initial?.path?.let { Storage.display(it) } ?: "") }
     var kind by remember { mutableStateOf(initial?.kind ?: defaultKind) }
     var sub by remember { mutableStateOf(initial?.playlistSubfolder ?: false) }
+    val clash = path.takeIf { it.isNotBlank() }?.let { taken[Storage.resolve(it)] }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -66,7 +71,10 @@ fun FolderDialog(
                 OutlinedTextField(
                     value = path, onValueChange = { path = it }, label = { Text("Folder") },
                     placeholder = { Text("Music/Lo-fi") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    supportingText = { Text("Relative to internal storage, or browse for any folder.") },
+                    isError = clash != null,
+                    supportingText = {
+                        Text(if (clash != null) "Already saved as “$clash”" else "Relative to internal storage, or browse for any folder.")
+                    },
                     trailingIcon = {
                         IconButton({ picker.launch(null) }) { Icon(Icons.Rounded.FolderOpen, "Browse") }
                     },
@@ -91,7 +99,7 @@ fun FolderDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && path.isNotBlank(),
+                enabled = name.isNotBlank() && path.isNotBlank() && clash == null,
                 onClick = {
                     onSave(
                         (initial ?: Destination(name = "", path = "")).copy(

@@ -20,16 +20,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -54,9 +60,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.glaida.R
+import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
+import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
@@ -77,6 +85,17 @@ fun Onboarding(onDone: () -> Unit) {
     var notif by remember { mutableStateOf(Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
     var battery by remember { mutableStateOf(ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)) }
     val picked = remember { mutableStateListOf("Music", "Podcasts", "Movies") }
+    // Folders you already keep media in, added with the system picker on the last step (D7).
+    val own = remember { mutableStateListOf<Destination>() }
+    val treePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val p = uri?.let { Storage.treeUriToPath(it) }
+        when {
+            uri == null -> Unit
+            p == null -> android.widget.Toast.makeText(ctx, "Pick a folder on internal storage or an SD card", android.widget.Toast.LENGTH_SHORT).show()
+            own.none { it.path == p } -> own += Destination(name = p.substringAfterLast('/').ifBlank { "Folder" }, path = p, kind = "any")
+        }
+    }
+    val lastStep = 3
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         battery = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
@@ -88,14 +107,14 @@ fun Onboarding(onDone: () -> Unit) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(Dimens.Gutter)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    repeat(3) { i ->
+                    repeat(lastStep + 1) { i ->
                         Box(
                             Modifier.padding(4.dp).size(if (i == step) 24.dp else 8.dp, 8.dp).clip(CircleShape)
                                 .background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                         )
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Gutter)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.Gutter)) {
                     when (step) {
                         0 -> {
                             Spacer(Modifier.height(24.dp))
@@ -123,7 +142,7 @@ fun Onboarding(onDone: () -> Unit) {
                                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
                             }
                         }
-                        else -> {
+                        2 -> {
                             Text("Download folders", style = MaterialTheme.typography.headlineMedium)
                             Text("Select the folders to create. You can add or change folders later in the Folders tab.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             starterFolders.forEach { (name, path, _) ->
@@ -136,6 +155,36 @@ fun Onboarding(onDone: () -> Unit) {
                                 }
                             }
                         }
+                        else -> {
+                            Text("Your folders", style = MaterialTheme.typography.headlineMedium)
+                            Text(
+                                "Already keep songs or videos somewhere? Add those folders so downloads can go there too. This step is optional.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            own.forEachIndexed { i, d ->
+                                Column(
+                                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer)
+                                        .padding(start = Dimens.Gutter, end = 4.dp, top = 4.dp, bottom = Dimens.Inner),
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(d.name, style = MaterialTheme.typography.titleMedium)
+                                            Text(Storage.display(d.path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        IconButton({ own.removeAt(i) }) { Icon(Icons.Rounded.Close, "Remove") }
+                                    }
+                                    ChipChoice(
+                                        listOf("any" to "Anything", "audio" to "Audio", "video" to "Video"),
+                                        d.kind, { own[i] = d.copy(kind = it) },
+                                    )
+                                }
+                            }
+                            FilledTonalButton({ treePicker.launch(null) }, Modifier.fillMaxWidth().height(Dimens.ActionHeight)) {
+                                Icon(Icons.Rounded.CreateNewFolder, null)
+                                Spacer(Modifier.size(Dimens.Inner))
+                                Text("Add a folder")
+                            }
+                        }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +192,7 @@ fun Onboarding(onDone: () -> Unit) {
                     Button(
                         enabled = step != 1 || access,
                         onClick = {
-                            if (step < 2) step++ else scope.launch {
+                            if (step < lastStep) step++ else scope.launch {
                                 val dao = app.db.destinations()
                                 var audioDefaultSet = false
                                 var videoDefaultSet = false
@@ -156,11 +205,13 @@ fun Onboarding(onDone: () -> Unit) {
                                         if (k == "video" && !videoDefaultSet) { st.set(P.defaultVideoDestination, id); videoDefaultSet = true }
                                     }
                                 }
+                                // Folders.save skips a path that is already saved, for example a starter folder.
+                                own.forEach { Folders.save(app.db, app.settings, it) }
                                 st.set(P.onboarded, true)
                                 onDone()
                             }
                         },
-                    ) { Text(if (step < 2) "Continue" else "Get started") }
+                    ) { Text(if (step < lastStep) "Continue" else if (own.isEmpty()) "Skip and get started" else "Get started") }
                 }
             }
         }

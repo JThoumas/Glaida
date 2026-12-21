@@ -17,8 +17,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -41,7 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.glaida.data.P
+import app.glaida.data.FolderMove
 import app.glaida.data.Folders
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
@@ -50,7 +48,6 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.SectionHeader
-import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.PageScaffold
 import app.glaida.ui.common.StorageAccess
 import app.glaida.ui.common.rememberStorageAccess
@@ -71,7 +68,6 @@ val starterFolders = listOf(
 @Composable
 fun FoldersScreen() {
     val app = LocalApp.current
-    val st = LocalSettingsState.current
     val scope = rememberCoroutineScope()
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
     var editing by remember { mutableStateOf<Destination?>(null) }
@@ -80,6 +76,17 @@ fun FoldersScreen() {
     val storage = rememberStorageAccess()
     val access = storage.granted
     var dirsVersion by remember { mutableIntStateOf(0) }
+    var pendingMove by remember { mutableStateOf<Pair<Destination, FolderMove.Plan>?>(null) }
+
+    /** Saves [d]; false (with a toast) when another folder took the path in the meantime. */
+    suspend fun save(d: Destination): Boolean {
+        if (Folders.save(app.db, app.settings, d) is Folders.SaveResult.DuplicatePath) {
+            android.widget.Toast.makeText(app, "That folder is already saved", android.widget.Toast.LENGTH_SHORT).show()
+            return false
+        }
+        if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(d.path) }; dirsVersion++ }
+        return true
+    }
 
     PageScaffold("Folders", onBack = null) {
         if (!access) {
@@ -100,8 +107,6 @@ fun FoldersScreen() {
 
         folders.forEachIndexed { i, d ->
             val exists by produceState(true, d.path, access, dirsVersion) { value = withContext(Dispatchers.IO) { File(d.path).isDirectory } }
-            val isAudioDefault = st[P.defaultAudioDestination] == d.id
-            val isVideoDefault = st[P.defaultVideoDestination] == d.id
             ContentCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
@@ -116,18 +121,6 @@ fun FoldersScreen() {
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                        if (d.kind != "video") AssistChip(
-                            onClick = { st.set(P.defaultAudioDestination, d.id) },
-                            label = { Text(if (isAudioDefault) "Audio default" else "Set audio default") },
-                            leadingIcon = { Icon(if (isAudioDefault) Icons.Rounded.Star else Icons.Rounded.StarBorder, null, Modifier.size(18.dp)) },
-                        )
-                        if (d.kind != "audio") AssistChip(
-                            onClick = { st.set(P.defaultVideoDestination, d.id) },
-                            label = { Text(if (isVideoDefault) "Video default" else "Set video default") },
-                            leadingIcon = { Icon(if (isVideoDefault) Icons.Rounded.Star else Icons.Rounded.StarBorder, null, Modifier.size(18.dp)) },
-                        )
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         IconButton({ scope.launch { app.db.destinations().move(d.id, -1) } }, enabled = i > 0) { Icon(Icons.Rounded.ArrowUpward, "Move up") }
@@ -168,17 +161,38 @@ fun FoldersScreen() {
     }
 
     if (creating || editing != null) {
+        val old = editing
         FolderDialog(
-            initial = editing, onDismiss = { creating = false; editing = null },
+            initial = old,
+            taken = folders.filter { it.id != old?.id }.associate { it.path to it.name },
+            onDismiss = { creating = false; editing = null },
             onSave = { d ->
                 scope.launch {
-                    if (Folders.save(app.db, app.settings, d) is Folders.SaveResult.DuplicatePath) {
-                        android.widget.Toast.makeText(app, "That folder is already saved", android.widget.Toast.LENGTH_SHORT).show()
-                        return@launch
+                    // A new path for a folder that holds files: offer to bring them along (D7).
+                    if (old != null && old.path != d.path && access) {
+                        val others = folders.filter { it.id != d.id }.map { it.path }.toSet()
+                        val plan = withContext(Dispatchers.IO) { FolderMove.scan(old.path, d.path, others) }
+                        if (!plan.isEmpty) { pendingMove = d to plan; return@launch }
                     }
-                    if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(d.path) }; dirsVersion++ }
+                    save(d)
                 }
                 creating = false; editing = null
+            },
+        )
+    }
+    pendingMove?.let { (d, plan) ->
+        AlertDialog(
+            onDismissRequest = { pendingMove = null },
+            title = { Text("Move files to the new folder?") },
+            text = { Text(moveQuestion(plan)) },
+            confirmButton = {
+                TextButton({
+                    pendingMove = null
+                    scope.launch { if (save(d)) moveFiles(app, plan) }
+                }) { Text("Move") }
+            },
+            dismissButton = {
+                TextButton({ pendingMove = null; scope.launch { save(d) } }) { Text("Don't move") }
             },
         )
     }
@@ -190,5 +204,40 @@ fun FoldersScreen() {
             confirmButton = { TextButton({ scope.launch { Folders.remove(app.db, app.settings, d) }; deleting = null }) { Text("Remove") } },
             dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
         )
+    }
+}
+
+private fun count(n: Int, one: String) = "$n $one${if (n == 1) "" else "s"}"
+
+private fun moveQuestion(plan: FolderMove.Plan): String {
+    val what = listOfNotNull(
+        count(plan.files, "file").takeIf { plan.files > 0 },
+        count(plan.folders, "folder").takeIf { plan.folders > 0 },
+    ).joinToString(" and ")
+    val kept = if (plan.kept.isEmpty()) "" else
+        "\n\n${plan.kept.joinToString(", ")} stay${if (plan.kept.size == 1) "s" else ""} where ${if (plan.kept.size == 1) "it is" else "they are"}, because ${if (plan.kept.size == 1) "it holds" else "they hold"} a saved folder."
+    return "Move $what from ${Storage.display(plan.from)} to ${Storage.display(plan.to)}? " +
+        "If you don't, the folder just points at the new place and the files stay where they are.$kept"
+}
+
+/**
+ * Moves the files in the app scope, so leaving the screen doesn't stop it halfway, then fixes history paths
+ * and tells the media store about the old and new places.
+ */
+private fun moveFiles(app: app.glaida.GlaidaApp, plan: FolderMove.Plan) {
+    android.widget.Toast.makeText(app, "Moving files…", android.widget.Toast.LENGTH_SHORT).show()
+    app.appScope.launch {
+        val result = withContext(Dispatchers.IO) { FolderMove.run(plan) }
+        Folders.relinkHistory(app.db, result.moved)
+        withContext(Dispatchers.IO) {
+            val paths = result.moved.flatMap { m ->
+                if (!m.isDir) listOf(m.from, m.to)
+                else File(m.to).walk().filter { it.isFile }.flatMap { f -> sequenceOf(m.from + f.path.removePrefix(m.to), f.path) }.toList()
+            }
+            if (paths.isNotEmpty()) android.media.MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
+        }
+        val msg = if (result.failed.isEmpty()) "Moved ${count(result.moved.size, "item")} to ${Storage.display(plan.to)}"
+        else "Moved ${result.moved.size} of ${result.total}. The rest are still in ${Storage.display(plan.from)}."
+        withContext(Dispatchers.Main) { android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show() }
     }
 }

@@ -75,6 +75,13 @@ interface HistoryDao {
     @Query("UPDATE history SET filePath = :newPath WHERE filePath = :oldPath")
     suspend fun updatePath(oldPath: String, newPath: String)
 
+    /** Rewrites paths inside a moved folder: "<oldDir>/x" becomes "<newDir>/x". substr, not LIKE, so _ and % are literal. */
+    @Query(
+        "UPDATE history SET filePath = :newDir || substr(filePath, length(:oldDir) + 1) " +
+            "WHERE substr(filePath, 1, length(:oldDir) + 1) = :oldDir || '/'"
+    )
+    suspend fun updateDir(oldDir: String, newDir: String)
+
     @Delete
     suspend fun delete(item: HistoryItem)
 

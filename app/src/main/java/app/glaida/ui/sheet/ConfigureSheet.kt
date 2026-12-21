@@ -297,12 +297,15 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
     if (addFolder) {
         FolderDialog(
             initial = null,
+            taken = folders.associate { it.path to it.name },
             defaultKind = when (type) { "audio" -> "audio"; "video" -> "video"; else -> "any" },
             onDismiss = { addFolder = false },
             onSave = { d ->
                 scope.launch {
-                    val dao = app.db.destinations()
-                    val id = dao.insert(d.copy(sortOrder = dao.nextOrder()))
+                    val id = when (val r = Folders.save(app.db, app.settings, d)) {
+                        is Folders.SaveResult.Saved -> r.id
+                        is Folders.SaveResult.DuplicatePath -> r.existing.id
+                    }
                     withContext(Dispatchers.IO) { if (Storage.hasAllFilesAccess(app)) Storage.ensureDir(d.path) }
                     destId = id; userPicked = true
                 }

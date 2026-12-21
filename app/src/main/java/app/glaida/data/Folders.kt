@@ -48,6 +48,12 @@ object Folders {
         return SaveResult.Saved(d.id)
     }
 
+    /** Points history entries at the files' new places after [FolderMove.run]. */
+    suspend fun relinkHistory(db: AppDatabase, moved: List<FolderMove.Move>) {
+        val dao = db.history()
+        moved.forEach { m -> if (m.isDir) dao.updateDir(m.from, m.to) else dao.updatePath(m.from, m.to) }
+    }
+
     /** Removes the shortcut (files are kept), unlinks its history and clears prefs that pointed at it. */
     suspend fun remove(db: AppDatabase, settings: SettingsRepository, d: Destination) {
         db.destinations().remove(d)

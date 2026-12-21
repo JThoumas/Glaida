@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Delete
@@ -30,6 +32,8 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +55,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.glaida.BuildConfig
+import app.glaida.data.Folders
 import app.glaida.data.P
+import app.glaida.data.Pref
+import app.glaida.data.Storage
 import app.glaida.data.db.CommandTemplate
 import app.glaida.download.Files
 import app.glaida.ui.common.ChipChoice
@@ -75,7 +82,7 @@ import kotlinx.coroutines.withContext
 private data class Page(val id: String, val title: String, val summary: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val pages = listOf(
-    Page("general", "General", "Preview sheet, playlists, archive, thumbnails", Icons.Rounded.Tune),
+    Page("general", "General", "Default folders, preview sheet, playlists, archive", Icons.Rounded.Tune),
     Page("format", "Format & quality", "Video, audio, sorting, size limits", Icons.Rounded.Code),
     Page("storage", "Naming & storage", "File names and subfolders", Icons.Rounded.Storage),
     Page("subtitles", "Subtitles", "Languages, embedding, conversion", Icons.Rounded.Subtitles),
@@ -127,6 +134,10 @@ private fun GeneralPage() {
         SwitchRow("Allow mobile data", P.allowCellular)
         SwitchRow("Notifications", P.notifications)
         SwitchRow("Private mode", P.privateMode, "Don't save history or use the download archive")
+    }
+    GroupCard("Default folders") {
+        DefaultFolderRow("Default audio folder", P.defaultAudioDestination, "audio")
+        DefaultFolderRow("Default video folder", P.defaultVideoDestination, "video")
     }
     GroupCard("Avoid duplicates") {
         SwitchRow("Download archive", P.archive, "Remember what you've downloaded and skip it next time")
@@ -185,21 +196,97 @@ private fun FormatPage() {
 @Composable
 private fun StoragePage() {
     GroupCard("File names") {
-        ChoiceRow(
-            "Name template", P.outputTemplate,
-            listOf(
-                "%(title).200B" to "Title",
-                "%(uploader)s - %(title).200B" to "Uploader - Title",
-                "%(artist,uploader)s - %(title).200B" to "Artist - Title",
-                "%(upload_date>%Y-%m-%d)s %(title).200B" to "Date Title",
-            ),
-        )
+        NameTemplateRow()
         SwitchRow("Restrict file names", P.restrictFilenames, "ASCII letters, numbers and underscores only")
         SwitchRow("Number playlist items", P.playlistIndexPrefix, "Prefix files with their position, like “03 - Title”")
     }
     GroupCard("Subfolders") {
         SwitchRow("Folder per site", P.subdirExtractor, "Adds a YouTube / SoundCloud / … folder inside the destination")
         RowScaffold("Playlist subfolders", "Set per folder, in the Folders tab")
+    }
+}
+
+/** Picks which saved folder downloads of [type] go to first (D6). Only folders that take [type] are offered. */
+@Composable
+private fun DefaultFolderRow(title: String, pref: Pref<Long>, type: String) {
+    val app = LocalApp.current
+    val st = LocalSettingsState.current
+    val all by app.db.destinations().observeAll().collectAsState(emptyList())
+    val fitting = all.filter { Folders.fits(it.kind, type) }
+    val current = fitting.firstOrNull { it.id == st[pref] }
+    var open by remember { mutableStateOf(false) }
+    RowScaffold(
+        title,
+        current?.let { "${it.name} · ${Storage.display(it.path)}" } ?: "None: uses the folder you picked last",
+        onClick = { open = true },
+    ) {
+        Box {
+            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(
+                    text = { Text("None") },
+                    trailingIcon = { if (current == null) Icon(Icons.Rounded.Check, null) },
+                    onClick = { st.set(pref, -1L); open = false },
+                )
+                fitting.forEach { d ->
+                    DropdownMenuItem(
+                        text = { Column { Text(d.name); Text(Storage.display(d.path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                        trailingIcon = { if (current?.id == d.id) Icon(Icons.Rounded.Check, null) },
+                        onClick = { st.set(pref, d.id); open = false },
+                    )
+                }
+                if (fitting.isEmpty()) DropdownMenuItem(text = { Text("No ${type} folders yet. Add one in the Folders tab.") }, onClick = { open = false }, enabled = false)
+            }
+        }
+    }
+}
+
+/** yt-dlp output templates offered by name (D9); anything else is shown as Custom. */
+private val namePresets = listOf("%(title).200B" to "Title", "%(title).200B [%(id)s]" to "Title [ID]")
+
+@Composable
+private fun NameTemplateRow() {
+    val st = LocalSettingsState.current
+    val value = st[P.outputTemplate]
+    val preset = namePresets.firstOrNull { it.first == value }
+    var open by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    RowScaffold("Name template", preset?.second ?: "Custom: $value", onClick = { open = true }) {
+        Box {
+            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                namePresets.forEach { (tpl, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        trailingIcon = { if (preset?.first == tpl) Icon(Icons.Rounded.Check, null) },
+                        onClick = { st.set(P.outputTemplate, tpl); open = false },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Custom…") },
+                    trailingIcon = { if (preset == null) Icon(Icons.Rounded.Check, null) },
+                    onClick = { open = false; editing = true },
+                )
+            }
+        }
+    }
+    if (editing) {
+        var text by remember { mutableStateOf(value) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Custom name template") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
+                    OutlinedTextField(text, { text = it }, singleLine = true, placeholder = { Text("%(uploader)s - %(title).200B") })
+                    Text(
+                        "A yt-dlp output template, without the extension. Fields: %(title)s, %(id)s, %(uploader)s, %(upload_date)s, …",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = { TextButton({ st.set(P.outputTemplate, text.trim()); editing = false }, enabled = text.isNotBlank()) { Text("Save") } },
+            dismissButton = { TextButton({ editing = false }) { Text("Cancel") } },
+        )
     }
 }
 

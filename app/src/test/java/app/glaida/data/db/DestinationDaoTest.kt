@@ -81,6 +81,18 @@ class DestinationDaoTest {
         assertEquals(2, db.history().observeAll().first().size)
     }
 
+    @Test fun `updateDir rewrites only paths inside the moved folder`() = runTest {
+        val h = db.history()
+        listOf("/s/M_x/List/1.m4a", "/s/M_x/a.m4a", "/s/M_xy/b.m4a", "/s/M_x", "/s/Mzx/c.m4a").forEach {
+            h.insert(item("t", null).copy(filePath = it))
+        }
+        h.updateDir("/s/M_x", "/t/New")
+        assertEquals(
+            listOf("/s/M_x", "/s/M_xy/b.m4a", "/s/Mzx/c.m4a", "/t/New/List/1.m4a", "/t/New/a.m4a"),
+            h.observeAll().first().map { it.filePath }.sortedBy { it },
+        )
+    }
+
     @Test fun `nextOrder starts at 0 and follows the max`() = runTest {
         assertEquals(0, dao.nextOrder())
         add("a", 5)
