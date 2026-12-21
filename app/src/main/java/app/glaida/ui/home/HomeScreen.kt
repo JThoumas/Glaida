@@ -158,7 +158,7 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
-                    Text("Folders you save here show up as one-tap choices for every download, ready for Poweramp to scan.")
+                    Text("Saved folders appear as destinations when you start a download.")
                     TextButton(onOpenFolders) { Text("Set up folders") }
                 }
             }

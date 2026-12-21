@@ -133,7 +133,7 @@ private fun GeneralPage() {
     GroupCard("Artwork & metadata") {
         SwitchRow("Save thumbnail as a file", P.saveThumbnail)
         SwitchRow("Embed thumbnail as cover art", P.embedThumbnail)
-        SwitchRow("Crop cover art to a square", P.cropArtwork, "Audio only — fits album-art grids in Poweramp")
+        SwitchRow("Crop cover art to a square", P.cropArtwork, "Audio only. Fits square album-art grids in music players.")
         SwitchRow("Embed metadata", P.embedMetadata, "Title, artist, album and date tags")
     }
     if (showArchive) {

@@ -82,9 +82,9 @@ fun FoldersScreen() {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Warning, null)
-                        Text("All files access needed", style = MaterialTheme.typography.titleMedium)
+                        Text("All files access required", style = MaterialTheme.typography.titleMedium)
                     }
-                    Text("Glaida writes straight into the folders you pick (for example the ones Poweramp scans). Android needs you to allow “All files access” once.")
+                    Text("Glaida needs All files access to save downloads to the folders you choose.")
                     Button({
                         ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}")))
                     }) { Text("Grant access") }

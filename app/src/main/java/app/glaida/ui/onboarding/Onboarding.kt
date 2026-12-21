@@ -32,6 +32,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,81 +80,85 @@ fun Onboarding(onDone: () -> Unit) {
     }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notif = it }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding()) {
-        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                repeat(3) { i ->
-                    Box(
-                        Modifier.padding(4.dp).size(if (i == step) 24.dp else 8.dp, 8.dp).clip(CircleShape)
-                            .background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                    )
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                when (step) {
-                    0 -> {
-                        Spacer(Modifier.height(24.dp))
-                        Box(Modifier.align(Alignment.CenterHorizontally).size(140.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                            Image(painterResource(R.drawable.ic_glider), null, Modifier.size(120.dp), colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer))
-                        }
-                        Text("Welcome to Glaida", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text(
-                            "Download audio and video, then glide it straight into the folders your player scans. Pick a destination for each download instead of digging through settings.",
-                            style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth(),
+    // Surface, not Modifier.background: it also sets LocalContentColor, so uncolored Text is onSurface (not black).
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    repeat(3) { i ->
+                        Box(
+                            Modifier.padding(4.dp).size(if (i == step) 24.dp else 8.dp, 8.dp).clip(CircleShape)
+                                .background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                         )
                     }
-                    1 -> {
-                        Text("A few permissions", style = MaterialTheme.typography.headlineMedium)
-                        PermissionCard(
-                            "All files access", "Lets Glaida write into any folder you choose, like your Poweramp music folder. Required.",
-                            access,
-                        ) { ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }
-                        PermissionCard("Notifications", "Progress and “saved to…” alerts while downloading.", notif) {
-                            if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    when (step) {
+                        0 -> {
+                            Spacer(Modifier.height(24.dp))
+                            Box(Modifier.align(Alignment.CenterHorizontally).size(140.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                                Image(painterResource(R.drawable.ic_glider), null, Modifier.size(120.dp), colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer))
+                            }
+                            Text("Welcome to Glaida", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                            Text(
+                                "Download audio and video, then glide it straight into the folders your player scans. Pick a destination for each download instead of digging through settings.",
+                                style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
-                        PermissionCard("Run in the background", "Keeps long downloads from being paused by battery saving.", battery) {
-                            ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                        1 -> {
+                            Text("Permissions", style = MaterialTheme.typography.headlineMedium)
+                            Text("All files access is required. The others are optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            PermissionCard(
+                                "All files access", "Required to save downloads to the folders you choose.",
+                                access,
+                            ) { ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }
+                            PermissionCard("Notifications", "Shows download progress and completed downloads.", notif) {
+                                if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                            PermissionCard("Battery optimization", "Keeps downloads running when the app is minimized.", battery) {
+                                ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                            }
                         }
-                    }
-                    else -> {
-                        Text("Your first folders", style = MaterialTheme.typography.headlineMedium)
-                        Text("Choose a few to start with. You can add any folder later from the Folders tab.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        starterFolders.forEach { (name, path, _) ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(name in picked, { if (it) picked += name else picked -= name })
-                                Column { Text(name, style = MaterialTheme.typography.titleMedium); Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        else -> {
+                            Text("Download folders", style = MaterialTheme.typography.headlineMedium)
+                            Text("Select the folders to create. You can add or change folders later in the Folders tab.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            starterFolders.forEach { (name, path, _) ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(name in picked, { if (it) picked += name else picked -= name })
+                                    Column { Text(name, style = MaterialTheme.typography.titleMedium); Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                }
                             }
                         }
                     }
                 }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                if (step > 0) TextButton({ step-- }) { Text("Back") } else Spacer(Modifier.size(1.dp))
-                Button(
-                    enabled = step != 1 || access,
-                    onClick = {
-                        if (step < 2) step++ else scope.launch {
-                            val dao = app.db.destinations()
-                            var audioDefaultSet = false
-                            var videoDefaultSet = false
-                            starterFolders.filter { it.first in picked }.forEach { (n, p, k) ->
-                                val abs = Storage.resolve(p)
-                                if (dao.getAll().none { it.path == abs }) {
-                                    val id = dao.insert(Destination(name = n, path = abs, kind = k, sortOrder = dao.nextOrder()))
-                                    if (access) Storage.ensureDir(abs)
-                                    if (k == "audio" && !audioDefaultSet) { st.set(P.lastAudioDestination, id); audioDefaultSet = true }
-                                    if (k == "video" && !videoDefaultSet) { st.set(P.lastVideoDestination, id); videoDefaultSet = true }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    if (step > 0) TextButton({ step-- }) { Text("Back") } else Spacer(Modifier.size(1.dp))
+                    Button(
+                        enabled = step != 1 || access,
+                        onClick = {
+                            if (step < 2) step++ else scope.launch {
+                                val dao = app.db.destinations()
+                                var audioDefaultSet = false
+                                var videoDefaultSet = false
+                                starterFolders.filter { it.first in picked }.forEach { (n, p, k) ->
+                                    val abs = Storage.resolve(p)
+                                    if (dao.getAll().none { it.path == abs }) {
+                                        val id = dao.insert(Destination(name = n, path = abs, kind = k, sortOrder = dao.nextOrder()))
+                                        if (access) Storage.ensureDir(abs)
+                                        if (k == "audio" && !audioDefaultSet) { st.set(P.lastAudioDestination, id); audioDefaultSet = true }
+                                        if (k == "video" && !videoDefaultSet) { st.set(P.lastVideoDestination, id); videoDefaultSet = true }
+                                    }
                                 }
+                                st.set(P.onboarded, true)
+                                onDone()
                             }
-                            st.set(P.onboarded, true)
-                            onDone()
-                        }
-                    },
-                ) { Text(if (step < 2) "Continue" else "Get started") }
+                        },
+                    ) { Text(if (step < 2) "Continue" else "Get started") }
+                }
             }
         }
     }
