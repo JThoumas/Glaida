@@ -1,0 +1,130 @@
+package app.glaida
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import app.glaida.data.P
+import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.common.SettingsState
+import app.glaida.ui.cookies.CookieScreen
+import app.glaida.ui.folders.FoldersScreen
+import app.glaida.ui.history.HistoryScreen
+import app.glaida.ui.home.HomeScreen
+import app.glaida.ui.onboarding.Onboarding
+import app.glaida.ui.settings.SettingsHome
+import app.glaida.ui.settings.SettingsPage
+import app.glaida.ui.theme.GlaidaTheme
+
+class MainActivity : ComponentActivity() {
+    private var shared by mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        shared = extractUrl(intent)
+        val app = application as GlaidaApp
+        setContent {
+            val settings by app.settings.flow.collectAsState(initial = null)
+            val s = settings ?: return@setContent
+            val scope = rememberCoroutineScope()
+            val state = remember(s) { SettingsState(s, scope, app.settings) }
+            CompositionLocalProvider(LocalApp provides app, LocalSettingsState provides state) {
+                GlaidaTheme(s) {
+                    if (!s[P.onboarded]) Onboarding(onDone = {}) else Root(shared, onConsumed = { shared = null })
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        extractUrl(intent)?.let { shared = it }
+    }
+
+    private fun extractUrl(i: Intent?): String? {
+        i ?: return null
+        val raw = when (i.action) {
+            Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
+            Intent.ACTION_VIEW -> i.dataString
+            else -> null
+        } ?: return null
+        return Regex("https?://\\S+").find(raw)?.value
+    }
+}
+
+private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+private val tabs = listOf(
+    Tab("home", "Home", Icons.Rounded.Home),
+    Tab("folders", "Folders", Icons.Rounded.Folder),
+    Tab("history", "History", Icons.Rounded.History),
+    Tab("settings", "Settings", Icons.Rounded.Settings),
+)
+
+@Composable
+private fun Root(sharedUrl: String?, onConsumed: () -> Unit) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val showBar = route in tabs.map { it.route }
+
+    Scaffold(
+        bottomBar = {
+            if (showBar) NavigationBar {
+                tabs.forEach { t ->
+                    NavigationBarItem(
+                        selected = route == t.route,
+                        onClick = {
+                            nav.navigate(t.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true; restoreState = true
+                            }
+                        },
+                        icon = { Icon(t.icon, null) }, label = { Text(t.label) },
+                    )
+                }
+            }
+        },
+    ) { pad ->
+        NavHost(nav, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
+            composable("home") {
+                HomeScreen(sharedUrl, onConsumed, onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } })
+            }
+            composable("folders") { FoldersScreen() }
+            composable("history") { HistoryScreen() }
+            composable("settings") { SettingsHome(onOpen = { nav.navigate("settings/$it") }) }
+            composable("settings/{page}") { e ->
+                SettingsPage(e.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() }, onOpenCookies = { nav.navigate("cookies") })
+            }
+            composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+}

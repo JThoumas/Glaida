@@ -1,0 +1,103 @@
+name: build
+
+# Shared Android build, called by ci.yml (debug, unsigned) and release.yml (signed release).
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version string used in APK file names
+        type: string
+        required: true
+      release:
+        description: Build signed release APKs (needs the RELEASE_* secrets) instead of debug
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ inputs.release && 'release' || 'debug' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Caches Gradle and validates the wrapper jar against known Gradle checksums.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # ---- CI: debug build, lint, unit tests ----
+      - name: Build, lint and test (debug)
+        if: ${{ !inputs.release }}
+        run: ./gradlew assembleDebug lintDebug testDebugUnitTest
+      - name: Collect debug APKs
+        if: ${{ !inputs.release }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for apk in app/build/outputs/apk/debug/app-*-debug.apk; do
+            abi=$(basename "$apk" .apk); abi=${abi#app-}; abi=${abi%-debug}
+            cp "$apk" "dist/Glaida-$VERSION-$abi-debug.apk"
+          done
+          ls -l dist
+
+      # ---- Release: signed APKs ----
+      - name: Write signing config
+        if: inputs.release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Never ship an unsigned APK: fail if any secret is missing.
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "missing signing secret for $v" >&2; exit 1; fi
+          done
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/glaida-release.jks
+          {
+            echo "storeFile=keystore/glaida-release.jks"
+            printf 'storePassword=%s\n' "$STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > keystore.properties
+      - name: Build (release)
+        if: inputs.release
+        run: ./gradlew assembleRelease
+      - name: Verify signatures and collect release APKs
+        if: inputs.release
+        run: |
+          set -euo pipefail
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          mkdir -p dist
+          for apk in app/build/outputs/apk/release/app-*-release.apk; do
+            "$apksigner" verify --print-certs "$apk"
+            abi=$(basename "$apk" .apk); abi=${abi#app-}; abi=${abi%-release}
+            cp "$apk" "dist/Glaida-$VERSION-$abi.apk"
+          done
+          ls -l dist
+      - name: Remove signing material
+        if: always() && inputs.release
+        run: rm -f keystore/glaida-release.jks keystore.properties
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apks-${{ inputs.release && 'release' || 'debug' }}
+          path: dist/*
+          retention-days: 7
+          if-no-files-found: error

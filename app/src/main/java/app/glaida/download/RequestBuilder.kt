@@ -1,0 +1,185 @@
+package app.glaida.download
+
+import android.content.Context
+import app.glaida.data.P
+import app.glaida.data.Settings
+import com.yausername.youtubedl_android.YoutubeDLRequest
+
+object RequestBuilder {
+
+    /** Splits a command line into tokens, honouring single and double quotes. */
+    fun tokenize(cmd: String): List<String> {
+        val out = mutableListOf<String>()
+        val cur = StringBuilder()
+        var quote: Char? = null
+        var any = false
+        for (c in cmd) {
+            when {
+                quote != null -> if (c == quote) quote = null else cur.append(c)
+                c == '"' || c == '\'' -> { quote = c; any = true }
+                c.isWhitespace() -> if (cur.isNotEmpty() || any) { out += cur.toString(); cur.clear(); any = false }
+                else -> cur.append(c)
+            }
+        }
+        if (cur.isNotEmpty() || any) out += cur.toString()
+        return out
+    }
+
+    /** "sponsor=remove;intro=mark" -> (remove list, mark list) */
+    fun sponsorRules(raw: String): Pair<List<String>, List<String>> {
+        val rules = raw.split(';').mapNotNull {
+            val (k, v) = it.split('=', limit = 2).let { p -> p[0] to p.getOrNull(1) }
+            if (k.isBlank() || v == null) null else k to v
+        }
+        return rules.filter { it.second == "remove" }.map { it.first } to rules.filter { it.second == "mark" }.map { it.first }
+    }
+
+    fun build(
+        ctx: Context,
+        url: String,
+        o: DownloadOptions,
+        s: Settings,
+        isPlaylist: Boolean,
+    ): YoutubeDLRequest {
+        val r = YoutubeDLRequest(url)
+        r.addOption("--progress")
+        r.addOption("--newline")
+        r.addOption("--no-mtime")                    // keeps "date added" sensible in Poweramp
+        r.addOption("-P", o.destinationPath)
+        r.addOption("-P", "temp:${Files.tempDir(ctx).absolutePath}") // partial files never land in the music folder
+        r.applyNetwork(ctx, s)
+
+        if (o.type == "command") {
+            r.addOption("--print", "after_move:filepath")
+            RequestBuilder.tokenize(o.commandTemplate.orEmpty()).let { if (it.isNotEmpty()) r.addCommands(it) }
+            return r
+        }
+
+        r.addOption("--print", "after_move:filepath")
+        if (s[P.restrictFilenames]) r.addOption("--restrict-filenames") else r.addOption("--windows-filenames")
+        r.addOption("-o", outputTemplate(o, s, isPlaylist))
+
+        // Playlist handling
+        if (o.downloadPlaylist) {
+            r.addOption("--yes-playlist")
+            o.playlistItems?.takeIf { it.isNotBlank() }?.let { r.addOption("--playlist-items", it) }
+            r.addOption("--ignore-errors")
+        } else r.addOption("--no-playlist")
+
+        if (s[P.archive] && !s[P.privateMode]) r.addOption("--download-archive", Files.archiveFile(ctx).absolutePath)
+
+        // Network tuning
+        if (s[P.rateLimit] && s[P.maxRate].isNotBlank()) r.addOption("--limit-rate", "${s[P.maxRate].trim()}K")
+        if (s[P.aria2c]) {
+            r.addOption("--downloader", "libaria2c.so")
+            r.addOption("--external-downloader-args", "aria2c:--summary-interval=1")
+        } else (s[P.concurrentFragments].toIntOrNull() ?: 1).takeIf { it > 1 }?.let { r.addOption("-N", it) }
+        if (s[P.maxFileSize].isNotBlank()) r.addOption("--max-filesize", s[P.maxFileSize].trim())
+
+        // Clip
+        if (!o.clipStart.isNullOrBlank() || !o.clipEnd.isNullOrBlank()) {
+            r.addOption("--download-sections", "*${o.clipStart?.ifBlank { "0" } ?: "0"}-${o.clipEnd?.ifBlank { "inf" } ?: "inf"}")
+            r.addOption("--force-keyframes-at-cuts")
+        }
+
+        // SponsorBlock
+        if (o.sponsorBlock) {
+            val (remove, mark) = sponsorRules(s[P.sponsorBlockRules])
+            if (remove.isNotEmpty()) r.addOption("--sponsorblock-remove", remove.joinToString(","))
+            if (mark.isNotEmpty()) r.addOption("--sponsorblock-mark", mark.joinToString(","))
+        }
+
+        // Metadata & thumbnails
+        if (s[P.embedMetadata]) {
+            r.addOption("--embed-metadata")
+            if (o.isAudio) {
+                r.addOption("--parse-metadata", "%(release_year,upload_date>%Y)s:%(meta_date)s")
+                r.addOption("--parse-metadata", "%(artist,uploader,channel)s:%(meta_artist)s")
+                r.addOption("--parse-metadata", "%(album,playlist_title)s:%(meta_album)s")
+            } else r.addOption("--embed-chapters")
+        }
+        if (o.saveThumbnail) r.addOption("--write-thumbnail")
+        if (o.saveThumbnail || o.embedThumbnail) r.addOption("--convert-thumbnails", "jpg")
+        if (o.embedThumbnail) r.addOption("--embed-thumbnail")
+        if (s[P.cropArtwork] && o.embedThumbnail && o.isAudio) {
+            r.addOption(
+                "--ppa",
+                "ThumbnailsConvertor+FFmpeg_o:-c:v mjpeg -vf crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\"",
+            )
+        }
+
+        if (o.isAudio) applyAudio(r, o, s) else applyVideo(r, o, s)
+        return r
+    }
+
+    private fun outputTemplate(o: DownloadOptions, s: Settings, isPlaylist: Boolean): String {
+        val dirs = StringBuilder()
+        if (s[P.subdirExtractor]) dirs.append("%(extractor)s/")
+        if (isPlaylist && o.downloadPlaylist && o.playlistSubfolder) dirs.append("%(playlist_title)s/")
+        val prefix = if (isPlaylist && o.downloadPlaylist && s[P.playlistIndexPrefix]) "%(playlist_index)s - " else ""
+        val name = s[P.outputTemplate].ifBlank { "%(title).200B" }
+        val ext = if (name.contains("%(ext)")) "" else ".%(ext)s"
+        return "$dirs$prefix$name$ext"
+    }
+
+    private fun applyAudio(r: YoutubeDLRequest, o: DownloadOptions, s: Settings) {
+        r.addOption("-x")
+        val custom = s[P.customFormat] && s[P.customFormatValue].isNotBlank()
+        when {
+            !o.formatId.isNullOrBlank() -> r.addOption("-f", o.formatId)
+            custom -> r.addOption("-f", s[P.customFormatValue].trim())
+            o.audioConvert != "none" -> r.addOption("-f", "ba/b")
+            o.audioFormat == "opus" -> r.addOption("-f", "ba[acodec=opus]/ba/b")
+            else -> r.addOption("-f", "ba[ext=m4a]/ba/b")
+        }
+        if (s[P.formatSorting] && s[P.formatSortingValue].isNotBlank()) {
+            r.addOption("-S", s[P.formatSortingValue].trim())
+        } else if (o.audioConvert == "none" && o.audioQuality.isNotBlank()) {
+            r.addOption("-S", "abr~${o.audioQuality}")
+        }
+        if (o.audioConvert != "none") {
+            r.addOption("--audio-format", o.audioConvert)
+            r.addOption("--audio-quality", "${o.audioQuality.ifBlank { "192" }}K")
+        }
+    }
+
+    private fun applyVideo(r: YoutubeDLRequest, o: DownloadOptions, s: Settings) {
+        val compat = s[P.videoPreference] == "compat"
+        val h = o.videoQuality.toIntOrNull()
+        val hf = if (h != null) "[height<=?$h]" else ""
+        val av1 = if (!s[P.av1Hardware] && !compat) "[vcodec!*=av01]" else ""
+        val audioPart = if (s[P.mergeMultiAudio]) "mergeall[vcodec=none]" else "ba"
+        if (s[P.mergeMultiAudio]) r.addOption("--audio-multistreams")
+
+        val fmt = when {
+            !o.formatId.isNullOrBlank() -> o.formatId
+            s[P.customFormat] && s[P.customFormatValue].isNotBlank() -> s[P.customFormatValue].trim()
+            o.videoQuality == "worst" -> "wv*+wa/w"
+            else -> "bv*$hf$av1+$audioPart/b$hf"
+        }
+        r.addOption("-f", fmt)
+
+        if (s[P.formatSorting] && s[P.formatSortingValue].isNotBlank()) {
+            r.addOption("-S", s[P.formatSortingValue].trim())
+        } else if (compat) {
+            r.addOption("-S", "vcodec:h264,res,acodec:aac,ext:mp4:m4a")
+        }
+
+        when {
+            s[P.mergeToMkv] -> r.addOption("--merge-output-format", "mkv")
+            compat -> r.addOption("--merge-output-format", "mp4")
+        }
+
+        if (o.subtitles) {
+            val langs = s[P.subLangs].ifBlank { "en.*" }
+            r.addOption("--sub-langs", "$langs,-live_chat")
+            if (s[P.autoSubtitles]) r.addOption("--write-auto-subs")
+            if (s[P.embedSubtitles]) {
+                r.addOption("--embed-subs")
+                if (s[P.keepSubtitles]) r.addOption("--write-subs")
+            } else r.addOption("--write-subs")
+            if (s[P.convertSubs] != "none") r.addOption("--convert-subs", s[P.convertSubs])
+            if (!s[P.translatedSubs]) r.addOption("--extractor-args", "youtube:skip=translated_subs")
+        }
+    }
+}

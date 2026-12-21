@@ -1,0 +1,56 @@
+package app.glaida.update
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import app.glaida.GlaidaApp
+import app.glaida.data.P
+import com.yausername.youtubedl_android.YoutubeDL
+import java.util.concurrent.TimeUnit
+
+object YtDlpUpdater {
+    private const val WORK = "ytdlp-update"
+
+    fun channel(name: String): YoutubeDL.UpdateChannel = when (name) {
+        "stable" -> YoutubeDL.UpdateChannel._STABLE
+        "master" -> YoutubeDL.UpdateChannel._MASTER
+        else -> YoutubeDL.UpdateChannel._NIGHTLY
+    }
+
+    /** Runs an update now and returns a message for the UI. */
+    suspend fun updateNow(app: GlaidaApp, channelName: String): String {
+        app.awaitReady()
+        val status = YoutubeDL.getInstance().updateYoutubeDL(app, channel(channelName))
+        app.settings.set(P.ytdlpLastUpdate, System.currentTimeMillis())
+        return when (status) {
+            YoutubeDL.UpdateStatus.DONE -> "Updated to ${YoutubeDL.getInstance().versionName(app)}"
+            else -> "Already up to date (${YoutubeDL.getInstance().versionName(app)})"
+        }
+    }
+
+    /** (Re)schedules the periodic check to match the user's interval, or cancels it if auto-update is off. */
+    fun schedule(ctx: Context, enabled: Boolean, interval: String) {
+        val wm = WorkManager.getInstance(ctx)
+        if (!enabled) { wm.cancelUniqueWork(WORK); return }
+        val days = when (interval) { "daily" -> 1L; "monthly" -> 30L; else -> 7L }
+        val req = PeriodicWorkRequestBuilder<Worker>(days, TimeUnit.DAYS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, req)
+    }
+
+    class Worker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+        override suspend fun doWork(): Result {
+            val app = applicationContext as GlaidaApp
+            val s = app.settings.snapshot()
+            if (!s[P.ytdlpAutoUpdate]) return Result.success()
+            return runCatching { updateNow(app, s[P.ytdlpChannel]) }
+                .fold(onSuccess = { Result.success() }, onFailure = { Result.retry() })
+        }
+    }
+}

@@ -1,0 +1,180 @@
+package app.glaida.ui.onboarding
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import app.glaida.R
+import app.glaida.data.P
+import app.glaida.data.Storage
+import app.glaida.data.db.Destination
+import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.folders.starterFolders
+import kotlinx.coroutines.launch
+
+@Composable
+fun Onboarding(onDone: () -> Unit) {
+    val app = LocalApp.current
+    val st = LocalSettingsState.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var step by remember { mutableIntStateOf(0) }
+    var access by remember { mutableStateOf(Storage.hasAllFilesAccess()) }
+    var notif by remember { mutableStateOf(Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    var battery by remember { mutableStateOf(ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)) }
+    val picked = remember { mutableStateListOf("Music", "Podcasts", "Movies") }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        access = Storage.hasAllFilesAccess()
+        battery = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
+    }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notif = it }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding()) {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                repeat(3) { i ->
+                    Box(
+                        Modifier.padding(4.dp).size(if (i == step) 24.dp else 8.dp, 8.dp).clip(CircleShape)
+                            .background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                when (step) {
+                    0 -> {
+                        Spacer(Modifier.height(24.dp))
+                        Box(Modifier.align(Alignment.CenterHorizontally).size(140.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                            Image(painterResource(R.drawable.ic_glider), null, Modifier.size(120.dp), colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer))
+                        }
+                        Text("Welcome to Glaida", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        Text(
+                            "Download audio and video, then glide it straight into the folders your player scans. Pick a destination for each download instead of digging through settings.",
+                            style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    1 -> {
+                        Text("A few permissions", style = MaterialTheme.typography.headlineMedium)
+                        PermissionCard(
+                            "All files access", "Lets Glaida write into any folder you choose, like your Poweramp music folder. Required.",
+                            access,
+                        ) { ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }
+                        PermissionCard("Notifications", "Progress and “saved to…” alerts while downloading.", notif) {
+                            if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                        PermissionCard("Run in the background", "Keeps long downloads from being paused by battery saving.", battery) {
+                            ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                        }
+                    }
+                    else -> {
+                        Text("Your first folders", style = MaterialTheme.typography.headlineMedium)
+                        Text("Choose a few to start with. You can add any folder later from the Folders tab.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        starterFolders.forEach { (name, path, _) ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(name in picked, { if (it) picked += name else picked -= name })
+                                Column { Text(name, style = MaterialTheme.typography.titleMedium); Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            }
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                if (step > 0) TextButton({ step-- }) { Text("Back") } else Spacer(Modifier.size(1.dp))
+                Button(
+                    enabled = step != 1 || access,
+                    onClick = {
+                        if (step < 2) step++ else scope.launch {
+                            val dao = app.db.destinations()
+                            var audioDefaultSet = false
+                            var videoDefaultSet = false
+                            starterFolders.filter { it.first in picked }.forEach { (n, p, k) ->
+                                val abs = Storage.resolve(p)
+                                if (dao.getAll().none { it.path == abs }) {
+                                    val id = dao.insert(Destination(name = n, path = abs, kind = k, sortOrder = dao.nextOrder()))
+                                    if (access) Storage.ensureDir(abs)
+                                    if (k == "audio" && !audioDefaultSet) { st.set(P.lastAudioDestination, id); audioDefaultSet = true }
+                                    if (k == "video" && !videoDefaultSet) { st.set(P.lastVideoDestination, id); videoDefaultSet = true }
+                                }
+                            }
+                            st.set(P.onboarded, true)
+                            onDone()
+                        }
+                    },
+                ) { Text(if (step < 2) "Continue" else "Get started") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionCard(title: String, body: String, granted: Boolean, onGrant: () -> Unit) {
+    Card(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(
+                if (granted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
+                tint = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!granted) OutlinedButton(onGrant) { Text("Allow") }
+        }
+    }
+}

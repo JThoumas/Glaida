@@ -1,0 +1,77 @@
+package app.glaida.download
+
+import android.content.Context
+import app.glaida.data.Settings
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
+
+object InfoFetcher {
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    /** Looks the URL up without downloading. Playlists are flattened so this stays fast. */
+    fun fetch(ctx: Context, url: String, s: Settings): MediaInfo {
+        val req = YoutubeDLRequest(url)
+            .addOption("-J")
+            .addOption("--flat-playlist")
+            .addOption("--no-warnings")
+            .applyNetwork(ctx, s)
+        val out = YoutubeDL.getInstance().execute(req).out
+        val start = out.indexOf('{')
+        require(start >= 0) { "No media information was returned." }
+        return parse(url, json.parseToJsonElement(out.substring(start)).jsonObject)
+    }
+
+    private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it != "null" }
+    private fun JsonObject.num(k: String): Long? = (this[k] as? JsonPrimitive)?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }
+
+    private fun parse(url: String, o: JsonObject): MediaInfo {
+        val isPlaylist = o.str("_type") == "playlist"
+        val entries = if (isPlaylist) {
+            ((o["entries"] as? JsonArray) ?: JsonArray(emptyList())).mapIndexedNotNull { i, e ->
+                val eo = e as? JsonObject ?: return@mapIndexedNotNull null
+                PlaylistEntry(i + 1, eo.str("title") ?: "Item ${i + 1}", eo.num("duration") ?: 0)
+            }
+        } else emptyList()
+        val thumb = o.str("thumbnail")
+            ?: (o["thumbnails"] as? JsonArray)?.lastOrNull()?.let { (it as? JsonObject)?.str("url") }
+            ?: (o["entries"] as? JsonArray)?.firstOrNull()?.let { (it as? JsonObject)?.let { e ->
+                e.str("thumbnail") ?: (e["thumbnails"] as? JsonArray)?.lastOrNull()?.let { t -> (t as? JsonObject)?.str("url") }
+            } }
+        val formats = if (!isPlaylist) {
+            ((o["formats"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { f ->
+                val fo = f as? JsonObject ?: return@mapNotNull null
+                val id = fo.str("format_id") ?: return@mapNotNull null
+                if (fo.str("protocol")?.startsWith("m3u8") == true && fo.str("vcodec") == null) return@mapNotNull null
+                FormatInfo(
+                    id = id,
+                    ext = fo.str("ext") ?: "",
+                    resolution = fo.str("resolution") ?: fo.str("format_note") ?: "",
+                    vcodec = fo.str("vcodec") ?: "none",
+                    acodec = fo.str("acodec") ?: "none",
+                    sizeBytes = fo.num("filesize") ?: fo.num("filesize_approx") ?: 0,
+                    note = fo.str("format_note") ?: "",
+                )
+            }.filter { it.hasVideo || it.hasAudio }
+        } else emptyList()
+        return MediaInfo(
+            url = url,
+            title = o.str("title") ?: url,
+            uploader = o.str("uploader") ?: o.str("channel") ?: o.str("uploader_id") ?: "",
+            thumbnail = thumb,
+            durationSec = o.num("duration") ?: 0,
+            isPlaylist = isPlaylist,
+            entries = entries,
+            formats = formats,
+        )
+    }
+}

@@ -1,0 +1,129 @@
+package app.glaida.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("glaida_settings")
+
+/** A typed preference with its default value. */
+class Pref<T>(val key: Preferences.Key<T>, val default: T)
+
+private fun bool(name: String, def: Boolean) = Pref(booleanPreferencesKey(name), def)
+private fun str(name: String, def: String) = Pref(stringPreferencesKey(name), def)
+private fun int(name: String, def: Int) = Pref(intPreferencesKey(name), def) // used by accent colour
+private fun long(name: String, def: Long) = Pref(longPreferencesKey(name), def)
+
+/** Every user-facing option. Grouped the same way as the Settings screens. */
+object P {
+    // App / onboarding
+    val onboarded = bool("onboarded", false)
+
+    // General
+    val configureBefore = bool("configure_before", true)
+    val defaultType = str("default_type", "audio")           // audio | video | command
+    val playlist = bool("playlist", true)
+    val notifications = bool("notifications", true)
+    val privateMode = bool("private_mode", false)
+    val allowCellular = bool("allow_cellular", true)
+    val disablePreview = bool("disable_preview", false)
+    val archive = bool("download_archive", false)
+
+    // Thumbnail / metadata
+    val saveThumbnail = bool("save_thumbnail", false)
+    val embedThumbnail = bool("embed_thumbnail", true)
+    val cropArtwork = bool("crop_artwork", true)
+    val embedMetadata = bool("embed_metadata", true)
+
+    // Format
+    val videoPreference = str("video_preference", "compat")  // compat | quality
+    val videoQuality = str("video_quality", "best")          // best | 2160 | 1440 | 1080 | 720 | 480 | 360 | worst
+    val av1Hardware = bool("av1_hardware", false)
+    val mergeToMkv = bool("merge_to_mkv", false)
+    val mergeMultiAudio = bool("merge_multi_audio", false)
+    val audioFormat = str("audio_format", "m4a")             // m4a | opus
+    val audioQuality = str("audio_quality", "192")           // kbps
+    val audioConvert = str("audio_convert", "none")          // none | mp3 | m4a
+    val formatSorting = bool("format_sorting", false)
+    val formatSortingValue = str("format_sorting_value", "")
+    val formatSelection = bool("format_selection", false)    // per-download manual format chooser
+    val customFormat = bool("custom_format", false)
+    val customFormatValue = str("custom_format_value", "")
+    val maxFileSize = str("max_file_size", "")               // e.g. 200M
+
+    // Storage & naming
+    val outputTemplate = str("output_template", "%(title).200B")
+    val restrictFilenames = bool("restrict_filenames", false)
+    val subdirExtractor = bool("subdir_extractor", false)
+    val playlistIndexPrefix = bool("playlist_index_prefix", false)
+    val commandDirectory = str("command_directory", "")
+
+    // Subtitles
+    val subtitles = bool("subtitles", false)
+    val embedSubtitles = bool("embed_subtitles", false)
+    val keepSubtitles = bool("keep_subtitles", false)
+    val subLangs = str("sub_langs", "en.*,.*-orig")
+    val autoSubtitles = bool("auto_subtitles", false)
+    val translatedSubs = bool("translated_subs", false)
+    val convertSubs = str("convert_subs", "none")            // none | ass | lrc | srt | vtt
+
+    // SponsorBlock: "cat=remove;cat=mark"
+    val sponsorBlock = bool("sponsorblock", false)
+    val sponsorBlockRules = str("sponsorblock_rules",
+        "sponsor=remove;intro=remove;outro=remove;selfpromo=remove;interaction=remove;music_offtopic=remove")
+
+    // Network
+    val proxy = bool("proxy", false)
+    val proxyUrl = str("proxy_url", "")
+    val rateLimit = bool("rate_limit", false)
+    val maxRate = str("max_rate", "1000")                    // KiB/s
+    val concurrentFragments = str("concurrent_fragments", "1")
+    val aria2c = bool("aria2c", false)
+    val forceIpv4 = bool("force_ipv4", false)
+    val customUserAgent = bool("custom_user_agent", false)
+    val userAgent = str("user_agent", "")
+    val cookies = bool("cookies", false)
+
+    // yt-dlp updates
+    val ytdlpAutoUpdate = bool("ytdlp_auto_update", true)
+    val ytdlpChannel = str("ytdlp_channel", "nightly")       // stable | nightly | master
+    val ytdlpInterval = str("ytdlp_interval", "weekly")      // daily | weekly | monthly
+    val ytdlpLastUpdate = long("ytdlp_last_update", 0L)
+
+    // Appearance
+    val darkTheme = str("dark_theme", "system")              // system | on | off
+    val pureBlack = bool("pure_black", false)
+    val dynamicColor = bool("dynamic_color", true)
+    val accent = int("accent", 0xFF5B7CFA.toInt())
+    val paletteStyle = str("palette_style", "tonal")         // tonal | vibrant | fruit | neutral | mono
+    val highContrast = bool("high_contrast", false)
+
+    // Remembered choices
+    val lastAudioDestination = long("last_audio_destination", -1L)
+    val lastVideoDestination = long("last_video_destination", -1L)
+    val lastCommandDestination = long("last_command_destination", -1L)
+}
+
+/** Immutable snapshot of all preferences. */
+class Settings(val raw: Preferences) {
+    operator fun <T> get(p: Pref<T>): T = raw[p.key] ?: p.default
+}
+
+class SettingsRepository(private val context: Context) {
+    val flow: Flow<Settings> = context.dataStore.data.map { Settings(it) }
+
+    suspend fun snapshot(): Settings = flow.first()
+
+    suspend fun <T> set(pref: Pref<T>, value: T) {
+        context.dataStore.edit { it[pref.key] = value }
+    }
+}
