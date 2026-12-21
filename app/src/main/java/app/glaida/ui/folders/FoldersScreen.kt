@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.glaida.data.P
+import app.glaida.data.Folders
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.LocalApp
@@ -97,8 +98,8 @@ fun FoldersScreen() {
 
         folders.forEachIndexed { i, d ->
             val exists by produceState(true, d.path, access, dirsVersion) { value = withContext(Dispatchers.IO) { File(d.path).isDirectory } }
-            val isAudioDefault = st[P.lastAudioDestination] == d.id
-            val isVideoDefault = st[P.lastVideoDestination] == d.id
+            val isAudioDefault = st[P.defaultAudioDestination] == d.id
+            val isVideoDefault = st[P.defaultVideoDestination] == d.id
             Card(
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -119,12 +120,12 @@ fun FoldersScreen() {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (d.kind != "video") AssistChip(
-                            onClick = { st.set(P.lastAudioDestination, d.id) },
+                            onClick = { st.set(P.defaultAudioDestination, d.id) },
                             label = { Text(if (isAudioDefault) "Audio default" else "Set audio default") },
                             leadingIcon = { Icon(if (isAudioDefault) Icons.Rounded.Star else Icons.Rounded.StarBorder, null, Modifier.size(18.dp)) },
                         )
                         if (d.kind != "audio") AssistChip(
-                            onClick = { st.set(P.lastVideoDestination, d.id) },
+                            onClick = { st.set(P.defaultVideoDestination, d.id) },
                             label = { Text(if (isVideoDefault) "Video default" else "Set video default") },
                             leadingIcon = { Icon(if (isVideoDefault) Icons.Rounded.Star else Icons.Rounded.StarBorder, null, Modifier.size(18.dp)) },
                         )
@@ -168,8 +169,10 @@ fun FoldersScreen() {
             initial = editing, onDismiss = { creating = false; editing = null },
             onSave = { d ->
                 scope.launch {
-                    val dao = app.db.destinations()
-                    if (d.id == 0L) dao.insert(d.copy(sortOrder = dao.nextOrder())) else dao.update(d)
+                    if (Folders.save(app.db, app.settings, d) is Folders.SaveResult.DuplicatePath) {
+                        android.widget.Toast.makeText(app, "That folder is already saved", android.widget.Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
                     if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(d.path) }; dirsVersion++ }
                 }
                 creating = false; editing = null
@@ -181,7 +184,7 @@ fun FoldersScreen() {
             onDismissRequest = { deleting = null },
             title = { Text("Remove “${d.name}”?") },
             text = { Text("This only removes the shortcut. Files already in ${Storage.display(d.path)} are kept.") },
-            confirmButton = { TextButton({ scope.launch { app.db.destinations().delete(d) }; deleting = null }) { Text("Remove") } },
+            confirmButton = { TextButton({ scope.launch { Folders.remove(app.db, app.settings, d) }; deleting = null }) { Text("Remove") } },
             dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
         )
     }

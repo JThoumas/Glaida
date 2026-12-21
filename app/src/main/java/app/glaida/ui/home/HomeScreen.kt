@@ -63,7 +63,6 @@ import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
-import app.glaida.ui.sheet.lastDestinationPref
 import coil.compose.AsyncImage
 import java.util.Calendar
 
@@ -205,7 +204,7 @@ private fun quickEnqueue(
     app: app.glaida.GlaidaApp, s: app.glaida.data.Settings, url: String, folders: List<Destination>, onNeedFolder: () -> Unit,
 ) {
     val type = s[P.defaultType].let { if (it == "command") "audio" else it }
-    val d = defaultDestination(type, folders, s[lastDestinationPref(type)])
+    val d = defaultDestination(type, folders, s)
     if (d == null) { onNeedFolder(); return }
     val o = DownloadOptions(
         type = type, destinationId = d.id, destinationName = d.name, destinationPath = d.path,

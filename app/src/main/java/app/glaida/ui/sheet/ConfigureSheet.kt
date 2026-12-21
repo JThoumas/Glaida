@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.data.P
+import app.glaida.data.Folders
 import app.glaida.data.Storage
 import app.glaida.data.db.CommandTemplate
 import app.glaida.data.db.Destination
@@ -72,17 +73,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Picks the destination to preselect: last used for this type if it fits, else the first one that fits. */
-fun defaultDestination(type: String, all: List<Destination>, lastId: Long): Destination? {
-    val fits = all.filter { it.kind == "any" || it.kind == (if (type == "video") "video" else "audio") || type == "command" }
-    return fits.firstOrNull { it.id == lastId } ?: fits.firstOrNull()
-}
-
-fun lastDestinationPref(type: String) = when (type) {
-    "video" -> P.lastVideoDestination
-    "command" -> P.lastCommandDestination
-    else -> P.lastAudioDestination
-}
+/** Picks the folder to preselect (see [Folders.preselect]). */
+fun defaultDestination(type: String, all: List<Destination>, s: app.glaida.data.Settings): Destination? =
+    Folders.preselect(type, all, Folders.defaultPref(type)?.let { s[it] } ?: -1L, s[Folders.lastPref(type)])
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -132,7 +125,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
     LaunchedEffect(type, folders) {
         val current = folders.firstOrNull { it.id == destId }
         val fits = current != null && (current.kind == "any" || type == "command" || current.kind == (if (type == "video") "video" else "audio"))
-        if (!userPicked || !fits) destId = defaultDestination(type, folders, st[lastDestinationPref(type)])?.id
+        if (!userPicked || !fits) destId = defaultDestination(type, folders, st.snapshot)?.id
     }
 
     val dest = folders.firstOrNull { it.id == destId }
@@ -284,7 +277,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
                         formatId = formatId,
                         commandTemplate = if (type == "command") command else null,
                     )
-                    st.set(lastDestinationPref(type), d.id)
+                    st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)
                     app.downloads.enqueue(url, info, opts)
                     scope.launch { sheetState.hide(); onQueued() }

@@ -118,11 +118,13 @@ class DownloadManager(
 
     private suspend fun run(task: TaskState) {
         val s = settings.snapshot()
-        val o = task.options
+        // Resolve the folder by id now, so a retry after a path edit uses the new path.
+        val o = db.destinations().get(task.options.destinationId)
+            ?.let { task.options.copy(destinationName = it.name, destinationPath = it.path) } ?: task.options
         patch(task.id) { it.copy(status = TaskStatus.Running, line = "Starting…") }
 
         if (!s[P.allowCellular] && onMobileData()) error("Downloads over mobile data are turned off in Settings.")
-        if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs “All files access” to save into ${o.destinationName}. Grant it in Settings → Folders.")
+        if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs storage access to save into ${o.destinationName}. Grant it in the Folders tab.")
         if (!Storage.ensureDir(o.destinationPath)) error("Couldn't create or open ${o.destinationPath}")
 
         // A playlist subfolder only makes sense for playlists, so find out if this URL is one.
@@ -217,6 +219,7 @@ class DownloadManager(
                     thumbnail = if (files.size > 1) null else task.thumbnail,
                     filePath = path,
                     destinationName = o.destinationName,
+                    destinationId = o.destinationId.takeIf { it > 0 },
                     isAudio = o.isAudio,
                     sizeBytes = f.length(),
                     createdAt = System.currentTimeMillis(),

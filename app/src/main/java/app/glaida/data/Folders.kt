@@ -1,0 +1,59 @@
+package app.glaida.data
+
+import app.glaida.data.db.AppDatabase
+import app.glaida.data.db.Destination
+
+/** Folder rules shared by the Folders tab, onboarding, the configure sheet and Settings. */
+object Folders {
+    /** Whether a folder of [kind] accepts downloads of [type] (audio | video | command). */
+    fun fits(kind: String, type: String): Boolean =
+        type == "command" || kind == "any" || kind == (if (type == "video") "video" else "audio")
+
+    /** The folder to preselect: the default for this type, then the last used, then the first that fits. */
+    fun preselect(type: String, all: List<Destination>, defaultId: Long, lastId: Long): Destination? {
+        val fits = all.filter { fits(it.kind, type) }
+        return fits.firstOrNull { it.id == defaultId } ?: fits.firstOrNull { it.id == lastId } ?: fits.firstOrNull()
+    }
+
+    fun defaultPref(type: String): Pref<Long>? = when (type) {
+        "audio" -> P.defaultAudioDestination
+        "video" -> P.defaultVideoDestination
+        else -> null
+    }
+
+    fun lastPref(type: String): Pref<Long> = when (type) {
+        "video" -> P.lastVideoDestination
+        "command" -> P.lastCommandDestination
+        else -> P.lastAudioDestination
+    }
+
+    sealed interface SaveResult {
+        data class Saved(val id: Long) : SaveResult
+        data class DuplicatePath(val existing: Destination) : SaveResult
+    }
+
+    /** Inserts or updates [d] (path already resolved). Refuses a path another folder already uses. */
+    suspend fun save(db: AppDatabase, settings: SettingsRepository, d: Destination): SaveResult {
+        val dao = db.destinations()
+        dao.findByPath(d.path)?.let { if (it.id != d.id) return SaveResult.DuplicatePath(it) }
+        if (d.id == 0L) {
+            val id = dao.insert(d.copy(sortOrder = dao.nextOrder()))
+            if (id == -1L) return SaveResult.DuplicatePath(dao.findByPath(d.path) ?: d)
+            return SaveResult.Saved(id)
+        }
+        dao.update(d)
+        // A folder that no longer takes audio (or video) can't stay the default for it.
+        if (!fits(d.kind, "audio")) settings.clearIfEquals(d.id, P.defaultAudioDestination, P.lastAudioDestination)
+        if (!fits(d.kind, "video")) settings.clearIfEquals(d.id, P.defaultVideoDestination, P.lastVideoDestination)
+        return SaveResult.Saved(d.id)
+    }
+
+    /** Removes the shortcut (files are kept), unlinks its history and clears prefs that pointed at it. */
+    suspend fun remove(db: AppDatabase, settings: SettingsRepository, d: Destination) {
+        db.destinations().remove(d)
+        settings.clearIfEquals(
+            d.id, P.defaultAudioDestination, P.defaultVideoDestination,
+            P.lastAudioDestination, P.lastVideoDestination, P.lastCommandDestination,
+        )
+    }
+}

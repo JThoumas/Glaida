@@ -151,8 +151,8 @@ fun Onboarding(onDone: () -> Unit) {
                                     if (dao.getAll().none { it.path == abs }) {
                                         val id = dao.insert(Destination(name = n, path = abs, kind = k, sortOrder = dao.nextOrder()))
                                         if (access) Storage.ensureDir(abs)
-                                        if (k == "audio" && !audioDefaultSet) { st.set(P.lastAudioDestination, id); audioDefaultSet = true }
-                                        if (k == "video" && !videoDefaultSet) { st.set(P.lastVideoDestination, id); videoDefaultSet = true }
+                                        if (k == "audio" && !audioDefaultSet) { st.set(P.defaultAudioDestination, id); audioDefaultSet = true }
+                                        if (k == "video" && !videoDefaultSet) { st.set(P.defaultVideoDestination, id); videoDefaultSet = true }
                                     }
                                 }
                                 st.set(P.onboarded, true)

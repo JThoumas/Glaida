@@ -1,10 +1,11 @@
 package app.glaida.data.db
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** A saved target folder. [kind] is "audio", "video" or "any". */
-@Entity(tableName = "destinations")
+/** A saved target folder. [kind] is "audio", "video" or "any". Each path is saved at most once. */
+@Entity(tableName = "destinations", indices = [Index(value = ["path"], unique = true)])
 data class Destination(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -14,7 +15,8 @@ data class Destination(
     val sortOrder: Int = 0,
 )
 
-@Entity(tableName = "history")
+/** A finished download. [destinationId] links to the folder it went to; null once that folder is removed. */
+@Entity(tableName = "history", indices = [Index(value = ["destinationId"])])
 data class HistoryItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -25,6 +27,7 @@ data class HistoryItem(
     val isAudio: Boolean,
     val sizeBytes: Long,
     val createdAt: Long,
+    val destinationId: Long? = null,
 )
 
 @Entity(tableName = "command_templates")

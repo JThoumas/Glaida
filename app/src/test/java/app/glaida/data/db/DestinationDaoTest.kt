@@ -1,0 +1,89 @@
+package app.glaida.data.db
+
+import android.app.Application
+import androidx.room.Room
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class DestinationDaoTest {
+    private lateinit var db: AppDatabase
+    private val dao get() = db.destinations()
+
+    @Before fun open() {
+        db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+    }
+
+    @After fun close() = db.close()
+
+    private suspend fun add(name: String, order: Int? = null) =
+        dao.insert(Destination(name = name, path = "/s/$name", sortOrder = order ?: dao.nextOrder()))
+
+    private suspend fun names() = dao.getAll().map { it.name }
+
+    private fun item(title: String, destinationId: Long?) = HistoryItem(
+        title = title, url = "u", thumbnail = null, filePath = "/s/$title", destinationName = "n",
+        isAudio = true, sizeBytes = 0, createdAt = 0, destinationId = destinationId,
+    )
+
+    @Test fun `a duplicate path is ignored and keeps the original row`() = runTest {
+        val id = add("Music")
+        assertEquals(-1L, dao.insert(Destination(name = "Other name", path = "/s/Music")))
+        assertEquals(listOf("Music"), names())
+        assertEquals(id, dao.findByPath("/s/Music")?.id)
+    }
+
+    @Test fun `move reorders and renumbers`() = runTest {
+        val a = add("a"); add("b"); val c = add("c")
+        dao.move(c, -2)
+        assertEquals(listOf("c", "a", "b"), names())
+        assertEquals(listOf(0, 1, 2), dao.getAll().map { it.sortOrder })
+        dao.move(a, 1)
+        assertEquals(listOf("c", "b", "a"), names())
+    }
+
+    @Test fun `move past either end does nothing`() = runTest {
+        val a = add("a"); val b = add("b")
+        dao.move(a, -1)
+        dao.move(b, 1)
+        dao.move(999, 1)
+        assertEquals(listOf("a", "b"), names())
+    }
+
+    @Test fun `move fixes tied sort orders`() = runTest {
+        add("a", 0); add("b", 0); val c = add("c", 0)
+        dao.move(c, -1)
+        assertEquals(listOf("a", "c", "b"), names())
+        assertEquals(listOf(0, 1, 2), dao.getAll().map { it.sortOrder })
+    }
+
+    @Test fun `remove keeps history but unlinks it`() = runTest {
+        val keep = add("keep"); val gone = add("gone")
+        db.history().insert(item("x", gone))
+        db.history().insert(item("y", keep))
+        dao.remove(dao.get(gone)!!)
+
+        assertNull(dao.get(gone))
+        assertEquals(emptyList<HistoryItem>(), db.history().forDestination(gone))
+        assertEquals(listOf("y"), db.history().forDestination(keep).map { it.title })
+        assertEquals(2, db.history().observeAll().first().size)
+    }
+
+    @Test fun `nextOrder starts at 0 and follows the max`() = runTest {
+        assertEquals(0, dao.nextOrder())
+        add("a", 5)
+        assertEquals(6, dao.nextOrder())
+    }
+}

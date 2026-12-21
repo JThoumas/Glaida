@@ -23,7 +23,11 @@ interface DestinationDao {
     @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM destinations")
     suspend fun nextOrder(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Query("SELECT * FROM destinations WHERE path = :path")
+    suspend fun findByPath(path: String): Destination?
+
+    /** Returns the new id, or -1 when a folder with this path is already saved. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(d: Destination): Long
 
     @Update
@@ -45,6 +49,16 @@ interface DestinationDao {
 
     @Delete
     suspend fun delete(d: Destination)
+
+    @Query("UPDATE history SET destinationId = NULL WHERE destinationId = :id")
+    suspend fun unlinkHistory(id: Long)
+
+    /** Removes the folder shortcut; its history stays, unlinked. */
+    @Transaction
+    suspend fun remove(d: Destination) {
+        unlinkHistory(d.id)
+        delete(d)
+    }
 }
 
 @Dao
@@ -54,6 +68,12 @@ interface HistoryDao {
 
     @Insert
     suspend fun insert(item: HistoryItem): Long
+
+    @Query("SELECT * FROM history WHERE destinationId = :id")
+    suspend fun forDestination(id: Long): List<HistoryItem>
+
+    @Query("UPDATE history SET filePath = :newPath WHERE filePath = :oldPath")
+    suspend fun updatePath(oldPath: String, newPath: String)
 
     @Delete
     suspend fun delete(item: HistoryItem)

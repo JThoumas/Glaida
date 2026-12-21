@@ -107,6 +107,11 @@ object P {
     val paletteStyle = str("palette_style", "tonal")         // tonal | vibrant | fruit | neutral | mono
     val highContrast = bool("high_contrast", false)
 
+    // Default folders (Settings > Downloads). -1 = none chosen.
+    val defaultAudioDestination = long("default_audio_destination", -1L)
+    val defaultVideoDestination = long("default_video_destination", -1L)
+    val prefsVersion = int("prefs_version", 1)
+
     // Remembered choices
     val lastAudioDestination = long("last_audio_destination", -1L)
     val lastVideoDestination = long("last_video_destination", -1L)
@@ -125,5 +130,24 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun <T> set(pref: Pref<T>, value: T) {
         context.dataStore.edit { it[pref.key] = value }
+    }
+
+    /** Sets every pref in [prefs] that currently holds [id] back to its default. */
+    suspend fun clearIfEquals(id: Long, vararg prefs: Pref<Long>) {
+        context.dataStore.edit { e -> prefs.forEach { p -> if (e[p.key] == id) e.remove(p.key) } }
+    }
+
+    /**
+     * One-off upgrades of stored prefs. v1.0.x used the "last used" folder as the default; seed the new
+     * default prefs from it so nothing moves on upgrade.
+     */
+    suspend fun migrate() {
+        context.dataStore.edit { e ->
+            if ((e[P.prefsVersion.key] ?: 1) < 2) {
+                e[P.lastAudioDestination.key]?.let { e[P.defaultAudioDestination.key] = it }
+                e[P.lastVideoDestination.key]?.let { e[P.defaultVideoDestination.key] = it }
+                e[P.prefsVersion.key] = 2
+            }
+        }
     }
 }

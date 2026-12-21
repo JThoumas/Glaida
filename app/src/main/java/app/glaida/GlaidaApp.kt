@@ -33,6 +33,7 @@ class GlaidaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         settings = SettingsRepository(this)
+        appScope.launch { settings.migrate() }
         db = AppDatabase.create(this)
         downloads = DownloadManager(this, settings, db)
         Notifications.createChannels(this)
