@@ -9,7 +9,7 @@ plugins {
 }
 
 // The release workflow checks the vX.Y.Z tag against this line; versionCode is derived from it.
-val appVersion = "1.0.1"
+val appVersion = "1.1.0"
 val appVersionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) ->
     require(minor < 100 && patch < 100) { "minor and patch must stay below 100" }
     major * 10000 + minor * 100 + patch
