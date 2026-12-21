@@ -112,7 +112,7 @@ object RequestBuilder {
         return r
     }
 
-    private fun outputTemplate(o: DownloadOptions, s: Settings, isPlaylist: Boolean): String {
+    internal fun outputTemplate(o: DownloadOptions, s: Settings, isPlaylist: Boolean): String {
         val dirs = StringBuilder()
         if (s[P.subdirExtractor]) dirs.append("%(extractor)s/")
         if (isPlaylist && o.downloadPlaylist && o.playlistSubfolder) dirs.append("%(playlist_title)s/")

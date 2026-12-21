@@ -162,11 +162,7 @@ class DownloadManager(
         }
 
         out.lines().map { it.trim() }.filter { it.startsWith("/") && File(it).exists() }.forEach { printed += it }
-        val produced = printed.toList().ifEmpty {
-            // Only custom commands may lack printed paths; for normal downloads the folder can hold
-            // files from the other parallel task, so never guess there.
-            if (o.type == "command") newestFiles(o.destinationPath, started) else emptyList()
-        }
+        val produced = producedFiles(o.type, printed.toList()) { newestFiles(o.destinationPath, started) }
 
         if (produced.isEmpty()) {
             val skipped = out.contains("has already been recorded in the archive", true) ||
@@ -228,3 +224,10 @@ class DownloadManager(
         }
     }
 }
+
+/**
+ * The files a download produced: the paths yt-dlp printed, or, only for custom commands, a guess from the
+ * folder. Normal downloads never guess, because the folder can hold files from another parallel task.
+ */
+internal fun producedFiles(type: String, printed: List<String>, guess: () -> List<String>): List<String> =
+    printed.ifEmpty { if (type == "command") guess() else emptyList() }
