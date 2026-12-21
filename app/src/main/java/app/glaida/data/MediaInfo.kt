@@ -1,0 +1,97 @@
+package app.glaida.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Title, artist, duration and cover art of a media file. Art comes from the embedded picture, else a sidecar
+ * image with the same base name, else (for video) a frame. It is scaled down and cached as a small JPEG in
+ * `cacheDir/artwork`, keyed by path, size and modification time, so a changed file gets fresh art.
+ */
+object MediaInfo {
+    data class Info(val title: String, val artist: String?, val durationMs: Long, val art: File?)
+
+    private const val ART_PX = 512
+    private val memory = ConcurrentHashMap<String, Pair<String, Info>>()
+
+    /** What's already loaded for [file], without touching the disk. */
+    fun peek(file: File): Info? = memory[file.path]?.second
+
+    suspend fun load(ctx: Context, file: File): Info = withContext(Dispatchers.IO) {
+        val key = key(file)
+        memory[file.path]?.let { (k, info) -> if (k == key) return@withContext info }
+        val info = read(ctx, file, key)
+        memory[file.path] = key to info
+        info
+    }
+
+    private fun key(f: File): String {
+        val raw = "${f.path}|${f.length()}|${f.lastModified()}"
+        return MessageDigest.getInstance("SHA-1").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }.take(20)
+    }
+
+    private fun read(ctx: Context, file: File, key: String): Info {
+        val dir = File(ctx.cacheDir, "artwork").apply { mkdirs() }
+        val art = File(dir, "$key.jpg")
+        val none = File(dir, "$key.none")
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(file.path)
+            val title = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
+            val artist = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                ?: r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST))?.takeIf { it.isNotBlank() }
+            val duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            if (!art.exists() && !none.exists()) {
+                val bmp = embedded(r) ?: sidecar(file) ?: if (MediaFiles.isVideo(file.name)) frame(r) else null
+                if (bmp != null) save(bmp, art) else none.createNewFile()
+            }
+            return Info(title ?: MediaFiles.baseName(file.name), artist, duration, art.takeIf { it.exists() })
+        } catch (_: Exception) {
+            // Unreadable or not really media: show the file name and the folder icon.
+            return Info(MediaFiles.baseName(file.name), null, 0L, art.takeIf { it.exists() })
+        } finally {
+            runCatching { r.release() }
+        }
+    }
+
+    private fun embedded(r: MediaMetadataRetriever): Bitmap? = r.embeddedPicture?.let { decode { o -> BitmapFactory.decodeByteArray(it, 0, it.size, o) } }
+
+    private fun sidecar(file: File): Bitmap? {
+        val siblings = file.parentFile?.list()?.toList() ?: return null
+        val name = MediaFiles.sidecar(file.name, siblings) ?: return null
+        val path = File(file.parentFile, name).path
+        return decode { o -> BitmapFactory.decodeFile(path, o) }
+    }
+
+    private fun frame(r: MediaMetadataRetriever): Bitmap? = runCatching { r.frameAtTime }.getOrNull()?.let { scale(it) }
+
+    /** Decodes in two passes: bounds first, then sampled down to about [ART_PX]. */
+    private inline fun decode(block: (BitmapFactory.Options) -> Bitmap?): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        block(bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= ART_PX) sample *= 2
+        return block(BitmapFactory.Options().apply { inSampleSize = sample })?.let { scale(it) }
+    }
+
+    private fun scale(b: Bitmap): Bitmap {
+        val big = maxOf(b.width, b.height)
+        if (big <= ART_PX) return b
+        val f = ART_PX.toFloat() / big
+        return Bitmap.createScaledBitmap(b, (b.width * f).toInt().coerceAtLeast(1), (b.height * f).toInt().coerceAtLeast(1), true)
+    }
+
+    private fun save(b: Bitmap, to: File) {
+        val tmp = File(to.path + ".tmp")
+        tmp.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        tmp.renameTo(to)
+    }
+}

@@ -1,6 +1,7 @@
 package app.glaida.ui.folders
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.glaida.data.FolderMove
 import app.glaida.data.Folders
+import app.glaida.data.MediaFiles
+import app.glaida.data.MediaInfo
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ContentCard
@@ -51,6 +54,7 @@ import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.PageScaffold
 import app.glaida.ui.common.StorageAccess
 import app.glaida.ui.common.rememberStorageAccess
+import app.glaida.ui.player.Artwork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -66,7 +70,7 @@ val starterFolders = listOf(
 )
 
 @Composable
-fun FoldersScreen() {
+fun FoldersScreen(onOpen: (Long) -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
@@ -107,13 +111,19 @@ fun FoldersScreen() {
 
         folders.forEachIndexed { i, d ->
             val exists by produceState(true, d.path, access, dirsVersion) { value = withContext(Dispatchers.IO) { File(d.path).isDirectory } }
-            ContentCard {
+            // The card shows the art of the folder's first file, if it has any (D5).
+            val first by produceState<File?>(null, d.path, access, dirsVersion) {
+                value = withContext(Dispatchers.IO) { MediaFiles.list(File(d.path)).firstOrNull() }
+            }
+            val firstArt by produceState<File?>(null, first) { value = first?.let { MediaInfo.load(app, it).art } }
+            ContentCard(onClick = { onOpen(d.id) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                        Icon(
-                            when (d.kind) { "audio" -> Icons.Rounded.Headphones; "video" -> Icons.Rounded.Movie; else -> Icons.Rounded.Folder },
-                            null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp),
-                        )
+                        val icon = when (d.kind) { "audio" -> Icons.Rounded.Headphones; "video" -> Icons.Rounded.Movie; else -> Icons.Rounded.Folder }
+                        if (firstArt != null) Artwork(first?.path, 48.dp, fallback = icon)
+                        else Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                        }
                         Column(Modifier.weight(1f)) {
                             Text(d.name, style = MaterialTheme.typography.titleMedium)
                             Text(

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
@@ -18,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
@@ -25,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -35,7 +38,11 @@ import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.SettingsState
 import app.glaida.ui.cookies.CookieScreen
+import app.glaida.player.PlayerConnection
+import app.glaida.ui.folders.FolderScreen
 import app.glaida.ui.folders.FoldersScreen
+import app.glaida.ui.player.LocalPlayer
+import app.glaida.ui.player.MiniPlayer
 import app.glaida.ui.history.HistoryScreen
 import app.glaida.ui.home.HomeScreen
 import app.glaida.ui.onboarding.Onboarding
@@ -102,6 +109,14 @@ private val tabs = listOf(
 
 @Composable
 private fun Root(sharedUrl: String?, onConsumed: () -> Unit) {
+    val context = LocalContext.current
+    val player = remember { PlayerConnection(context.applicationContext) }
+    DisposableEffect(player) { player.connect(); onDispose { player.release() } }
+    CompositionLocalProvider(LocalPlayer provides player) { Screens(sharedUrl, onConsumed) }
+}
+
+@Composable
+private fun Screens(sharedUrl: String?, onConsumed: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -109,18 +124,22 @@ private fun Root(sharedUrl: String?, onConsumed: () -> Unit) {
 
     Scaffold(
         bottomBar = {
-            if (showBar) NavigationBar {
-                tabs.forEach { t ->
-                    NavigationBarItem(
-                        selected = route == t.route,
-                        onClick = {
-                            nav.navigate(t.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true; restoreState = true
-                            }
-                        },
-                        icon = { Icon(t.icon, null) }, label = { Text(t.label) },
-                    )
+            Column {
+                // Not on the cookie login page, which needs the whole screen for the web view.
+                if (route != "cookies") MiniPlayer(insetBottom = !showBar)
+                if (showBar) NavigationBar {
+                    tabs.forEach { t ->
+                        NavigationBarItem(
+                            selected = route == t.route,
+                            onClick = {
+                                nav.navigate(t.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true; restoreState = true
+                                }
+                            },
+                            icon = { Icon(t.icon, null) }, label = { Text(t.label) },
+                        )
+                    }
                 }
             }
         },
@@ -129,7 +148,10 @@ private fun Root(sharedUrl: String?, onConsumed: () -> Unit) {
             composable("home") {
                 HomeScreen(sharedUrl, onConsumed, onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } })
             }
-            composable("folders") { FoldersScreen() }
+            composable("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
+            composable("folder/{id}") { e ->
+                FolderScreen(e.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = { nav.popBackStack() })
+            }
             composable("history") { HistoryScreen() }
             composable("settings") { SettingsHome(onOpen = { nav.navigate("settings/$it") }) }
             composable("settings/{page}") { e ->
