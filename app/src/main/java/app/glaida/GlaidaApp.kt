@@ -56,6 +56,6 @@ class GlaidaApp : Application() {
 
     suspend fun awaitReady() {
         ready.first { it || initError.value != null }
-        initError.value?.let { error(it) }
+        initError.value?.let { throw app.glaida.update.EngineNotReadyException(it) }
     }
 }

@@ -50,7 +50,7 @@ fun FolderDialog(
             if (p != null) {
                 path = Storage.display(p)
                 if (name.isBlank()) name = p.substringAfterLast('/').ifBlank { "Folder" }
-            } else Toast.makeText(ctx, "Couldn't read that folder", Toast.LENGTH_SHORT).show()
+            } else Toast.makeText(ctx, "Pick a folder on internal storage or an SD card", Toast.LENGTH_SHORT).show()
         }
     }
 

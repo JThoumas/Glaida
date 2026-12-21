@@ -87,13 +87,19 @@ class DownloadManager(
         }
     }
 
-    private fun fail(id: String, e: Throwable) {
+    private suspend fun fail(id: String, e: Throwable) {
         if (e is YoutubeDL.CanceledException) {
             patch(id) { it.copy(status = TaskStatus.Canceled, line = "Canceled") }
             return
         }
         val msg = friendlyError(e.message ?: e.javaClass.simpleName)
         patch(id) { it.copy(status = TaskStatus.Failed, error = msg) }
+        notifyFinished(id)
+    }
+
+    /** Posts the finished/failed notification unless the user turned notifications off. */
+    private suspend fun notifyFinished(id: String) {
+        if (!settings.snapshot()[P.notifications]) return
         _tasks.value.firstOrNull { it.id == id }?.let { Notifications.finished(ctx, it) }
     }
 
@@ -116,7 +122,7 @@ class DownloadManager(
         patch(task.id) { it.copy(status = TaskStatus.Running, line = "Starting…") }
 
         if (!s[P.allowCellular] && onMobileData()) error("Downloads over mobile data are turned off in Settings.")
-        if (!Storage.hasAllFilesAccess()) error("Glaida needs “All files access” to save into ${o.destinationName}. Grant it in Settings → Folders.")
+        if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs “All files access” to save into ${o.destinationName}. Grant it in Settings → Folders.")
         if (!Storage.ensureDir(o.destinationPath)) error("Couldn't create or open ${o.destinationPath}")
 
         // A playlist subfolder only makes sense for playlists, so find out if this URL is one.
@@ -154,7 +160,11 @@ class DownloadManager(
         }
 
         out.lines().map { it.trim() }.filter { it.startsWith("/") && File(it).exists() }.forEach { printed += it }
-        val produced = printed.toList().ifEmpty { newestFiles(o.destinationPath, started) }
+        val produced = printed.toList().ifEmpty {
+            // Only custom commands may lack printed paths; for normal downloads the folder can hold
+            // files from the other parallel task, so never guess there.
+            if (o.type == "command") newestFiles(o.destinationPath, started) else emptyList()
+        }
 
         if (produced.isEmpty()) {
             val skipped = out.contains("has already been recorded in the archive", true) ||
@@ -163,7 +173,7 @@ class DownloadManager(
             patch(task.id) {
                 it.copy(status = TaskStatus.Skipped, progress = 100f, line = "Already in your download archive")
             }
-            _tasks.value.firstOrNull { it.id == task.id }?.let { Notifications.finished(ctx, it) }
+            notifyFinished(task.id)
             return
         }
 
@@ -175,7 +185,7 @@ class DownloadManager(
                 line = if (failure != null) "Finished with some items skipped" else "Saved",
             )
         }
-        _tasks.value.firstOrNull { it.id == task.id }?.let { Notifications.finished(ctx, it) }
+        notifyFinished(task.id)
     }
 
     /** Fallback when yt-dlp printed no paths (custom commands): files touched since the download began. */

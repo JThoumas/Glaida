@@ -64,6 +64,7 @@ import app.glaida.ui.common.RowScaffold
 import app.glaida.ui.common.SwitchRow
 import app.glaida.ui.common.TextPrefRow
 import app.glaida.ui.common.ChoiceRow
+import app.glaida.update.UpdateResult
 import app.glaida.update.YtDlpUpdater
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
@@ -326,20 +327,35 @@ private fun YtDlpPage() {
         RowScaffold("yt-dlp version", if (ready) version else "Starting engine…")
         val last = st[P.ytdlpLastUpdate]
         RowScaffold("Last updated", if (last == 0L) "Never (using the bundled version)" else java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)))
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(
-                enabled = ready && !busy,
-                onClick = {
-                    busy = true; message = null
-                    scope.launch {
-                        message = runCatching { YtDlpUpdater.updateNow(app, st[P.ytdlpChannel]) }.getOrElse { "Update failed: ${it.message?.take(120)}" }
-                        version = withContext(Dispatchers.IO) { runCatching { YoutubeDL.getInstance().versionName(app) }.getOrNull() ?: version }
-                        busy = false
-                    }
-                },
-            ) { Text("Update now") }
-            if (busy) CircularProgressIndicator(Modifier.padding(start = 16.dp).size(24.dp), strokeWidth = 3.dp)
-            message?.let { Text(it, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodySmall) }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    enabled = ready && !busy,
+                    onClick = {
+                        busy = true; message = null
+                        scope.launch {
+                            try {
+                                val result = YtDlpUpdater.updateNow(app, st[P.ytdlpChannel])
+                                message = result.message
+                                when (result) {
+                                    is UpdateResult.Updated -> version = result.version
+                                    is UpdateResult.UpToDate -> version = result.version
+                                    else -> Unit
+                                }
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) { Text("Update now") }
+                if (busy) CircularProgressIndicator(Modifier.padding(start = 16.dp).size(24.dp), strokeWidth = 3.dp)
+            }
+            message?.let {
+                Text(
+                    it, Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
     GroupCard("Automatic updates") {

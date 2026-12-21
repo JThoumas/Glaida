@@ -49,7 +49,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        shared = extractUrl(intent)
+        // A recreation (rotation, theme change) must not replay a share that was already handled.
+        shared = if (savedInstanceState == null) extractUrl(intent) else savedInstanceState.getString(KEY_SHARED)
         val app = application as GlaidaApp
         setContent {
             val settings by app.settings.flow.collectAsState(initial = null)
@@ -66,7 +67,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         extractUrl(intent)?.let { shared = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SHARED, shared)
     }
 
     private fun extractUrl(i: Intent?): String? {
@@ -77,6 +84,10 @@ class MainActivity : ComponentActivity() {
             else -> null
         } ?: return null
         return Regex("https?://\\S+").find(raw)?.value
+    }
+
+    private companion object {
+        const val KEY_SHARED = "shared_url"
     }
 }
 

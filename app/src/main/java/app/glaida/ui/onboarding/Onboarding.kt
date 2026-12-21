@@ -59,6 +59,8 @@ import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.common.StorageAccess
+import app.glaida.ui.common.rememberStorageAccess
 import app.glaida.ui.folders.starterFolders
 import kotlinx.coroutines.launch
 
@@ -69,13 +71,13 @@ fun Onboarding(onDone: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var step by remember { mutableIntStateOf(0) }
-    var access by remember { mutableStateOf(Storage.hasAllFilesAccess()) }
+    val storage = rememberStorageAccess()
+    val access = storage.granted
     var notif by remember { mutableStateOf(Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
     var battery by remember { mutableStateOf(ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)) }
     val picked = remember { mutableStateListOf("Music", "Podcasts", "Movies") }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        access = Storage.hasAllFilesAccess()
         battery = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
     }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notif = it }
@@ -108,11 +110,11 @@ fun Onboarding(onDone: () -> Unit) {
                         }
                         1 -> {
                             Text("Permissions", style = MaterialTheme.typography.headlineMedium)
-                            Text("All files access is required. The others are optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${StorageAccess.title} is required. The others are optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             PermissionCard(
-                                "All files access", "Required to save downloads to the folders you choose.",
+                                StorageAccess.title, "Required to save downloads to the folders you choose.",
                                 access,
-                            ) { ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }
+                            ) { storage.request() }
                             PermissionCard("Notifications", "Shows download progress and completed downloads.", notif) {
                                 if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }

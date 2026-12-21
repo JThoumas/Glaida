@@ -309,7 +309,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
                 scope.launch {
                     val dao = app.db.destinations()
                     val id = dao.insert(d.copy(sortOrder = dao.nextOrder()))
-                    if (Storage.hasAllFilesAccess()) Storage.ensureDir(d.path)
+                    withContext(Dispatchers.IO) { if (Storage.hasAllFilesAccess(app)) Storage.ensureDir(d.path) }
                     destId = id; userPicked = true
                 }
                 addFolder = false

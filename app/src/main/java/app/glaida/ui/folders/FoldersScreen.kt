@@ -1,8 +1,5 @@
 package app.glaida.ui.folders
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,21 +33,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import app.glaida.data.P
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.PageScaffold
+import app.glaida.ui.common.StorageAccess
+import app.glaida.ui.common.rememberStorageAccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -72,9 +72,9 @@ fun FoldersScreen() {
     var editing by remember { mutableStateOf<Destination?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Destination?>(null) }
-    var access by remember { mutableStateOf(Storage.hasAllFilesAccess()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { access = Storage.hasAllFilesAccess() }
-    val ctx = LocalContext.current
+    val storage = rememberStorageAccess()
+    val access = storage.granted
+    var dirsVersion by remember { mutableIntStateOf(0) }
 
     PageScaffold("Folders", onBack = null) {
         if (!access) {
@@ -82,12 +82,10 @@ fun FoldersScreen() {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Warning, null)
-                        Text("All files access required", style = MaterialTheme.typography.titleMedium)
+                        Text("${StorageAccess.title} required", style = MaterialTheme.typography.titleMedium)
                     }
-                    Text("Glaida needs All files access to save downloads to the folders you choose.")
-                    Button({
-                        ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}")))
-                    }) { Text("Grant access") }
+                    Text("Glaida needs ${StorageAccess.title.lowercase()} to save downloads to the folders you choose.")
+                    Button(storage.request) { Text("Grant access") }
                 }
             }
         }
@@ -98,7 +96,7 @@ fun FoldersScreen() {
         )
 
         folders.forEachIndexed { i, d ->
-            val exists = remember(d.path, access) { File(d.path).isDirectory }
+            val exists by produceState(true, d.path, access, dirsVersion) { value = withContext(Dispatchers.IO) { File(d.path).isDirectory } }
             val isAudioDefault = st[P.lastAudioDestination] == d.id
             val isVideoDefault = st[P.lastVideoDestination] == d.id
             Card(
@@ -132,8 +130,8 @@ fun FoldersScreen() {
                         )
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        IconButton({ move(app, folders, i, -1, scope) }, enabled = i > 0) { Icon(Icons.Rounded.ArrowUpward, "Move up") }
-                        IconButton({ move(app, folders, i, 1, scope) }, enabled = i < folders.lastIndex) { Icon(Icons.Rounded.ArrowDownward, "Move down") }
+                        IconButton({ scope.launch { app.db.destinations().move(d.id, -1) } }, enabled = i > 0) { Icon(Icons.Rounded.ArrowUpward, "Move up") }
+                        IconButton({ scope.launch { app.db.destinations().move(d.id, 1) } }, enabled = i < folders.lastIndex) { Icon(Icons.Rounded.ArrowDownward, "Move down") }
                         IconButton({ editing = d }) { Icon(Icons.Rounded.Edit, "Edit") }
                         IconButton({ deleting = d }) { Icon(Icons.Rounded.Delete, "Remove") }
                     }
@@ -150,7 +148,7 @@ fun FoldersScreen() {
                             scope.launch {
                                 val dao = app.db.destinations()
                                 dao.insert(Destination(name = n, path = Storage.resolve(p), kind = k, sortOrder = dao.nextOrder()))
-                                if (access) Storage.ensureDir(Storage.resolve(p))
+                                if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(Storage.resolve(p)) }; dirsVersion++ }
                             }
                         },
                         label = { Text("$n  ·  $p") },
@@ -172,7 +170,7 @@ fun FoldersScreen() {
                 scope.launch {
                     val dao = app.db.destinations()
                     if (d.id == 0L) dao.insert(d.copy(sortOrder = dao.nextOrder())) else dao.update(d)
-                    if (access) Storage.ensureDir(d.path)
+                    if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(d.path) }; dirsVersion++ }
                 }
                 creating = false; editing = null
             },
@@ -187,12 +185,4 @@ fun FoldersScreen() {
             dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
         )
     }
-}
-
-private fun move(app: app.glaida.GlaidaApp, list: List<Destination>, from: Int, delta: Int, scope: kotlinx.coroutines.CoroutineScope) {
-    val to = from + delta
-    if (to !in list.indices) return
-    val m = list.toMutableList()
-    val item = m.removeAt(from); m.add(to, item)
-    scope.launch { app.db.destinations().updateAll(m.mapIndexed { i, d -> d.copy(sortOrder = i) }) }
 }

@@ -1,6 +1,7 @@
 package app.glaida.update
 
 import android.content.Context
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -11,10 +12,16 @@ import androidx.work.WorkerParameters
 import app.glaida.GlaidaApp
 import app.glaida.data.P
 import com.yausername.youtubedl_android.YoutubeDL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 object YtDlpUpdater {
     private const val WORK = "ytdlp-update"
+    private const val TAG = "YtDlpUpdater"
+    private val lock = Mutex()
 
     fun channel(name: String): YoutubeDL.UpdateChannel = when (name) {
         "stable" -> YoutubeDL.UpdateChannel._STABLE
@@ -22,14 +29,18 @@ object YtDlpUpdater {
         else -> YoutubeDL.UpdateChannel._NIGHTLY
     }
 
-    /** Runs an update now and returns a message for the UI. */
-    suspend fun updateNow(app: GlaidaApp, channelName: String): String {
-        app.awaitReady()
-        val status = YoutubeDL.getInstance().updateYoutubeDL(app, channel(channelName))
-        app.settings.set(P.ytdlpLastUpdate, System.currentTimeMillis())
-        return when (status) {
-            YoutubeDL.UpdateStatus.DONE -> "Updated to ${YoutubeDL.getInstance().versionName(app)}"
-            else -> "Already up to date (${YoutubeDL.getInstance().versionName(app)})"
+    /** Runs an update off the main thread. Never throws, except for cancellation. */
+    suspend fun updateNow(app: GlaidaApp, channelName: String): UpdateResult = lock.withLock {
+        withContext(Dispatchers.IO) {
+            try {
+                app.awaitReady()
+                val status = YoutubeDL.getInstance().updateYoutubeDL(app, channel(channelName))
+                app.settings.set(P.ytdlpLastUpdate, System.currentTimeMillis())
+                val version = YoutubeDL.getInstance().versionName(app) ?: "unknown"
+                if (status == YoutubeDL.UpdateStatus.DONE) UpdateResult.Updated(version) else UpdateResult.UpToDate(version)
+            } catch (t: Throwable) {
+                UpdateResult.classify(t).also { Log.w(TAG, "yt-dlp update: $it", t) }
+            }
         }
     }
 
@@ -49,8 +60,10 @@ object YtDlpUpdater {
             val app = applicationContext as GlaidaApp
             val s = app.settings.snapshot()
             if (!s[P.ytdlpAutoUpdate]) return Result.success()
-            return runCatching { updateNow(app, s[P.ytdlpChannel]) }
-                .fold(onSuccess = { Result.success() }, onFailure = { Result.retry() })
+            return when (val r = updateNow(app, s[P.ytdlpChannel])) {
+                is UpdateResult.Updated, is UpdateResult.UpToDate -> Result.success()
+                else -> if (r.retryable) Result.retry() else Result.failure()
+            }
         }
     }
 }

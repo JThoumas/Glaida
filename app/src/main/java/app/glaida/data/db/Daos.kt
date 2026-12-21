@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -28,8 +29,19 @@ interface DestinationDao {
     @Update
     suspend fun update(d: Destination)
 
-    @Update
-    suspend fun updateAll(list: List<Destination>)
+    @Query("UPDATE destinations SET sortOrder = :order WHERE id = :id")
+    suspend fun setOrder(id: Long, order: Int)
+
+    /** Moves one folder by [delta] places, reading the current order inside the transaction. */
+    @Transaction
+    suspend fun move(id: Long, delta: Int) {
+        val list = getAll().toMutableList()
+        val from = list.indexOfFirst { it.id == id }
+        val to = from + delta
+        if (from < 0 || to !in list.indices) return
+        list.add(to, list.removeAt(from))
+        list.forEachIndexed { i, d -> if (d.sortOrder != i) setOrder(d.id, i) }
+    }
 
     @Delete
     suspend fun delete(d: Destination)

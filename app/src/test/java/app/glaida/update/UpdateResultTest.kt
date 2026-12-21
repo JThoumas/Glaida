@@ -1,0 +1,51 @@
+package app.glaida.update
+
+import com.yausername.youtubedl_android.YoutubeDLException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import kotlin.coroutines.cancellation.CancellationException
+
+class UpdateResultTest {
+    @Test fun `unknown host is no network`() =
+        assertEquals(UpdateResult.NoNetwork, UpdateResult.classify(UnknownHostException("github.com")))
+
+    @Test fun `library exception wrapping an IOException is no network`() =
+        assertEquals(UpdateResult.NoNetwork, UpdateResult.classify(YoutubeDLException("failed to update youtube-dl", SocketTimeoutException())))
+
+    @Test fun `engine init failure is engine not ready`() =
+        assertEquals(UpdateResult.EngineNotReady, UpdateResult.classify(EngineNotReadyException("unpack failed")))
+
+    @Test fun `exception without a message falls back to its class name`() {
+        val r = UpdateResult.classify(RuntimeException())
+        assertEquals(UpdateResult.Failed("RuntimeException"), r)
+        assertEquals("Update failed: RuntimeException", r.message)
+    }
+
+    @Test fun `exception message is kept and capped`() {
+        val r = UpdateResult.classify(IllegalStateException("x".repeat(500))) as UpdateResult.Failed
+        assertEquals(120, r.detail.length)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun `cancellation is rethrown`() {
+        UpdateResult.classify(CancellationException("left the page"))
+    }
+
+    @Test fun messages() {
+        assertEquals("Updated to 2026.12.01.", UpdateResult.Updated("2026.12.01").message)
+        assertEquals("Already up to date (2026.12.01).", UpdateResult.UpToDate("2026.12.01").message)
+        assertEquals("No internet connection.", UpdateResult.NoNetwork.message)
+    }
+
+    @Test fun `only no network is retried in the background`() {
+        assertTrue(UpdateResult.NoNetwork.retryable)
+        assertFalse(UpdateResult.EngineNotReady.retryable)
+        assertFalse(UpdateResult.Failed("x").retryable)
+        assertFalse(IOException() is CancellationException)
+    }
+}

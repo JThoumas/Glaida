@@ -14,7 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /** Keeps the process alive and shows a progress notification while downloads run. */
@@ -35,12 +34,18 @@ class DownloadService : Service() {
 
         if (watcher == null) {
             watcher = scope.launch {
+                var lastPost = 0L
+                var lastCount = -1
                 manager.tasks.collect { all ->
                     val active = all.filter { it.active }
                     if (active.isEmpty()) {
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
                     } else {
+                        // yt-dlp reports every output line; repost at most once a second unless the queue changed.
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (active.size == lastCount && now - lastPost < 1000) return@collect
+                        lastPost = now; lastCount = active.size
                         val nm = getSystemService(android.app.NotificationManager::class.java)
                         nm.notify(Notifications.FOREGROUND_ID, Notifications.progress(this@DownloadService, active))
                     }
