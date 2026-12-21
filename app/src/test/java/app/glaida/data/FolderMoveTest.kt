@@ -109,7 +109,7 @@ class FolderMoveTest {
         file(from, "a.m4a", "new")
         file(to, "a.m4a", "old")
         file(File(from, "List"), "1.m4a")
-        val r = FolderMove.run(FolderMove.scan(from.path, to.path, emptySet())) { _, _ -> false }
+        val r = FolderMove.run(FolderMove.scan(from.path, to.path, emptySet()), rename = { _, _ -> false })
         assertEquals(2, r.moved.size)
         assertEquals("old", File(to, "a.m4a").readText())
         assertEquals("new", File(to, "a (1).m4a").readText())
@@ -129,5 +129,45 @@ class FolderMoveTest {
         assertEquals(1, r.moved.size)
         assertEquals(1, r.failed.size)
         assertEquals(2, r.total)
+    }
+
+    @Test fun nothingIsPlannedFromAStorageRoot() {
+        val entries = listOf(Entry("DCIM", true), Entry("Android", true), Entry("a.m4a", false))
+        for (from in listOf(root, "$root/", "/storage/1234-ABCD", "/", "/sdcard", "/storage")) {
+            assertTrue(from, FolderMove.plan(from, "$root/Music/Foo", entries, emptySet(), emptySet()).isEmpty)
+        }
+        assertFalse(FolderMove.plan("$root/Music", "$root/Foo", entries, emptySet(), emptySet()).isEmpty)
+    }
+
+    @Test fun isRootCases() {
+        assertTrue(FolderMove.isRoot("/storage/emulated/0"))
+        assertTrue(FolderMove.isRoot("/storage/1234-ABCD/"))
+        assertFalse(FolderMove.isRoot("/storage/emulated/0/Music"))
+        assertFalse(FolderMove.isRoot("/storage/1234-ABCD/Songs"))
+    }
+
+    @Test fun unfinishedDownloadsStayPut() {
+        val p = FolderMove.plan(
+            "$root/Music", "$root/Songs",
+            listOf(Entry("a.m4a", false), Entry("b.webm.part", false), Entry("b.webm.ytdl", false), Entry("x.part", true)),
+            existing = emptySet(), protected = emptySet(),
+        )
+        assertEquals(listOf("a.m4a", "x.part"), p.moves.map { it.from.substringAfterLast('/') })
+    }
+
+    @Test fun aFailedDeleteOfTheOriginalIsReportedAsLeftover() {
+        val from = tmp.newFolder("from")
+        val to = tmp.newFolder("to")
+        file(from, "a.m4a")
+        file(File(from, "List"), "1.m4a")
+        val r = FolderMove.run(
+            FolderMove.scan(from.path, to.path, emptySet()),
+            rename = { _, _ -> false },
+            delete = { f -> if (f.name == "List") { File(f, "1.m4a").delete(); false } else f.deleteRecursively() },
+        )
+        assertEquals(2, r.moved.size)
+        assertTrue(r.failed.isEmpty())
+        assertEquals(listOf("List"), r.leftover.map { it.from.substringAfterLast('/') })
+        assertTrue(File(to, "List/1.m4a").isFile)
     }
 }

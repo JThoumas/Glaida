@@ -248,6 +248,9 @@ private fun moveFiles(app: app.glaida.GlaidaApp, plan: FolderMove.Plan) {
         }
         val msg = if (result.failed.isEmpty()) "Moved ${count(result.moved.size, "item")} to ${Storage.display(plan.to)}"
         else "Moved ${result.moved.size} of ${result.total}. The rest are still in ${Storage.display(plan.from)}."
-        withContext(Dispatchers.Main) { android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show() }
+        val left = if (result.leftover.isEmpty()) "" else
+            " Some originals couldn't be deleted, so copies are left in ${Storage.display(plan.from)}."
+        val text = msg + left
+        withContext(Dispatchers.Main) { android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show() }
     }
 }
