@@ -14,7 +14,6 @@ import app.glaida.MainActivity
 import app.glaida.data.MediaFiles
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import java.io.File
 
 /**
  * Plays folder queues in the background (D5). Media3 handles audio focus, the media notification and
@@ -44,7 +43,7 @@ class PlaybackService : MediaSessionService() {
         )
         session = MediaSession.Builder(this, player)
             .setSessionActivity(open)
-            .setCallback(Callback)
+            .setCallback(Callback(packageName))
             .build()
     }
 
@@ -63,18 +62,23 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * Items arrive from controllers with only an id. The id is the file's path; anything that isn't an
-     * existing media file is dropped, so another app's controller can't make the player open arbitrary URIs.
+     * The service is exported so system media controls and Bluetooth can connect and control playback.
+     * Media3 strips the URI from every item a controller sends and routes it through [onAddMediaItems], so
+     * refusing other packages there means only Glaida itself can put files in the queue.
      */
-    private object Callback : MediaSession.Callback {
+    private class Callback(private val ownPackage: String) : MediaSession.Callback {
+        /**
+         * Items arrive with only an id, the file's path. Anything that isn't an existing media file (see
+         * [MediaFiles.playable]) is dropped, so the player never opens an arbitrary URI.
+         */
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
-            mediaItems.mapNotNull { item ->
-                val f = File(item.mediaId)
-                if (f.isAbsolute && f.isFile && MediaFiles.isMedia(f.name)) item.buildUpon().setUri(Uri.fromFile(f)).build() else null
+            if (controller.packageName != ownPackage) mutableListOf()
+            else mediaItems.mapNotNull { item ->
+                MediaFiles.playable(item.mediaId)?.let { item.buildUpon().setUri(Uri.fromFile(it)).build() }
             }.toMutableList(),
         )
     }

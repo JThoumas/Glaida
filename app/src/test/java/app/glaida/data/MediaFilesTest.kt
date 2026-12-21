@@ -56,4 +56,37 @@ class MediaFilesTest {
         assertEquals(listOf("b 9.flac", "b 10.mp3"), MediaFiles.list(dir).map { it.name })
         assertEquals(emptyList<String>(), MediaFiles.list(dir.resolve("missing")).map { it.name })
     }
+
+    // --- playable(): what a player queue item may open ---
+
+    @Test fun playableAcceptsAnExistingMediaFile() {
+        val f = java.io.File(tmp.newFolder("Music"), "a.m4a").apply { writeText("x") }
+        assertEquals(f.canonicalFile, MediaFiles.playable(f.path))
+    }
+
+    @Test fun playableResolvesDotDot() {
+        val dir = tmp.newFolder("Music")
+        val f = java.io.File(dir, "a.m4a").apply { writeText("x") }
+        tmp.newFolder("Other")
+        assertEquals(f.canonicalFile, MediaFiles.playable("${tmp.root.path}/Other/../Music/a.m4a"))
+    }
+
+    @Test fun playableRejectsOthers() {
+        val dir = tmp.newFolder("Music")
+        java.io.File(dir, "notes.txt").writeText("x")
+        java.io.File(dir, "Album.mp3").mkdirs()
+        assertNull(MediaFiles.playable("Music/a.m4a"))                     // relative
+        assertNull(MediaFiles.playable("${dir.path}/missing.m4a"))         // missing
+        assertNull(MediaFiles.playable("${dir.path}/notes.txt"))           // not media
+        assertNull(MediaFiles.playable("${dir.path}/Album.mp3"))           // a folder
+        assertNull(MediaFiles.playable("/data/data/app.glaida/files/x.m4a"))
+        assertNull(MediaFiles.playable("/storage/../data/data/app.glaida/files/x.m4a"))
+    }
+
+    @Test fun playableFollowsLinksToTheirTarget() {
+        val target = java.io.File(tmp.newFolder("real"), "secret.txt").apply { writeText("x") }
+        val link = java.io.File(tmp.root, "song.m4a").toPath()
+        java.nio.file.Files.createSymbolicLink(link, target.toPath())
+        assertNull(MediaFiles.playable(link.toString()))                   // a .m4a name pointing at a non-media file
+    }
 }

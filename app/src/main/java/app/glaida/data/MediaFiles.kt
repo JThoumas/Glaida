@@ -13,6 +13,18 @@ object MediaFiles {
     fun isMedia(name: String): Boolean = !name.startsWith(".") && ext(name).let { it in AUDIO || it in VIDEO }
     fun isVideo(name: String): Boolean = ext(name) in VIDEO
 
+    /**
+     * The file a player queue item may open: [path] must be absolute and, once `..` and links are resolved,
+     * an existing media file outside the app-private `/data` tree. Anything else is null.
+     */
+    fun playable(path: String): File? {
+        val raw = File(path)
+        if (!raw.isAbsolute) return null
+        val f = runCatching { raw.canonicalFile }.getOrNull() ?: return null
+        if (f.path == "/data" || f.path.startsWith("/data/")) return null
+        return f.takeIf { it.isFile && isMedia(it.name) }
+    }
+
     /** The name without its extension, shown when a file has no title tag. */
     fun baseName(name: String): String = name.substringBeforeLast('.').ifEmpty { name }
 
