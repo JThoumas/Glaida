@@ -55,6 +55,7 @@ import app.glaida.data.P
 import app.glaida.data.db.CommandTemplate
 import app.glaida.download.Files
 import app.glaida.ui.common.ChipChoice
+import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.GroupCard
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
@@ -234,7 +235,7 @@ private fun SponsorBlockPage() {
     GroupCard { SwitchRow("Enable SponsorBlock", P.sponsorBlock, "Uses community data from sponsor.ajay.app") }
     GroupCard("Per category") {
         sponsorCategories.forEach { (key, label) ->
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Column(Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner)) {
                 Text(label, style = MaterialTheme.typography.titleMedium)
                 ChipChoice(
                     listOf("off" to "Off", "mark" to "Mark chapter", "remove" to "Remove"),
@@ -298,7 +299,7 @@ private fun CommandsPage() {
             onDismissRequest = { editing = null },
             title = { Text(if (t.id == 0L) "New template" else "Edit template") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
                     OutlinedTextField(tpl, { tpl = it }, label = { Text("yt-dlp arguments") }, minLines = 3, placeholder = { Text("-x --audio-format flac") })
                 }
@@ -327,7 +328,7 @@ private fun YtDlpPage() {
         RowScaffold("yt-dlp version", if (ready) version else "Starting engine…")
         val last = st[P.ytdlpLastUpdate]
         RowScaffold("Last updated", if (last == 0L) "Never (using the bundled version)" else java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     enabled = ready && !busy,
@@ -348,11 +349,11 @@ private fun YtDlpPage() {
                         }
                     },
                 ) { Text("Update now") }
-                if (busy) CircularProgressIndicator(Modifier.padding(start = 16.dp).size(24.dp), strokeWidth = 3.dp)
+                if (busy) CircularProgressIndicator(Modifier.padding(start = Dimens.Gutter).size(24.dp), strokeWidth = 3.dp)
             }
             message?.let {
                 Text(
-                    it, Modifier.padding(top = 8.dp),
+                    it, Modifier.padding(top = Dimens.Inner),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -382,13 +383,13 @@ private fun AppearancePage() {
             "Palette style", P.paletteStyle,
             listOf("tonal" to "Tonal spot", "vibrant" to "Vibrant", "fruit" to "Fruit salad", "neutral" to "Neutral", "mono" to "Monochrome"),
         )
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner)) {
             Text("Accent", style = MaterialTheme.typography.titleMedium)
             Text(
                 if (st[P.dynamicColor] && android.os.Build.VERSION.SDK_INT >= 31) "Turn off dynamic color to use these" else "Used to build the palette",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(Modifier.padding(top = Dimens.Gap), horizontalArrangement = Arrangement.spacedBy(Dimens.Gap), verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                 accents.forEach { c ->
                     val argb = c.toInt()
                     val selected = st[P.accent] == argb

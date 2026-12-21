@@ -63,6 +63,7 @@ import app.glaida.data.db.Destination
 import app.glaida.download.DownloadOptions
 import app.glaida.download.InfoFetcher
 import app.glaida.download.MediaInfo
+import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
@@ -134,12 +135,12 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Gutter),
         ) {
             // --- media preview
             when {
-                loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                     Text("Looking up link…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -161,9 +162,9 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
             }
 
             // --- destination: the headline feature
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                 Text("Save to", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     visibleFolders.forEach { d ->
                         FilterChip(
                             selected = d.id == destId,
@@ -201,10 +202,10 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
             }
 
             if (type == "command") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                     if (templates.isNotEmpty()) {
                         Text("Templates", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                             templates.forEach { t -> AssistChip(onClick = { command = t.template }, label = { Text(t.name) }) }
                         }
                     }
@@ -225,7 +226,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
                     Icon(if (advanced) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
                 }
                 AnimatedVisibility(advanced) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                         if (type == "audio") {
                             Labeled("Format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), af, { af = it }) }
                             Labeled("Convert to") { ChipChoice(listOf("none" to "Keep original", "mp3" to "MP3", "m4a" to "M4A"), ac, { ac = it }) }
@@ -239,7 +240,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
                             }
                         }
                         Labeled("Clip (optional)") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                                 OutlinedTextField(clipStart, { clipStart = it }, label = { Text("From") }, placeholder = { Text("0:30") }, singleLine = true, modifier = Modifier.weight(1f))
                                 OutlinedTextField(clipEnd, { clipEnd = it }, label = { Text("To") }, placeholder = { Text("2:00") }, singleLine = true, modifier = Modifier.weight(1f))
                             }
@@ -283,13 +284,13 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
                     scope.launch { sheetState.hide(); onQueued() }
                 },
                 enabled = dest != null && (type != "command" || command.isNotBlank()),
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
             ) {
                 Icon(Icons.Rounded.Download, null)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Dimens.Inner))
                 Text(if (dest != null) "Download to ${dest.name}" else "Choose a folder first")
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Dimens.Gutter))
         }
     }
 
@@ -313,8 +314,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
 
 @Composable
 private fun MediaHeader(info: MediaInfo) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(width = 120.dp, height = 68.dp).clip(RoundedCornerShape(12.dp)).let { it }) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 120.dp, height = 68.dp).clip(RoundedCornerShape(12.dp))) {
             AsyncImage(info.thumbnail, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
         }
         Column(Modifier.weight(1f)) {

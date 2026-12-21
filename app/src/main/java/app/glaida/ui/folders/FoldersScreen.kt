@@ -3,8 +3,10 @@ package app.glaida.ui.folders
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -21,9 +23,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +45,11 @@ import app.glaida.data.P
 import app.glaida.data.Folders
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
+import app.glaida.ui.common.ContentCard
+import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.PageScaffold
 import app.glaida.ui.common.StorageAccess
@@ -79,33 +83,28 @@ fun FoldersScreen() {
 
     PageScaffold("Folders", onBack = null) {
         if (!access) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), shape = MaterialTheme.shapes.extraLarge) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Warning, null)
-                        Text("${StorageAccess.title} required", style = MaterialTheme.typography.titleMedium)
-                    }
-                    Text("Glaida needs ${StorageAccess.title.lowercase()} to save downloads to the folders you choose.")
-                    Button(storage.request) { Text("Grant access") }
+            ContentCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
+                    Icon(Icons.Rounded.Warning, null)
+                    Text("${StorageAccess.title} required", style = MaterialTheme.typography.titleMedium)
                 }
+                Text("Glaida needs ${StorageAccess.title.lowercase()} to save downloads to the folders you choose.")
+                Button(storage.request) { Text("Grant access") }
             }
         }
         Text(
-            "Pick where each download goes. Saved folders appear as one-tap choices before every download, so there's no digging through settings.",
+            "Folders you save here show up as choices when you download.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
         )
+        if (folders.isEmpty()) EmptyState("No folders yet. Add one, or pick a quick start below.", icon = Icons.Rounded.Folder)
 
         folders.forEachIndexed { i, d ->
             val exists by produceState(true, d.path, access, dirsVersion) { value = withContext(Dispatchers.IO) { File(d.path).isDirectory } }
             val isAudioDefault = st[P.defaultAudioDestination] == d.id
             val isVideoDefault = st[P.defaultVideoDestination] == d.id
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ContentCard {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                         Icon(
                             when (d.kind) { "audio" -> Icons.Rounded.Headphones; "video" -> Icons.Rounded.Movie; else -> Icons.Rounded.Folder },
                             null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp),
@@ -118,7 +117,7 @@ fun FoldersScreen() {
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                         if (d.kind != "video") AssistChip(
                             onClick = { st.set(P.defaultAudioDestination, d.id) },
                             label = { Text(if (isAudioDefault) "Audio default" else "Set audio default") },
@@ -141,8 +140,8 @@ fun FoldersScreen() {
         }
 
         if (folders.size < 3) {
-            Text("Quick add", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionHeader("Quick add")
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                 starterFolders.filter { s -> folders.none { it.path == Storage.resolve(s.second) } }.forEach { (n, p, k) ->
                     AssistChip(
                         onClick = {
@@ -158,10 +157,14 @@ fun FoldersScreen() {
             }
         }
 
-        ExtendedFloatingActionButton(
+        FilledTonalButton(
             onClick = { creating = true },
-            icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Add folder") },
-        )
+            modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
+        ) {
+            Icon(Icons.Rounded.Add, null)
+            Spacer(Modifier.width(Dimens.Inner))
+            Text("Add folder")
+        }
     }
 
     if (creating || editing != null) {

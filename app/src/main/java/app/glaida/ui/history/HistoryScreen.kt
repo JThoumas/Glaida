@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
@@ -20,8 +19,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +46,9 @@ import androidx.core.content.FileProvider
 import app.glaida.data.Storage
 import app.glaida.data.db.HistoryItem
 import app.glaida.ui.common.ChipChoice
+import app.glaida.ui.common.ContentCard
+import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.PageScaffold
 import coil.compose.AsyncImage
@@ -84,19 +84,13 @@ fun HistoryScreen() {
         ChipChoice(listOf("all" to "All", "audio" to "Audio", "video" to "Video"), filter, { filter = it })
 
         if (items.isEmpty()) {
-            Text(
-                if (all.isEmpty()) "Nothing here yet. Finished downloads show up in this list." else "No matches.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp),
-            )
+            EmptyState(if (all.isEmpty()) "Nothing here yet. Finished downloads show up in this list." else "No matches.")
         }
         items.forEach { h ->
             val exists by produceState(true, h.filePath) { value = withContext(Dispatchers.IO) { h.filePath?.let { File(it).exists() } == true } }
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ContentCard {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                         AsyncImage(
                             h.thumbnail, null,
                             Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -131,7 +125,10 @@ fun HistoryScreen() {
             confirmButton = {
                 TextButton({
                     scope.launch {
-                        h.filePath?.let { File(it).delete(); android.media.MediaScannerConnection.scanFile(ctx, arrayOf(it), null, null) }
+                        h.filePath?.let {
+                            withContext(Dispatchers.IO) { File(it).delete() }
+                            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(it), null, null)
+                        }
                         app.db.history().delete(h)
                     }
                     deleting = null

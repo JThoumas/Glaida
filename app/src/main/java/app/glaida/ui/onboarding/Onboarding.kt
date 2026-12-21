@@ -57,6 +57,7 @@ import app.glaida.R
 import app.glaida.data.P
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
+import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.StorageAccess
@@ -85,7 +86,7 @@ fun Onboarding(onDone: () -> Unit) {
     // Surface, not Modifier.background: it also sets LocalContentColor, so uncolored Text is onSurface (not black).
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(Dimens.Gutter)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     repeat(3) { i ->
                         Box(
@@ -94,7 +95,7 @@ fun Onboarding(onDone: () -> Unit) {
                         )
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Gutter)) {
                     when (step) {
                         0 -> {
                             Spacer(Modifier.height(24.dp))
@@ -172,7 +173,7 @@ private fun PermissionCard(title: String, body: String, granted: Boolean, onGran
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(Dimens.Gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             Icon(
                 if (granted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
                 tint = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,

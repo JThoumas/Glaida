@@ -54,6 +54,10 @@ import app.glaida.data.Settings
 import app.glaida.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.ui.graphics.Color
 
 class SettingsState(
     val snapshot: Settings,
@@ -67,20 +71,65 @@ class SettingsState(
 val LocalSettingsState = staticCompositionLocalOf<SettingsState> { error("SettingsState not provided") }
 val LocalApp = staticCompositionLocalOf<GlaidaApp> { error("App not provided") }
 
+/** A small coloured label above a group, lined up with the text inside the card below it. */
+@Composable
+fun SectionHeader(text: String, modifier: Modifier = Modifier, action: @Composable (() -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 32.dp).padding(start = Dimens.RowInset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f),
+        )
+        action?.invoke()
+    }
+}
+
+/** A rounded card for free-form content, padded so it lines up with [GroupCard] rows. */
+@Composable
+fun ContentCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = CardDefaults.cardColors(containerColor = containerColor)
+    val inner: @Composable ColumnScope.() -> Unit = {
+        Column(
+            Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Gutter),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Inner), content = content,
+        )
+    }
+    if (onClick != null) {
+        Card(onClick, modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = colors, content = inner)
+    } else {
+        Card(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = colors, content = inner)
+    }
+}
+
+/** What a list shows when it has nothing in it. */
+@Composable
+fun EmptyState(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    Row(
+        modifier.fillMaxWidth().padding(vertical = Dimens.Gutter),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
+    ) {
+        if (icon != null) Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /** A titled group of rows on a rounded surface. */
 @Composable
 fun GroupCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth()) {
-        if (title != null) {
-            Text(
-                title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp, top = 8.dp),
-            )
-        }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
+        if (title != null) SectionHeader(title)
         Card(
+            Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        ) { Column(Modifier.padding(vertical = 8.dp), content = content) }
+        ) { Column(Modifier.padding(vertical = Dimens.Inner), content = content) }
     }
 }
 
@@ -92,14 +141,14 @@ fun RowScaffold(
     Row(
         modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = Dimens.RowInset, vertical = Dimens.Gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (trailing != null) { Spacer(Modifier.width(12.dp)); trailing() }
+        if (trailing != null) { Spacer(Modifier.width(Dimens.Gap)); trailing() }
     }
 }
 
@@ -165,29 +214,38 @@ fun NavRow(title: String, summary: String?, icon: ImageVector, onClick: () -> Un
     }
 }
 
+/**
+ * A page with its title bar. Top-level tabs ([onBack] null) get a small bar that sits right under the status
+ * bar; pages you drill into get a medium bar that collapses as you scroll. The root scaffold already pads for
+ * the navigation bar, so this one adds no insets of its own.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = if (onBack == null) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            androidx.compose.material3.LargeTopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                },
-                actions = { actions() },
-                scrollBehavior = scroll,
-            )
+            if (onBack == null) {
+                TopAppBar(title = { Text(title) }, actions = { actions() }, scrollBehavior = scroll)
+            } else {
+                MediumTopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                    actions = { actions() },
+                    scrollBehavior = scroll,
+                )
+            }
         },
     ) { pad ->
         Column(
-            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(pad).verticalScroll(rememberScrollState())
+                .padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
         ) {
             content()
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(Dimens.Gutter))
         }
     }
 }
@@ -195,7 +253,7 @@ fun PageScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable () -
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> ChipChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Dimens.Inner), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { (v, label) ->
             FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(label) })
         }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,8 +29,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -59,7 +58,10 @@ import app.glaida.data.db.Destination
 import app.glaida.download.DownloadOptions
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
+import app.glaida.ui.common.ContentCard
+import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
@@ -97,10 +99,11 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
 
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+        // Same height as the other tabs' title bars, so switching tabs doesn't make the content jump.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 64.dp).padding(start = 4.dp)) {
             Box(
                 Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -110,7 +113,7 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
                     colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
                 )
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(Dimens.Gap))
             Column {
                 Text(greeting(), style = MaterialTheme.typography.headlineSmall)
                 Text("What are we grabbing?", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -124,11 +127,8 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
             )
         }
 
-        Card(
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ContentCard {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                 OutlinedTextField(
                     value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text("Video or playlist link") }, singleLine = true,
@@ -141,57 +141,49 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
                 Button(
                     onClick = { start(url); },
                     enabled = url.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
                 ) {
                     Icon(Icons.Rounded.Download, null)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Dimens.Inner))
                     Text("Download")
                 }
             }
         }
 
         if (folders.isEmpty()) {
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
-                    Text("Saved folders appear as destinations when you start a download.")
-                    TextButton(onOpenFolders) { Text("Set up folders") }
-                }
+            ContentCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
+                Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
+                Text("Folders you save show up as choices when you download.")
+                TextButton(onOpenFolders) { Text("Set up folders") }
             }
         }
 
         if (tasks.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Downloads", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            SectionHeader("Downloads") {
                 if (tasks.any { !it.active }) TextButton({ app.downloads.clearFinished() }) { Text("Clear finished") }
             }
             tasks.reversed().forEach { TaskCard(it) }
         }
 
         if (recent.isNotEmpty()) {
-            Text("Recently saved", style = MaterialTheme.typography.titleMedium)
+            SectionHeader("Recently saved")
             recent.take(5).forEach { h ->
-                Row(
-                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AsyncImage(
-                        h.thumbnail, null, Modifier.size(48.dp).clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                        contentScale = ContentScale.Crop,
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-                        Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ContentCard {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                        AsyncImage(
+                            h.thumbnail, null, Modifier.size(48.dp).clip(MaterialTheme.shapes.medium)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                            contentScale = ContentScale.Crop,
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                            Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Dimens.Inner))
     }
 
     sheetUrl?.let { link ->
@@ -218,67 +210,59 @@ private fun quickEnqueue(
 
 @Composable
 private fun Banner(text: String, isError: Boolean) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-        ),
-    ) { Text(text, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
+    ContentCard(
+        containerColor = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+    ) { Text(text, style = MaterialTheme.typography.bodyMedium) }
 }
 
 @Composable
 fun TaskCard(t: TaskState) {
     val app = LocalApp.current
-    Card(
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AsyncImage(
-                    t.thumbnail, null,
-                    Modifier.size(width = 80.dp, height = 48.dp).clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    contentScale = ContentScale.Crop,
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "${if (t.options.isAudio) "Audio" else if (t.options.type == "video") "Video" else "Command"} → ${t.options.destinationName}",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                when (t.status) {
-                    TaskStatus.Queued, TaskStatus.Running ->
-                        IconButton({ app.downloads.cancel(t.id) }) { Icon(Icons.Rounded.Cancel, "Cancel") }
-                    TaskStatus.Failed, TaskStatus.Canceled -> {
-                        IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, "Retry") }
-                        IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Close, "Dismiss") }
-                    }
-                    TaskStatus.Done -> Icon(Icons.Rounded.CheckCircle, "Done", tint = MaterialTheme.colorScheme.primary)
-                    TaskStatus.Skipped -> Icon(Icons.Rounded.SkipNext, "Skipped", tint = MaterialTheme.colorScheme.tertiary)
-                }
-            }
-            when (t.status) {
-                TaskStatus.Running, TaskStatus.Queued -> {
-                    if (t.progress > 0f) LinearProgressIndicator(progress = { t.progress / 100f }, modifier = Modifier.fillMaxWidth())
-                    else LinearProgressIndicator(Modifier.fillMaxWidth())
-                    val eta = if (t.etaSec > 0) " · ${t.etaSec}s left" else ""
-                    Text(
-                        if (t.status == TaskStatus.Queued) "Waiting…" else "${t.progress.toInt()}%$eta  ${t.line.take(60)}",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                    )
-                }
-                TaskStatus.Failed -> Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                    Text(t.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
-                TaskStatus.Done -> Text(
-                    "Saved ${t.files.size} file${if (t.files.size == 1) "" else "s"} · ${t.line}",
+    ContentCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+            AsyncImage(
+                t.thumbnail, null,
+                Modifier.size(width = 80.dp, height = 48.dp).clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentScale = ContentScale.Crop,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "${if (t.options.isAudio) "Audio" else if (t.options.type == "video") "Video" else "Command"} → ${t.options.destinationName}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                else -> Text(t.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            when (t.status) {
+                TaskStatus.Queued, TaskStatus.Running ->
+                    IconButton({ app.downloads.cancel(t.id) }) { Icon(Icons.Rounded.Cancel, "Cancel") }
+                TaskStatus.Failed, TaskStatus.Canceled -> {
+                    IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, "Retry") }
+                    IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Close, "Dismiss") }
+                }
+                TaskStatus.Done -> Icon(Icons.Rounded.CheckCircle, "Done", tint = MaterialTheme.colorScheme.primary)
+                TaskStatus.Skipped -> Icon(Icons.Rounded.SkipNext, "Skipped", tint = MaterialTheme.colorScheme.tertiary)
+            }
+        }
+        when (t.status) {
+            TaskStatus.Running, TaskStatus.Queued -> {
+                if (t.progress > 0f) LinearProgressIndicator(progress = { t.progress / 100f }, modifier = Modifier.fillMaxWidth())
+                else LinearProgressIndicator(Modifier.fillMaxWidth())
+                val eta = if (t.etaSec > 0) " · ${t.etaSec}s left" else ""
+                Text(
+                    if (t.status == TaskStatus.Queued) "Waiting…" else "${t.progress.toInt()}%$eta  ${t.line.take(60)}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                )
+            }
+            TaskStatus.Failed -> Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                Text(t.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            TaskStatus.Done -> Text(
+                "Saved ${t.files.size} file${if (t.files.size == 1) "" else "s"} · ${t.line}",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> Text(t.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
