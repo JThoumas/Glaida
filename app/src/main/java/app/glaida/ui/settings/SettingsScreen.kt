@@ -343,7 +343,7 @@ private fun YtDlpPage() {
         }
     }
     GroupCard("Automatic updates") {
-        SwitchRow("Update in the background", P.ytdlpAutoUpdate, "Sites change often; staying current keeps downloads working")
+        SwitchRow("Update in the background", P.ytdlpAutoUpdate, "Checks for yt-dlp updates")
         ChoiceRow("Channel", P.ytdlpChannel, listOf("stable" to "Stable", "nightly" to "Nightly (fixes land first)", "master" to "Master"))
         ChoiceRow("Check", P.ytdlpInterval, listOf("daily" to "Every day", "weekly" to "Every week", "monthly" to "Every month"))
     }
