@@ -106,6 +106,8 @@ dependencies {
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.webkit)
     implementation(libs.coil.compose)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
     implementation(libs.materialkolor)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
