@@ -211,7 +211,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
             onDismissRequest = { deleting = null },
             title = { Text("Remove “${d.name}”?") },
             text = { Text("This only removes the shortcut. Files already in ${Storage.display(d.path)} are kept.") },
-            confirmButton = { TextButton({ scope.launch { Folders.remove(app.db, app.settings, d) }; deleting = null }) { Text("Remove") } },
+            confirmButton = { TextButton({ scope.launch { app.downloads.removeFolder(d) }; deleting = null }) { Text("Remove") } },
             dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
         )
     }

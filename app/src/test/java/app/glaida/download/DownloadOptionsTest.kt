@@ -1,0 +1,29 @@
+package app.glaida.download
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DownloadOptionsTest {
+    private val options = DownloadOptions(
+        type = "video", destinationId = 7, destinationName = "Müsic \"x\"", destinationPath = "/s/Music", playlistSubfolder = true,
+        saveThumbnail = true, embedThumbnail = false, sponsorBlock = true, subtitles = true, videoQuality = "1080",
+        audioFormat = "opus", audioConvert = "mp3", audioQuality = "192", downloadPlaylist = true, playlistItems = "1,3",
+    )
+
+    @Test fun `json round trip`() = assertEquals(options, DownloadOptions.fromJson(options.toJson()))
+
+    @Test fun `unknown keys are ignored`() =
+        assertEquals(options, DownloadOptions.fromJson(options.toJson().replaceFirst("{", "{\"later\":[1],")))
+
+    @Test fun `optional keys may be missing`() {
+        val plain = options.copy(playlistItems = null)
+        assert("playlistItems" !in plain.toJson())
+        assertEquals(plain, DownloadOptions.fromJson(plain.toJson()))
+    }
+
+    @Test fun `unreadable options are null`() {
+        assertNull(DownloadOptions.fromJson("{\"type\":\"audio\"}"))
+        assertNull(DownloadOptions.fromJson("not json"))
+    }
+}

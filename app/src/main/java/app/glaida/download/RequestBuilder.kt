@@ -4,6 +4,7 @@ import android.content.Context
 import app.glaida.data.P
 import app.glaida.data.Settings
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import java.io.File
 
 object RequestBuilder {
 
@@ -34,19 +35,22 @@ object RequestBuilder {
         return rules.filter { it.second == "remove" }.map { it.first } to rules.filter { it.second == "mark" }.map { it.first }
     }
 
+    /** [archive] lists what to skip: the global one if it's on, or a linked playlist's own. */
     fun build(
         ctx: Context,
         url: String,
         o: DownloadOptions,
         s: Settings,
         isPlaylist: Boolean,
+        archive: File? = if (s[P.archive] && !s[P.privateMode]) Files.archiveFile(ctx) else null,
+        temp: File = Files.tempDir(ctx),
     ): YoutubeDLRequest {
         val r = YoutubeDLRequest(url)
         r.addOption("--progress")
         r.addOption("--newline")
         r.addOption("--no-mtime")                    // keeps "date added" sensible in Poweramp
         r.addOption("-P", o.destinationPath)
-        r.addOption("-P", "temp:${Files.tempDir(ctx).absolutePath}") // partial files never land in the music folder
+        r.addOption("-P", "temp:${temp.absolutePath}") // partial files never land in the music folder
         r.applyNetwork(ctx, s)
 
         if (o.type == "command") {
@@ -66,7 +70,7 @@ object RequestBuilder {
             r.addOption("--ignore-errors")
         } else r.addOption("--no-playlist")
 
-        if (s[P.archive] && !s[P.privateMode]) r.addOption("--download-archive", Files.archiveFile(ctx).absolutePath)
+        archive?.let { r.addOption("--download-archive", it.absolutePath) }
 
         // Network tuning
         if (s[P.rateLimit] && s[P.maxRate].isNotBlank()) r.addOption("--limit-rate", "${s[P.maxRate].trim()}K")

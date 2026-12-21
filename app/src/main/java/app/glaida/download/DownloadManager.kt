@@ -4,11 +4,15 @@ import android.content.Context
 import android.media.MediaScannerConnection
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import app.glaida.GlaidaApp
+import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.SettingsRepository
 import app.glaida.data.Storage
 import app.glaida.data.db.AppDatabase
+import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
+import app.glaida.data.db.LinkedPlaylist
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +52,49 @@ class DownloadManager(
         DownloadService.start(ctx)
         launch(task)
         return task.id
+    }
+
+    /** Links the playlist to the folder in [options], or updates the link that's there, and syncs it. */
+    suspend fun linkAndSync(info: MediaInfo, options: DownloadOptions) {
+        val link = db.playlists().save(options.destinationId, info.url, info.title, options.toJson())
+        sync(link, info.thumbnail)
+    }
+
+    /** Downloads what's new in [link]. Does nothing while a sync of it is already queued or running. */
+    fun sync(link: LinkedPlaylist, thumbnail: String? = null) {
+        val options = DownloadOptions.fromJson(link.options)
+        val task = TaskState(
+            url = link.url, title = link.title, thumbnail = thumbnail, isPlaylist = true, playlistId = link.id,
+            // Unreadable options are reported by run(), as a failed task the user can see.
+            options = options ?: UNREADABLE_OPTIONS.copy(destinationId = link.destinationId),
+        )
+        // Its earlier results are replaced, so repeated syncs don't pile up on the home screen.
+        _tasks.update { list -> if (list.any { it.isSyncOf(link.id) && it.active }) list else list.filterNot { it.isSyncOf(link.id) } + task }
+        if (_tasks.value.none { it.id == task.id }) return
+        DownloadService.start(ctx)
+        launch(task)
+    }
+
+    private fun TaskState.isSyncOf(playlistId: Long) = this.playlistId == playlistId
+
+    /** Stops syncing [link] and forgets what it downloaded. The files stay. */
+    suspend fun unlink(link: LinkedPlaylist) {
+        dropSyncs { it == link.id }
+        db.playlists().delete(link.id)
+        Files.playlistArchive(ctx, link.id).delete()
+    }
+
+    /** Removes a saved folder with its playlist links. The files stay. */
+    suspend fun removeFolder(d: Destination) {
+        val links = db.playlists().forDestination(d.id).map { it.id }
+        dropSyncs { it in links }
+        Folders.remove(db, settings, d) { Files.playlistArchive(ctx, it) }
+    }
+
+    private fun dropSyncs(match: (Long) -> Boolean) {
+        val syncs = _tasks.value.filter { it.playlistId?.let(match) == true }
+        syncs.filter { it.active }.forEach { cancel(it.id) }
+        syncs.forEach { dismiss(it.id) }
     }
 
     fun retry(id: String) {
@@ -103,7 +150,23 @@ class DownloadManager(
         _tasks.value.firstOrNull { it.id == id }?.let { Notifications.finished(ctx, it) }
     }
 
+    /** Ends a sync. Only a sync that got through counts as one, so a failure keeps the old "last synced" time. */
+    private suspend fun finishSync(task: TaskState, link: LinkedPlaylist, title: String, result: PlaylistSync.Outcome, files: List<String>) {
+        if (result is PlaylistSync.Outcome.Failed) error(result.text)
+        db.playlists().setSynced(link.id, title, System.currentTimeMillis())
+        patch(task.id) {
+            it.copy(
+                status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
+                title = title, progress = 100f, files = files, line = result.text,
+            )
+        }
+        notifyFinished(task.id)
+    }
+
+    private fun archived(file: File): Set<String> = if (file.exists()) PlaylistSync.parseArchive(file.readText()) else emptySet()
+
     private fun friendlyError(raw: String): String {
+        if (raw.contains("No address associated with hostname") || raw.contains("Network is unreachable")) return "No internet connection."
         val line = raw.lines().lastOrNull { it.contains("ERROR", true) } ?: raw.lines().lastOrNull { it.isNotBlank() } ?: raw
         return line.substringAfter("ERROR:").trim().take(300)
     }
@@ -127,6 +190,21 @@ class DownloadManager(
         if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs storage access to save into ${o.destinationName}. Grant it in the Folders tab.")
         if (!Storage.ensureDir(o.destinationPath)) error("Couldn't create or open ${o.destinationPath}")
 
+        val link = task.playlistId?.let { db.playlists().get(it) ?: error("This playlist is no longer linked to a folder.") }
+        if (link != null && DownloadOptions.fromJson(link.options) == null) error("The saved options for this playlist can't be read. Link it again.")
+        val linkArchive = link?.let { Files.playlistArchive(ctx, it.id) }
+        var plan: PlaylistSync.Plan? = null
+        var playlistTitle = task.title
+        if (link != null && linkArchive != null) {
+            patch(task.id) { it.copy(line = "Checking for new items…") }
+            (ctx.applicationContext as? GlaidaApp)?.awaitReady()
+            val info = InfoFetcher.fetch(ctx, link.url, s, task.id)
+            if (!info.isPlaylist) error("This link is no longer a playlist.")
+            playlistTitle = info.title
+            plan = PlaylistSync.plan(info.entries, archived(linkArchive))
+            if (plan.new.isEmpty()) return finishSync(task, link, playlistTitle, PlaylistSync.upToDate(plan), emptyList())
+        }
+
         // A playlist subfolder only makes sense for playlists, so find out if this URL is one.
         var isPlaylist = task.isPlaylist
         if (!isPlaylist && o.type != "command" && o.downloadPlaylist &&
@@ -137,7 +215,14 @@ class DownloadManager(
 
         val started = System.currentTimeMillis()
         val printed = linkedSetOf<String>()
-        val request = RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
+        // One playlist can be linked to two folders. Their own temp folders keep parallel syncs of it apart.
+        val request = if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"))
+        else RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
+        // yt-dlp also prints the path of a file it found already there, which isn't a new download. Lowercase,
+        // because shared storage ignores case.
+        val before = if (o.type != "command" && o.downloadPlaylist) {
+            File(o.destinationPath).walkTopDown().filter { it.isFile }.mapTo(hashSetOf()) { it.path.lowercase() }
+        } else emptySet()
 
         var failure: Throwable? = null
         var out = ""
@@ -162,14 +247,26 @@ class DownloadManager(
         }
 
         out.lines().map { it.trim() }.filter { it.startsWith("/") && File(it).exists() }.forEach { printed += it }
-        val produced = producedFiles(o.type, printed.toList()) { newestFiles(o.destinationPath, started) }
+        val found = producedFiles(o.type, printed.toList()) { newestFiles(o.destinationPath, started) }
+        val produced = found.filter { it.lowercase() !in before }
+
+        if (link != null && linkArchive != null && plan != null) {
+            if (produced.isNotEmpty()) {
+                scanForMedia(produced)
+                if (!s[P.privateMode]) record(task, o, produced)
+            }
+            val error = failure?.let { it.message ?: it.javaClass.simpleName }
+            val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
+            return finishSync(task, link, playlistTitle, result, produced)
+        }
 
         if (produced.isEmpty()) {
             val skipped = out.contains("has already been recorded in the archive", true) ||
                 (failure?.message?.contains("already been recorded", true) == true)
-            if (failure != null && !skipped) throw failure
+            if (failure != null && !skipped && found.isEmpty()) throw failure
+            val line = if (found.isEmpty()) "Already in your download archive" else "Already in ${o.destinationName}" + if (failure != null) ", some items failed" else ""
             patch(task.id) {
-                it.copy(status = TaskStatus.Skipped, progress = 100f, line = "Already in your download archive")
+                it.copy(status = TaskStatus.Skipped, progress = 100f, line = line)
             }
             notifyFinished(task.id)
             return
@@ -210,9 +307,9 @@ class DownloadManager(
             val f = File(path)
             db.history().insert(
                 HistoryItem(
-                    title = if (files.size > 1) f.nameWithoutExtension else task.title,
+                    title = if (files.size > 1 || task.isPlaylist) f.nameWithoutExtension else task.title,
                     url = task.url,
-                    thumbnail = if (files.size > 1) null else task.thumbnail,
+                    thumbnail = if (files.size > 1 || task.isPlaylist) null else task.thumbnail,
                     filePath = path,
                     destinationName = o.destinationName,
                     destinationId = o.destinationId.takeIf { it > 0 },
@@ -222,6 +319,14 @@ class DownloadManager(
                 )
             )
         }
+    }
+
+    private companion object {
+        val UNREADABLE_OPTIONS = DownloadOptions(
+            type = "audio", destinationId = 0, destinationName = "", destinationPath = "", playlistSubfolder = false,
+            saveThumbnail = false, embedThumbnail = false, sponsorBlock = false, subtitles = false, videoQuality = "",
+            audioFormat = "", audioConvert = "", audioQuality = "", downloadPlaylist = true,
+        )
     }
 }
 

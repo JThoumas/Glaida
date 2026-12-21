@@ -3,6 +3,7 @@ package app.glaida.data.db
 import android.app.Application
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,7 +76,7 @@ class MigrationTest {
         }
 
         val db = openWithRoom().openHelper.writableDatabase
-        assertEquals(2, db.version)
+        assertEquals(3, db.version)
         db.query("SELECT id FROM destinations ORDER BY id").use { c ->
             assertEquals(listOf(1L, 3L, 4L), buildList { while (c.moveToNext()) add(c.getLong(0)) })
         }
@@ -100,5 +101,23 @@ class MigrationTest {
         assertEquals(1, steps.first().first)
         steps.forEach { (from, to) -> assertEquals(from + 1, to) }
         steps.zipWithNext().forEach { (a, b) -> assertEquals(a.second, b.first) }
+    }
+
+    @Test fun `2 to 3 keeps folders and history and adds an empty table for links`() {
+        createFromSchema(2) {
+            execSQL("INSERT INTO destinations (id, name, path, kind, playlistSubfolder, sortOrder) VALUES (4, 'Music', '/s/Music', 'audio', 1, 2)")
+            execSQL(
+                "INSERT INTO history (id, title, url, filePath, destinationName, isAudio, sizeBytes, createdAt, destinationId) " +
+                    "VALUES (9, 't', 'u', '/s/Music/a.mp3', 'Music', 1, 5, 6, 4)"
+            )
+        }
+        val db = openWithRoom()
+        runBlocking {
+            assertEquals(listOf(Destination(4, "Music", "/s/Music", "audio", true, 2)), db.destinations().getAll())
+            assertEquals(listOf(9L), db.history().forDestination(4).map { it.id })
+            assertEquals(emptyList<LinkedPlaylist>(), db.playlists().forDestination(4))
+            val link = db.playlists().save(4, "u", "t", "{}")
+            assertEquals(link, db.playlists().get(link.id))
+        }
     }
 }
