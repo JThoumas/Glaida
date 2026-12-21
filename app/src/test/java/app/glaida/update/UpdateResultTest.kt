@@ -17,6 +17,17 @@ class UpdateResultTest {
     @Test fun `library exception wrapping an IOException is no network`() =
         assertEquals(UpdateResult.NoNetwork, UpdateResult.classify(YoutubeDLException("failed to update youtube-dl", SocketTimeoutException())))
 
+    @Test fun `connection refused is no network`() =
+        assertEquals(UpdateResult.NoNetwork, UpdateResult.classify(YoutubeDLException(java.net.ConnectException("refused"))))
+
+    @Test fun `other IO errors are real failures`() {
+        assertEquals(UpdateResult.Failed("No space left on device"), UpdateResult.classify(IOException("No space left on device")))
+        assertEquals(
+            UpdateResult.Failed("failed to update youtube-dl"),
+            UpdateResult.classify(YoutubeDLException("failed to update youtube-dl", java.io.FileNotFoundException("yt-dlp"))),
+        )
+    }
+
     @Test fun `engine init failure is engine not ready`() =
         assertEquals(UpdateResult.EngineNotReady, UpdateResult.classify(EngineNotReadyException("unpack failed")))
 
