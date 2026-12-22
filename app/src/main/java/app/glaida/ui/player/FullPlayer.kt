@@ -90,7 +90,8 @@ fun FullPlayer(state: PlayerOverlayState) {
     // The navigation host registers its own Back handling late after a rotation. This one has to come after it.
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { withFrameNanos {}; ready = true }
-    if (ready) BackHandler(state.open) { scope.launch { state.go(false) } }
+    // Also while it's closing, so a second Back doesn't reach the screen below.
+    if (ready) BackHandler { scope.launch { state.go(false) } }
     StatusBarIcons(light = colors.dark, active = state.progress > 0.9f)
 
     Box(

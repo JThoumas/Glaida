@@ -20,19 +20,21 @@ import java.util.concurrent.ConcurrentHashMap
 class Cover(val file: File, val width: Int, val height: Int, val backdrop: Bitmap, val seed: Int?)
 
 object Covers {
-    /** [cover] is null when the file has none, which is worth remembering too. */
-    class Loaded(val cover: Cover?)
+    /** [cover] is null when the file has none, which is worth remembering too. [key] changes when the file does. */
+    class Loaded(val cover: Cover?, internal val key: String)
 
     private val memory = LruCache<String, Loaded>(12)
     /** The background and the picture ask for the same cover at the same time; the second one waits for the first. */
     private val loading = ConcurrentHashMap<String, Mutex>()
 
-    /** What's already loaded for the file at [path], without touching the disk. */
+    /** What's already loaded for the file at [path], without touching the disk. [load] notices when the file has changed. */
     fun peek(path: String): Loaded? = memory.get(path)
 
-    suspend fun load(ctx: Context, path: String): Loaded = peek(path) ?: withContext(Dispatchers.Default) {
+    suspend fun load(ctx: Context, path: String): Loaded = withContext(Dispatchers.IO) {
+        val file = File(path)
         loading.getOrPut(path) { Mutex() }.withLock {
-            peek(path) ?: Loaded(MediaInfo.cover(ctx, File(path))?.let(::read)).also { memory.put(path, it) }
+            val key = MediaInfo.key(file)
+            peek(path)?.takeIf { it.key == key } ?: Loaded(MediaInfo.cover(ctx, file)?.let(::read), key).also { memory.put(path, it) }
         }
     }
 
