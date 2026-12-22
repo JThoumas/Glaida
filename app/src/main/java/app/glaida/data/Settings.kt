@@ -99,6 +99,11 @@ object P {
     val ytdlpInterval = str("ytdlp_interval", "weekly")      // daily | weekly | monthly
     val ytdlpLastUpdate = long("ytdlp_last_update", 0L)
 
+    // Updates of Glaida itself
+    val appUpdateMode = str("app_update_mode", "wifi")       // auto | wifi | check | off
+    val appUpdateLastCheck = long("app_update_last_check", 0L)
+    val appUpdateFound = str("app_update_found", "")         // the last release GitHub returned, as JSON
+
     // Appearance
     val darkTheme = str("dark_theme", "system")              // system | on | off
     val pureBlack = bool("pure_black", false)

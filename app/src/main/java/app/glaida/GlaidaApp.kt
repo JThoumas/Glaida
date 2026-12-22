@@ -6,6 +6,7 @@ import app.glaida.data.SettingsRepository
 import app.glaida.data.db.AppDatabase
 import app.glaida.download.DownloadManager
 import app.glaida.download.Notifications
+import app.glaida.update.AppUpdater
 import app.glaida.update.YtDlpUpdater
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
@@ -25,6 +26,7 @@ class GlaidaApp : Application() {
     lateinit var settings: SettingsRepository; private set
     lateinit var db: AppDatabase; private set
     lateinit var downloads: DownloadManager; private set
+    lateinit var updater: AppUpdater; private set
 
     /** Becomes true once yt-dlp, ffmpeg and aria2c have been unpacked. */
     val ready = MutableStateFlow(false)
@@ -36,6 +38,7 @@ class GlaidaApp : Application() {
         appScope.launch { settings.migrate() }
         db = AppDatabase.create(this)
         downloads = DownloadManager(this, settings, db)
+        updater = AppUpdater(this).also { it.deleteOld() }
         Notifications.createChannels(this)
 
         appScope.launch(Dispatchers.IO) {

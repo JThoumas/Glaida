@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import app.glaida.BuildConfig
 import app.glaida.data.Folders
@@ -61,6 +62,7 @@ import app.glaida.data.Pref
 import app.glaida.data.Storage
 import app.glaida.data.db.CommandTemplate
 import app.glaida.download.Files
+import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.GroupCard
@@ -91,7 +93,7 @@ private val pages = listOf(
     Page("commands", "Custom commands", "Saved yt-dlp argument templates", Icons.Rounded.Cloud),
     Page("ytdlp", "yt-dlp updates", "Channel, schedule, version", Icons.Rounded.Update),
     Page("appearance", "Appearance", "Theme, colors, palette", Icons.Rounded.Palette),
-    Page("about", "About", "Version and credits", Icons.Rounded.Info),
+    Page("about", "About", "Version, app updates and credits", Icons.Rounded.Info),
 )
 
 @Composable
@@ -491,12 +493,39 @@ private fun AppearancePage() {
     }
 }
 
+private val appUpdateModes = listOf(
+    "auto" to "Download automatically",
+    "wifi" to "Download on Wi-Fi only",
+    "check" to "Only tell me",
+    "off" to "Don't check",
+)
+
 @Composable
 private fun AboutPage() {
+    val app = LocalApp.current
+    val uris = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val checking by app.updater.checking.collectAsState()
+    var message by remember { mutableStateOf<String?>(null) }
+    AppUpdateCard()
     GroupCard {
         RowScaffold("Glaida", "Version ${BuildConfig.VERSION_NAME}")
         RowScaffold("Powered by", "yt-dlp, FFmpeg, aria2, and the youtubedl-android library")
         RowScaffold("Made for", "Downloading media straight into the folders your music and video players scan")
         RowScaffold("Responsible use", "Only download content you have the right to save.")
+        RowScaffold(
+            "License", "GNU GPL version 3, with no warranty. Source code on GitHub.",
+            onClick = { runCatching { uris.openUri("https://github.com/JThoumas/Glaida") } },
+        )
+    }
+    GroupCard("App updates") {
+        ChoiceRow("New versions", P.appUpdateMode, appUpdateModes)
+        RowScaffold(
+            "Check now", message ?: "Asks GitHub for the newest version",
+            onClick = if (checking) null else ({
+                message = null
+                scope.launch { message = app.updater.check(manual = true)?.message }
+            }),
+        ) { if (checking) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp) }
     }
 }

@@ -1,6 +1,8 @@
 package app.glaida.download
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import app.glaida.data.P
 import app.glaida.data.Settings
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -12,6 +14,15 @@ object Files {
     /** What a linked playlist has already downloaded, separate from the global archive. */
     fun playlistArchive(ctx: Context, id: Long) = File(File(ctx.filesDir, "playlists").also { it.mkdirs() }, "$id.txt")
     fun tempDir(ctx: Context) = File(ctx.cacheDir, "ytdl-tmp").also { it.mkdirs() }
+}
+
+/** Whether the phone is online through mobile data only. */
+fun Context.onMobileData(): Boolean {
+    val cm = getSystemService(ConnectivityManager::class.java)
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+    return caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
+        !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+        !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
 }
 
 /** Options shared by info lookups and real downloads: proxy, cookies, user agent, IPv4. */

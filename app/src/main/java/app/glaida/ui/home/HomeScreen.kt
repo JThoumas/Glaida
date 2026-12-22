@@ -1,11 +1,13 @@
 package app.glaida.ui.home
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,12 +39,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +64,7 @@ import app.glaida.data.db.Destination
 import app.glaida.download.DownloadOptions
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
+import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
@@ -66,6 +73,7 @@ import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
@@ -74,10 +82,13 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
     else -> "Good evening"
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: () -> Unit) {
     val app = LocalApp.current
     val st = LocalSettingsState.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     var url by remember { mutableStateOf("") }
     var sheetUrl by remember { mutableStateOf<String?>(null) }
@@ -85,6 +96,7 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
     val ready by app.ready.collectAsState()
     val initError by app.initError.collectAsState()
+    val checking by app.updater.checking.collectAsState()
     val recent by app.db.history().observeAll().collectAsState(emptyList())
 
     LaunchedEffect(sharedUrl) {
@@ -97,93 +109,103 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
         if (st[P.configureBefore]) sheetUrl = clean else quickEnqueue(app, st.snapshot, clean, folders, onNeedFolder = onOpenFolders)
     }
 
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
-        verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
+    PullToRefreshBox(
+        isRefreshing = checking,
+        onRefresh = {
+            scope.launch { app.updater.check(manual = true)?.let { Toast.makeText(ctx, it.message, Toast.LENGTH_SHORT).show() } }
+        },
+        modifier = Modifier.fillMaxSize(),
     ) {
-        // Same height as the other tabs' title bars, so switching tabs doesn't make the content jump.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 64.dp).padding(start = 4.dp)) {
-            Box(
-                Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painterResource(R.drawable.ic_glider), null, Modifier.size(44.dp),
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
-                )
-            }
-            Spacer(Modifier.width(Dimens.Gap))
-            Column {
-                Text(greeting(), style = MaterialTheme.typography.headlineSmall)
-                Text("What are we grabbing?", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-
-        if (!ready) {
-            Banner(
-                if (initError != null) "Couldn't start the download engine: $initError" else "Getting the download engine ready…",
-                isError = initError != null,
-            )
-        }
-
-        ContentCard {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                OutlinedTextField(
-                    value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Video or playlist link") }, singleLine = true,
-                    shape = MaterialTheme.shapes.large,
-                    trailingIcon = {
-                        if (url.isBlank()) IconButton({ clipboard.getText()?.text?.let { url = it } }) { Icon(Icons.Rounded.ContentPaste, "Paste") }
-                        else IconButton({ url = "" }) { Icon(Icons.Rounded.Close, "Clear") }
-                    },
-                )
-                Button(
-                    onClick = { start(url); },
-                    enabled = url.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
+        ) {
+            // Same height as the other tabs' title bars, so switching tabs doesn't make the content jump.
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 64.dp).padding(start = 4.dp)) {
+                Box(
+                    Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.Download, null)
-                    Spacer(Modifier.width(Dimens.Inner))
-                    Text("Download")
+                    Image(
+                        painterResource(R.drawable.ic_glider), null, Modifier.size(44.dp),
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
+                    )
+                }
+                Spacer(Modifier.width(Dimens.Gap))
+                Column {
+                    Text(greeting(), style = MaterialTheme.typography.headlineSmall)
+                    Text("What are we grabbing?", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        }
 
-        if (folders.isEmpty()) {
-            ContentCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
-                Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
-                Text("Folders you save show up as choices when you download.")
-                TextButton(onOpenFolders) { Text("Set up folders") }
+            AppUpdateCard()
+
+            if (!ready) {
+                Banner(
+                    if (initError != null) "Couldn't start the download engine: $initError" else "Getting the download engine ready…",
+                    isError = initError != null,
+                )
             }
-        }
 
-        if (tasks.isNotEmpty()) {
-            SectionHeader("Downloads") {
-                if (tasks.any { !it.active }) TextButton({ app.downloads.clearFinished() }) { Text("Clear finished") }
+            ContentCard {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                    OutlinedTextField(
+                        value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Video or playlist link") }, singleLine = true,
+                        shape = MaterialTheme.shapes.large,
+                        trailingIcon = {
+                            if (url.isBlank()) IconButton({ clipboard.getText()?.text?.let { url = it } }) { Icon(Icons.Rounded.ContentPaste, "Paste") }
+                            else IconButton({ url = "" }) { Icon(Icons.Rounded.Close, "Clear") }
+                        },
+                    )
+                    Button(
+                        onClick = { start(url); },
+                        enabled = url.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
+                    ) {
+                        Icon(Icons.Rounded.Download, null)
+                        Spacer(Modifier.width(Dimens.Inner))
+                        Text("Download")
+                    }
+                }
             }
-            tasks.reversed().forEach { TaskCard(it) }
-        }
 
-        if (recent.isNotEmpty()) {
-            SectionHeader("Recently saved")
-            recent.take(5).forEach { h ->
-                ContentCard {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                        AsyncImage(
-                            h.thumbnail, null, Modifier.size(48.dp).clip(MaterialTheme.shapes.medium)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                            contentScale = ContentScale.Crop,
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                            Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (folders.isEmpty()) {
+                ContentCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
+                    Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
+                    Text("Folders you save show up as choices when you download.")
+                    TextButton(onOpenFolders) { Text("Set up folders") }
+                }
+            }
+
+            if (tasks.isNotEmpty()) {
+                SectionHeader("Downloads") {
+                    if (tasks.any { !it.active }) TextButton({ app.downloads.clearFinished() }) { Text("Clear finished") }
+                }
+                tasks.reversed().forEach { TaskCard(it) }
+            }
+
+            if (recent.isNotEmpty()) {
+                SectionHeader("Recently saved")
+                recent.take(5).forEach { h ->
+                    ContentCard {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                            AsyncImage(
+                                h.thumbnail, null, Modifier.size(48.dp).clip(MaterialTheme.shapes.medium)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                contentScale = ContentScale.Crop,
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                                Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(Dimens.Inner))
         }
-        Spacer(Modifier.height(Dimens.Inner))
     }
 
     sheetUrl?.let { link ->

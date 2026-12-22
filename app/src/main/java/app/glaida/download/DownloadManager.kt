@@ -2,8 +2,6 @@ package app.glaida.download
 
 import android.content.Context
 import android.media.MediaScannerConnection
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import app.glaida.GlaidaApp
 import app.glaida.data.Folders
 import app.glaida.data.P
@@ -173,14 +171,6 @@ class DownloadManager(
         return line.substringAfter("ERROR:").trim().take(300)
     }
 
-    private fun onMobileData(): Boolean {
-        val cm = ctx.getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
-            !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-            !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-    }
-
     private suspend fun run(task: TaskState) {
         val s = settings.snapshot()
         patch(task.id) { it.copy(status = TaskStatus.Running, line = "Starting…") }
@@ -193,7 +183,7 @@ class DownloadManager(
             ?.let { options.copy(destinationName = it.name, destinationPath = it.path) } ?: options
         if (link != null) patch(task.id) { it.copy(options = o) }
 
-        if (!s[P.allowCellular] && onMobileData()) error("Downloads over mobile data are turned off in Settings.")
+        if (!s[P.allowCellular] && ctx.onMobileData()) error("Downloads over mobile data are turned off in Settings.")
         if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs storage access to save into ${o.destinationName}. Grant it in the Folders tab.")
         if (!Storage.ensureDir(o.destinationPath)) error("Couldn't create or open ${o.destinationPath}")
 
