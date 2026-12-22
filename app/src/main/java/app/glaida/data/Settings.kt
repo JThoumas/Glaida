@@ -112,6 +112,13 @@ object P {
     val paletteStyle = str("palette_style", "tonal")         // tonal | vibrant | fruit | neutral | mono
     val highContrast = bool("high_contrast", false)
 
+    // Player
+    val playerStyle = str("player_style", "modern")          // modern | classic
+    val playerBackground = str("player_background", "gradient") // gradient | solid | black
+    val playerCoverColors = bool("player_cover_colors", true)
+    val playerVolume = bool("player_volume", true)
+    val playMode = str("play_mode", "folder_once")           // the ids in PlayMode
+
     // Default folders (Settings > Downloads). -1 = none chosen.
     val defaultAudioDestination = long("default_audio_destination", -1L)
     val defaultVideoDestination = long("default_video_destination", -1L)

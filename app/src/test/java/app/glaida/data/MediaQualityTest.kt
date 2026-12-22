@@ -9,6 +9,7 @@ import org.junit.Test
 class MediaQualityTest {
     private fun short(q: Quality?) = MediaQuality.short(q!!)
     private fun chips(q: Quality?) = MediaQuality.chips(q!!)
+    private fun full(q: Quality?) = MediaQuality.full(q!!)
 
     @Test fun `audio shows format and the track's bitrate`() {
         val q = MediaQuality.of("Song.m4a", "audio/mp4a-latm", trackBitRate = 129_478, sampleRateHz = 44_100) {
@@ -16,6 +17,7 @@ class MediaQualityTest {
         }
         assertEquals("M4A · 129 kbps", short(q))
         assertEquals(listOf("M4A", "AAC", "129 kbps", "44.1 kHz"), chips(q))
+        assertEquals("44.1 kHz  129 kbps  aac", full(q))
     }
 
     @Test fun `video shows resolution, and no audio bitrate`() {
@@ -24,6 +26,7 @@ class MediaQualityTest {
         }
         assertEquals("MP4 · 1080p", short(q))
         assertEquals(listOf("MP4", "H.264", "1080p", "48 kHz"), chips(q))
+        assertEquals("48 kHz  1080p  h.264", full(q))
     }
 
     @Test fun `portrait video is named by its shorter side`() {
@@ -35,6 +38,7 @@ class MediaQualityTest {
         val q = MediaQuality.of("a.opus", "audio/opus", sampleRateHz = 48_000) { FileSize(1_200_000, 200_000, 50_000) }
         assertEquals("OPUS · 160 kbps", short(q))
         assertEquals(listOf("OPUS", "160 kbps", "48 kHz"), chips(q))
+        assertEquals("48 kHz  160 kbps  opus", full(q))
     }
 
     @Test fun `mp3 ignores the first frame's bitrate`() {
@@ -46,6 +50,7 @@ class MediaQualityTest {
         val none = MediaQuality.of("a.ogg", "audio/x-unknown", trackBitRate = 0, sampleRateHz = 0)
         assertEquals("OGG", short(none))
         assertEquals(listOf("OGG"), chips(none))
+        assertEquals("ogg", full(none))
         assertNull(MediaQuality.of("a.opus", "audio/opus") { FileSize(1_000_000, 0, 0) }!!.kbps)      // no duration
         assertNull(MediaQuality.of("a.opus", "audio/opus") { FileSize(1_000, 2_000, 5_000) }!!.kbps)  // art bigger than the file
         assertNull(MediaQuality.of("a.opus", "audio/opus") { FileSize(10, 0, 5_000) }!!.kbps)         // rounds to 0

@@ -3,24 +3,38 @@ package app.glaida.player
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import app.glaida.GlaidaApp
 import app.glaida.MainActivity
 import app.glaida.data.MediaFiles
+import app.glaida.data.P
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /**
  * Plays folder queues in the background (D5). Media3 handles audio focus, the media notification and
  * lock-screen controls; this adds pause on headphone unplug and plays video files as audio only.
  */
+@OptIn(UnstableApi::class) // Volume reports, pausing after a song and limiting controllers aren't marked stable yet.
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
+    private val scope = MainScope()
+    private val fileChecks = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
@@ -31,10 +45,19 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
+            // Reports the phone's volume to the full player's slider.
+            .setDeviceVolumeControlEnabled(true)
             .build()
         // Video files join the queue as audio, so skip decoding their picture.
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
+        // Followed here rather than set by the UI, so the saved mode also holds when the service starts on its own.
+        scope.launch {
+            (application as GlaidaApp).settings.flow.map { PlayMode.of(it[P.playMode]) }.distinctUntilChanged().collect {
+                player.repeatMode = it.repeatMode
+                player.pauseAtEndOfMediaItems = it.stopAfterSong
+            }
+        }
 
         val open = PendingIntent.getActivity(
             this, 0,
@@ -43,7 +66,7 @@ class PlaybackService : MediaSessionService() {
         )
         session = MediaSession.Builder(this, player)
             .setSessionActivity(open)
-            .setCallback(Callback(packageName))
+            .setCallback(Callback(packageName, fileChecks))
             .build()
     }
 
@@ -56,6 +79,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        fileChecks.shutdown()
         session?.run { player.release(); release() }
         session = null
         super.onDestroy()
@@ -66,20 +91,31 @@ class PlaybackService : MediaSessionService() {
      * Media3 strips the URI from every item a controller sends and routes it through [onAddMediaItems], so
      * refusing other packages there means only Glaida itself can put files in the queue.
      */
-    private class Callback(private val ownPackage: String) : MediaSession.Callback {
+    private class Callback(private val ownPackage: String, private val fileChecks: Executor) : MediaSession.Callback {
+        /** Repeating is set by the saved [PlayMode] alone, or the player's repeat button would show the wrong mode. */
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            // Media3's defaults for this controller: read-only unless it's trusted. (super.onConnect only returns a marker.)
+            val defaults = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            val commands = defaults.build().availablePlayerCommands.buildUpon().remove(Player.COMMAND_SET_REPEAT_MODE).build()
+            return defaults.setAvailablePlayerCommands(commands).build()
+        }
+
         /**
          * Items arrive with only an id, the file's path. Anything that isn't an existing media file (see
-         * [MediaFiles.playable]) is dropped, so the player never opens an arbitrary URI.
+         * [MediaFiles.playable]) is dropped, so the player never opens an arbitrary URI. The files are checked on
+         * another thread, because every folder together can be thousands of them.
          */
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
-        ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
-            if (controller.packageName != ownPackage) mutableListOf()
-            else mediaItems.mapNotNull { item ->
-                MediaFiles.playable(item.mediaId)?.let { item.buildUpon().setUri(Uri.fromFile(it)).build() }
-            }.toMutableList(),
-        )
+        ): ListenableFuture<MutableList<MediaItem>> {
+            if (controller.packageName != ownPackage) return Futures.immediateFuture(mutableListOf())
+            return Futures.submit<MutableList<MediaItem>>({
+                mediaItems.mapNotNull { item ->
+                    MediaFiles.playable(item.mediaId)?.let { item.buildUpon().setUri(Uri.fromFile(it)).build() }
+                }.toMutableList()
+            }, fileChecks)
+        }
     }
 }

@@ -20,15 +20,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,11 +43,17 @@ import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.SettingsState
 import app.glaida.ui.cookies.CookieScreen
+import app.glaida.player.PlayMode
 import app.glaida.player.PlayerConnection
 import app.glaida.ui.folders.FolderScreen
 import app.glaida.ui.folders.FoldersScreen
+import app.glaida.ui.player.ClassicPlayer
+import app.glaida.ui.player.FullPlayer
 import app.glaida.ui.player.LocalPlayer
 import app.glaida.ui.player.MiniPlayer
+import app.glaida.ui.player.dragsPlayer
+import app.glaida.ui.player.rememberPlayerOverlayState
+import app.glaida.ui.player.swipesUp
 import app.glaida.ui.history.HistoryScreen
 import app.glaida.ui.home.HomeScreen
 import app.glaida.ui.onboarding.Onboarding
@@ -51,6 +61,7 @@ import app.glaida.ui.settings.SettingsHome
 import app.glaida.ui.settings.SettingsPage
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.theme.GlaidaTheme
+import kotlinx.coroutines.launch
 
 /** A link shared to Glaida. Not a data class: sharing the same link twice is two shares, each with its own sheet. */
 private class Share(val url: String) {
@@ -129,8 +140,9 @@ private val tabs = listOf(
 
 @Composable
 private fun Root(shared: Share?, onConsumed: (Share) -> Unit) {
-    val context = LocalContext.current
-    val player = remember { PlayerConnection(context.applicationContext) }
+    val app = LocalApp.current
+    val savedMode = LocalSettingsState.current[P.playMode]
+    val player = remember { PlayerConnection(app, PlayMode.of(savedMode)) }
     DisposableEffect(player) { player.connect(); onDispose { player.release() } }
     CompositionLocalProvider(LocalPlayer provides player) { Screens(shared, onConsumed) }
 }
@@ -142,11 +154,27 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
     val route = entry?.destination?.route
     val showBar = route in tabs.map { it.route }
 
+    val classic = LocalSettingsState.current[P.playerStyle] == "classic"
+    val scope = rememberCoroutineScope()
+    val fullPlayer = rememberPlayerOverlayState()
+    var classicOpen by rememberSaveable { mutableStateOf(false) }
+    // A shared link's sheet, and then its progress on Home, are what matters now.
+    LaunchedEffect(shared) { if (shared != null) { classicOpen = false; if (fullPlayer.open) fullPlayer.go(false) } }
+
     Scaffold(
+        // While the full player covers it, the app below isn't drawn and TalkBack doesn't read it.
+        modifier = Modifier
+            .onSizeChanged { fullPlayer.height = it.height.toFloat().coerceAtLeast(1f) }
+            .drawWithContent { if (!fullPlayer.covers) drawContent() }
+            .then(if (fullPlayer.covers) Modifier.clearAndSetSemantics {} else Modifier),
         bottomBar = {
             Column {
                 // Not on the cookie login page, which needs the whole screen for the web view.
-                if (route != "cookies") MiniPlayer(insetBottom = !showBar)
+                if (route != "cookies") MiniPlayer(
+                    insetBottom = !showBar,
+                    modifier = if (classic) Modifier.swipesUp { classicOpen = true } else Modifier.dragsPlayer(fullPlayer),
+                    onOpen = { if (classic) classicOpen = true else scope.launch { fullPlayer.go(true) } },
+                )
                 if (showBar) NavigationBar {
                     tabs.forEach { t ->
                         NavigationBarItem(
@@ -180,6 +208,8 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
             composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
         }
     }
+
+    if (!classic) FullPlayer(fullPlayer) else if (classicOpen) ClassicPlayer(onDismiss = { classicOpen = false })
 
     // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet.
     shared?.let { share ->
