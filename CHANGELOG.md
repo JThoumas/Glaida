@@ -1,6 +1,10 @@
 # Changelog
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org).
+## v1.2.1 - 2026-12-22
+
+### Fixes
+- Open shared links on any screen and make seeking work while paused (#6)
 ## v1.2.0 - 2026-12-22
 
 ### Build and CI
