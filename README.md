@@ -1,10 +1,17 @@
 # Glaida
 
-An Android media downloader built on yt-dlp ([youtubedl-android](https://github.com/yausername/youtubedl-android)),
-with Jetpack Compose UI. Share a link to Glaida or paste it in, pick a format and folder, and it downloads in
-a foreground service.
+An Android media downloader built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
+[youtubedl-android](https://github.com/JunkFood02/youtubedl-android), with Jetpack Compose UI. Share a link to
+Glaida or paste it in, pick a format and folder, and it downloads in a foreground service.
 
 Kotlin, Compose, Room, WorkManager. minSdk 26, targetSdk 36.
+
+Only download content you have the right to save.
+
+## Install
+
+Download an APK from [Releases](https://github.com/JThoumas/Glaida/releases): `arm64-v8a` for most phones,
+`universal` if you aren't sure. Android 8.0 or later. `SHA256SUMS` has the checksums.
 
 ## Build
 
@@ -14,8 +21,7 @@ Kotlin, Compose, Room, WorkManager. minSdk 26, targetSdk 36.
 ./gradlew assembleRelease               # signed if keystore.properties exists (not in git)
 ```
 
-JDK 17 or later. On this Mac `~/.gradle/gradle.properties` points `org.gradle.java.home` at Android
-Studio's bundled JBR.
+JDK 17 or later, for example Android Studio's bundled JBR.
 
 ## CI and releases
 
@@ -27,3 +33,23 @@ Studio's bundled JBR.
   checks the tag against `appVersion`, builds signed APKs (arm64-v8a and universal) with the key stored in
   the `RELEASE_*` repo secrets, and creates a draft GitHub release with `SHA256SUMS` to check and publish by hand. `vX.Y.Z-beta.1` style tags
   become prereleases.
+
+## Credits
+
+Glaida is inspired by [Seal](https://github.com/JunkFood02/Seal), a yt-dlp app for Android by JunkFood02. Its
+file name templates follow Seal's, and it uses the same author's version of youtubedl-android. Glaida is a
+separate project, not a fork, and isn't affiliated with or endorsed by Seal.
+
+The libraries and programs Glaida ships with are listed in [NOTICES](NOTICES).
+
+## AI disclosure
+
+Parts of this project, including code and documentation, were made with the help of AI tools. It may contain
+mistakes, so please open an issue if you find one.
+
+## License
+
+Copyright (C) 2026 JThoumas
+
+Glaida is free software under the [GNU General Public License, version 3](LICENSE). It comes with no warranty.
+The third-party parts keep their own licenses.
