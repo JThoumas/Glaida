@@ -79,10 +79,13 @@ import kotlinx.coroutines.withContext
 fun defaultDestination(type: String, all: List<Destination>, s: app.glaida.data.Settings): Destination? =
     Folders.preselect(type, all, Folders.defaultPref(type)?.let { s[it] } ?: -1L, s[Folders.lastPref(type)])
 
-/** Options for downloading [url]. [folder] is preselected when the sheet was opened from that folder to link a playlist. */
+/**
+ * Options for downloading [url]. [folder] is preselected when the sheet was opened from that folder to link a playlist.
+ * [onStarted] is called as soon as Download is tapped, [onQueued] once the sheet has closed after it.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, folder: Destination? = null) {
+fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, folder: Destination? = null, onStarted: () -> Unit = {}) {
     val app = LocalApp.current
     val st = LocalSettingsState.current
     val scope = rememberCoroutineScope()
@@ -305,6 +308,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)
                     val link = linkable && keepLinked
+                    onStarted()
                     if (!link) app.downloads.enqueue(url, info, opts)
                     scope.launch {
                         if (link) app.downloads.linkAndSync(info!!, opts)

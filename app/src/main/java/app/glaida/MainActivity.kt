@@ -52,14 +52,20 @@ import app.glaida.ui.settings.SettingsPage
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.theme.GlaidaTheme
 
+/** A link shared to Glaida. Not a data class: sharing the same link twice is two shares, each with its own sheet. */
+private class Share(val url: String) {
+    /** Its download has started, though the sheet may still be closing. */
+    var queued = false
+}
+
 class MainActivity : ComponentActivity() {
-    private var shared by mutableStateOf<String?>(null)
+    private var shared by mutableStateOf<Share?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // A recreation (rotation, theme change) must not replay a share that was already handled.
-        shared = if (savedInstanceState == null) extractUrl(intent) else savedInstanceState.getString(KEY_SHARED)
+        shared = (if (savedInstanceState == null) extractUrl(intent) else savedInstanceState.getString(KEY_SHARED))?.let(::Share)
         val app = application as GlaidaApp
         setContent {
             val settings by app.settings.flow.collectAsState(initial = null)
@@ -71,7 +77,7 @@ class MainActivity : ComponentActivity() {
                     if (!s[P.onboarded]) Onboarding(onDone = {}) else Root(
                         shared,
                         // A newer share may have arrived while the old one's sheet was closing.
-                        onConsumed = { url -> if (shared == url) shared = null },
+                        onConsumed = { if (shared === it) shared = null },
                     )
                 }
             }
@@ -86,12 +92,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractUrl(intent)?.let { shared = it }
+        extractUrl(intent)?.let { shared = Share(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SHARED, shared)
+        outState.putString(KEY_SHARED, shared?.takeIf { !it.queued }?.url)
     }
 
     private companion object {
@@ -122,15 +128,15 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun Root(sharedUrl: String?, onConsumed: (String) -> Unit) {
+private fun Root(shared: Share?, onConsumed: (Share) -> Unit) {
     val context = LocalContext.current
     val player = remember { PlayerConnection(context.applicationContext) }
     DisposableEffect(player) { player.connect(); onDispose { player.release() } }
-    CompositionLocalProvider(LocalPlayer provides player) { Screens(sharedUrl, onConsumed) }
+    CompositionLocalProvider(LocalPlayer provides player) { Screens(shared, onConsumed) }
 }
 
 @Composable
-private fun Screens(sharedUrl: String?, onConsumed: (String) -> Unit) {
+private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -175,13 +181,13 @@ private fun Screens(sharedUrl: String?, onConsumed: (String) -> Unit) {
         }
     }
 
-    // Here and not in a screen, so a share opens it wherever the app was. The key gives each link its own sheet.
-    sharedUrl?.let { url ->
-        key(url) {
+    // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet.
+    shared?.let { share ->
+        key(share) {
             ConfigureSheet(
-                url, onDismiss = { onConsumed(url) },
+                share.url, onDismiss = { onConsumed(share) }, onStarted = { share.queued = true },
                 // Home shows the download's progress.
-                onQueued = { onConsumed(url); nav.popBackStack("home", inclusive = false) },
+                onQueued = { onConsumed(share); nav.popBackStack("home", inclusive = false) },
             )
         }
     }
