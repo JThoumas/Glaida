@@ -1,6 +1,10 @@
 # Changelog
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org).
+## v1.3.1 - 2026-12-22
+
+### Fixes
+- **player:** Make the waveform bar lower (#13)
 ## v1.3.0 - 2026-12-22
 
 ### Features
