@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -59,6 +61,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import app.glaida.data.MediaInfo
+import app.glaida.data.MediaQuality
+import app.glaida.data.Quality
 import app.glaida.player.NowPlaying
 import app.glaida.player.PlayerConnection
 import app.glaida.ui.common.Dimens
@@ -87,6 +91,18 @@ fun Artwork(path: String?, size: Dp, modifier: Modifier = Modifier, fallback: Im
     }
 }
 
+/** Format and quality of the media file at [path], or null while loading and when it can't be read. */
+@Composable
+private fun rememberQuality(path: String?): Quality? {
+    val ctx = LocalContext.current
+    val q by produceState(path?.let { MediaInfo.peek(File(it))?.quality }, path) {
+        // On a track change, don't leave the previous file's label up while this one loads.
+        value = path?.let { MediaInfo.peek(File(it))?.quality }
+        value = path?.let { MediaInfo.load(ctx, File(it)).quality }
+    }
+    return q
+}
+
 /** Position in ms, polled while playing, since the player doesn't push position updates. */
 @Composable
 private fun rememberPosition(player: PlayerConnection, np: NowPlaying): Long {
@@ -106,6 +122,7 @@ fun MiniPlayer(insetBottom: Boolean) {
     if (np.path == null) return
     var open by remember { mutableStateOf(false) }
     val pos = rememberPosition(player, np)
+    val quality = rememberQuality(np.path)
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column(if (insetBottom) Modifier.navigationBarsPadding() else Modifier) {
@@ -121,8 +138,14 @@ fun MiniPlayer(insetBottom: Boolean) {
                 Artwork(np.path, 44.dp)
                 Column(Modifier.weight(1f)) {
                     Text(np.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    np.artist?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // The quality keeps its full width; a long artist name is what gets shortened.
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
+                        np.artist?.let {
+                            Text(it, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        quality?.let {
+                            Text(MediaQuality.short(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
                     }
                 }
                 IconButton(player::togglePlay) {
@@ -135,11 +158,12 @@ fun MiniPlayer(insetBottom: Boolean) {
     if (open) PlayerSheet(np, onDismiss = { open = false })
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PlayerSheet(np: NowPlaying, onDismiss: () -> Unit) {
     val player = LocalPlayer.current
     val pos = rememberPosition(player, np)
+    val chips = rememberQuality(np.path)?.let(MediaQuality::chips).orEmpty()
     // While dragging, the slider shows the drag position and seeks once on release.
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -156,6 +180,12 @@ private fun PlayerSheet(np: NowPlaying, onDismiss: () -> Unit) {
             Column(Modifier.fillMaxWidth()) {
                 Text(np.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 np.artist?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                if (chips.isNotEmpty()) {
+                    FlowRow(
+                        Modifier.padding(top = Dimens.Inner),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.Inner), verticalArrangement = Arrangement.spacedBy(Dimens.Inner),
+                    ) { chips.forEach { QualityChip(it) } }
+                }
             }
             val dur = np.durationMs.coerceAtLeast(1L)
             Column(Modifier.fillMaxWidth()) {
@@ -186,6 +216,13 @@ private fun PlayerSheet(np: NowPlaying, onDismiss: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun QualityChip(text: String) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = RoundedCornerShape(8.dp)) {
+        Text(text, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 

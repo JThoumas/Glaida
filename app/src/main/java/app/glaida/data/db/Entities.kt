@@ -30,6 +30,20 @@ data class HistoryItem(
     val destinationId: Long? = null,
 )
 
+/**
+ * A playlist kept up to date in a folder by the Sync button. [options] is the DownloadOptions as JSON, and
+ * [lastSyncedAt] is null until a sync has finished. Ids are never reused, because each names an archive file.
+ */
+@Entity(tableName = "linked_playlists", indices = [Index(value = ["destinationId", "url"], unique = true)])
+data class LinkedPlaylist(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val destinationId: Long,
+    val url: String,
+    val title: String,
+    val options: String,
+    val lastSyncedAt: Long? = null,
+)
+
 @Entity(tableName = "command_templates")
 data class CommandTemplate(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

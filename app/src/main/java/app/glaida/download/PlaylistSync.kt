@@ -1,0 +1,103 @@
+package app.glaida.download
+
+/** Decides what a sync of a linked playlist has to do, and what to tell the user afterwards. */
+object PlaylistSync {
+    /** The line yt-dlp writes to an archive file, such as "youtube dQw4w9WgXcQ". */
+    fun archiveKey(extractor: String, id: String) = "${extractor.lowercase()} $id"
+
+    fun parseArchive(text: String): Set<String> = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    /** YouTube Mixes (list=RD…) are made up on each visit. RDCLAK… are YouTube Music's own fixed playlists. */
+    fun isMix(url: String): Boolean {
+        val list = Regex("[?&]list=([^&#]+)").find(url)?.groupValues?.get(1) ?: return false
+        return list.startsWith("RD") && !list.startsWith("RDCLAK")
+    }
+
+    /** Only playlists whose videos can be matched to an archive. That rules out a channel's list of tabs. */
+    fun canLink(info: MediaInfo): Boolean =
+        info.isPlaylist && !isMix(info.url) && info.entries.isNotEmpty() && info.entries.all { it.archiveKey != null }
+
+    /**
+     * [new] is what to download. [unavailable] counts videos the playlist itself marks as private or deleted.
+     * YouTube may list those with no title instead, as SoundCloud does for every track, so untitled ones are
+     * tried, and [outcome] tells from the error.
+     */
+    data class Plan(val new: List<PlaylistEntry>, val unavailable: Int)
+
+    fun plan(entries: List<PlaylistEntry>, archive: Set<String>): Plan {
+        val missing = entries.distinctBy { it.archiveKey ?: it.index }.filter { it.archiveKey == null || it.archiveKey !in archive }
+        val (gone, new) = missing.partition { it.title == "[Private video]" || it.title == "[Deleted video]" }
+        return Plan(new, gone.size)
+    }
+
+    sealed interface Outcome {
+        val text: String
+
+        data class UpToDate(override val text: String) : Outcome
+        data class Synced(override val text: String) : Outcome
+        data class Failed(override val text: String) : Outcome
+    }
+
+    /** The result when there was nothing to download. */
+    fun upToDate(plan: Plan): Outcome = Outcome.UpToDate(listOfNotNull("Up to date", unavailable(plan.unavailable)).joinToString(" · "))
+
+    /**
+     * The result of a download. [archive] is the archive after it, [newFiles] how many files weren't in the
+     * folder before, and [error] yt-dlp's error output, or null when it reported none.
+     */
+    fun outcome(plan: Plan, archive: Set<String>, newFiles: Int, isVideo: Boolean, error: String?): Outcome {
+        val missing = plan.new.filter { it.archiveKey == null || it.archiveKey !in archive }
+        val lines = error?.lines().orEmpty().filter { it.isNotBlank() }
+        val (gone, left) = missing.partition { e -> errorAbout(e, lines)?.let(::isGone) == true }
+        // Some errors don't name their video, so without this an unavailable one's could pass for the reason.
+        val errors = lines - gone.mapNotNull { errorAbout(it, lines) }.toSet()
+        if (error != null && newFiles == 0 && left.isNotEmpty() && missing.size == plan.new.size) {
+            val prefix = if (left.size > 1) "${left.size} ${noun(left.size, isVideo)} failed: " else ""
+            return Outcome.Failed(prefix + reason(errors, left))
+        }
+        val text = listOfNotNull(
+            when {
+                newFiles > 0 -> "$newFiles new ${noun(newFiles, isVideo)}"
+                left.isEmpty() -> "Up to date"
+                else -> "No new ${noun(0, isVideo)}"
+            },
+            when {
+                left.isEmpty() -> null
+                error != null -> "${left.size} failed: ${reason(errors, left)}"
+                else -> "${left.size} skipped" // for example over the size limit in Settings
+            },
+            unavailable(plan.unavailable + gone.size),
+        ).joinToString(" · ")
+        return if (newFiles == 0 && left.isEmpty()) Outcome.UpToDate(text) else Outcome.Synced(text)
+    }
+
+    /**
+     * What yt-dlp says about a video this user can't get by trying again. Counted apart, so one such video
+     * doesn't turn every sync into a failure. Errors that cookies can fix, like age limits, aren't here.
+     */
+    private val GONE = Regex(
+        "Private video|Video unavailable|has been removed|no longer available|has been terminated|DRM protected|" +
+            "available in your country|available from your location",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** When YouTube limits how much is downloaded, it says "Video unavailable" too, with "try again later". */
+    private fun isGone(error: String) = GONE.containsMatchIn(error) && !error.contains("try again later", ignoreCase = true)
+
+    private fun unavailable(n: Int) = n.takeIf { it > 0 }?.let { "$it unavailable" }
+
+    private fun noun(n: Int, isVideo: Boolean) = (if (isVideo) "video" else "song") + if (n == 1) "" else "s"
+
+    /** yt-dlp's line for one video looks like "ERROR: [youtube] dQw4w9WgXcQ: Private video". */
+    private fun errorAbout(e: PlaylistEntry, errors: List<String>): String? {
+        val id = e.archiveKey?.substringAfter(' ') ?: return null
+        return errors.firstOrNull { it.contains("ERROR:") && it.contains("] $id: ") }
+    }
+
+    /** The error about one of the [left] videos if there is one, else the last error. */
+    private fun reason(errors: List<String>, left: List<PlaylistEntry>): String {
+        val line = left.firstNotNullOfOrNull { errorAbout(it, errors) }
+            ?: errors.lastOrNull { it.contains("ERROR", true) } ?: errors.lastOrNull() ?: "unknown error"
+        return line.substringAfter("ERROR:").trim().replace(Regex("^\\[[^]]+] (\\S+: )?"), "").take(200)
+    }
+}

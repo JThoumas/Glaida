@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Movie
@@ -57,7 +59,10 @@ import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.player.Artwork
 import app.glaida.ui.player.LocalPlayer
+import app.glaida.ui.sheet.ConfigureSheet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -73,7 +78,14 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
 
     var version by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
-    val files by produceState<List<File>?>(null, folder?.path, version) {
+    // Goes up when a download into this folder ends, so the list picks up its files.
+    val finished by remember(id) {
+        app.downloads.tasks.map { all -> all.count { it.options.destinationId == id && !it.active } }.distinctUntilChanged()
+    }.collectAsState(0)
+    val links by remember(id) { app.db.playlists().observeFor(id) }.collectAsState(emptyList())
+    var askLink by remember { mutableStateOf(false) }
+    var linkUrl by remember { mutableStateOf<String?>(null) }
+    val files by produceState<List<File>?>(null, folder?.path, version, finished) {
         val path = folder?.path ?: return@produceState
         value = withContext(Dispatchers.IO) { MediaFiles.list(File(path)) }
         refreshing = false
@@ -91,6 +103,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
             MediumTopAppBar(
                 title = { Text(folder?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                actions = { IconButton({ askLink = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Link playlist") } },
                 scrollBehavior = scroll,
             )
         },
@@ -109,6 +122,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
                         modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
                     )
                 }
+                items(links, key = { "playlist-${it.id}" }) { PlaylistRow(it) }
                 if (list != null && list.isEmpty()) item {
                     Column(Modifier.padding(horizontal = Dimens.Gutter)) {
                         EmptyState("No audio or video files here yet.", icon = Icons.Rounded.Folder)
@@ -120,6 +134,9 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
             }
         }
     }
+
+    if (askLink) LinkDialog(onDismiss = { askLink = false }, onLink = { askLink = false; linkUrl = it })
+    linkUrl?.let { url -> ConfigureSheet(url, onDismiss = { linkUrl = null }, onQueued = { linkUrl = null }, folder = folder) }
 }
 
 private fun count(n: Int) = "$n file${if (n == 1) "" else "s"}"

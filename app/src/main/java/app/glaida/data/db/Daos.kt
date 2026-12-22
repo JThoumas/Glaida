@@ -53,12 +53,52 @@ interface DestinationDao {
     @Query("UPDATE history SET destinationId = NULL WHERE destinationId = :id")
     suspend fun unlinkHistory(id: Long)
 
-    /** Removes the folder shortcut; its history stays, unlinked. */
+    @Query("DELETE FROM linked_playlists WHERE destinationId = :id")
+    suspend fun deletePlaylists(id: Long)
+
+    /** Removes the folder shortcut and its playlist links; its history stays, unlinked. */
     @Transaction
     suspend fun remove(d: Destination) {
         unlinkHistory(d.id)
+        deletePlaylists(d.id)
         delete(d)
     }
+}
+
+@Dao
+interface LinkedPlaylistDao {
+    @Query("SELECT * FROM linked_playlists WHERE destinationId = :id ORDER BY id")
+    fun observeFor(id: Long): Flow<List<LinkedPlaylist>>
+
+    @Query("SELECT * FROM linked_playlists WHERE destinationId = :id")
+    suspend fun forDestination(id: Long): List<LinkedPlaylist>
+
+    @Query("SELECT * FROM linked_playlists WHERE id = :id")
+    suspend fun get(id: Long): LinkedPlaylist?
+
+    @Query("SELECT * FROM linked_playlists WHERE destinationId = :destinationId AND url = :url")
+    suspend fun find(destinationId: Long, url: String): LinkedPlaylist?
+
+    @Insert
+    suspend fun insert(p: LinkedPlaylist): Long
+
+    @Update
+    suspend fun update(p: LinkedPlaylist)
+
+    /** Links [url] to a folder, or updates the title and options when it's already linked there. */
+    @Transaction
+    suspend fun save(destinationId: Long, url: String, title: String, options: String): LinkedPlaylist {
+        val old = find(destinationId, url)
+        if (old != null) return old.copy(title = title, options = options).also { update(it) }
+        val new = LinkedPlaylist(destinationId = destinationId, url = url, title = title, options = options)
+        return new.copy(id = insert(new))
+    }
+
+    @Query("UPDATE linked_playlists SET title = :title, lastSyncedAt = :at WHERE id = :id")
+    suspend fun setSynced(id: Long, title: String, at: Long)
+
+    @Query("DELETE FROM linked_playlists WHERE id = :id")
+    suspend fun delete(id: Long)
 }
 
 @Dao

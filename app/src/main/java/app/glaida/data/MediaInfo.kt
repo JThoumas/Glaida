@@ -3,6 +3,8 @@ package app.glaida.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,12 +13,12 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Title, artist, duration and cover art of a media file. Art comes from the embedded picture, else a sidecar
+ * Title, artist, duration, quality and cover art of a media file. Art comes from the embedded picture, else a sidecar
  * image with the same base name, else (for video) a frame. It is scaled down and cached as a small JPEG in
  * `cacheDir/artwork`, keyed by path, size and modification time, so a changed file gets fresh art.
  */
 object MediaInfo {
-    data class Info(val title: String, val artist: String?, val durationMs: Long, val art: File?)
+    data class Info(val title: String, val artist: String?, val durationMs: Long, val art: File?, val quality: Quality? = null)
 
     private const val ART_PX = 512
     private val memory = ConcurrentHashMap<String, Pair<String, Info>>()
@@ -52,7 +54,7 @@ object MediaInfo {
                 val bmp = embedded(r) ?: sidecar(file) ?: if (MediaFiles.isVideo(file.name)) frame(r) else null
                 if (bmp != null) save(bmp, art) else none.createNewFile()
             }
-            return Info(title ?: MediaFiles.baseName(file.name), artist, duration, art.takeIf { it.exists() })
+            return Info(title ?: MediaFiles.baseName(file.name), artist, duration, art.takeIf { it.exists() }, quality(file, r, duration))
         } catch (_: Exception) {
             // Unreadable or not really media: show the file name and the folder icon.
             return Info(MediaFiles.baseName(file.name), null, 0L, art.takeIf { it.exists() })
@@ -60,6 +62,34 @@ object MediaInfo {
             runCatching { r.release() }
         }
     }
+
+    /** Null when the tracks can't be read, which must not cost the title or the art. */
+    private fun quality(file: File, r: MediaMetadataRetriever, durationMs: Long): Quality? {
+        val x = MediaExtractor()
+        return try {
+            x.setDataSource(file.path)
+            val tracks = (0 until x.trackCount).map { x.getTrackFormat(it) }
+            fun first(type: String) = tracks.firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith(type) == true }
+            val audio = first("audio/")
+            // An embedded cover can be a video track too, which doesn't make a song a video.
+            val video = if (MediaFiles.isVideo(file.name)) first("video/") else null
+            MediaQuality.of(
+                file.name,
+                audioMime = audio?.getString(MediaFormat.KEY_MIME),
+                videoMime = video?.getString(MediaFormat.KEY_MIME),
+                trackBitRate = audio?.int(MediaFormat.KEY_BIT_RATE),
+                sampleRateHz = audio?.int(MediaFormat.KEY_SAMPLE_RATE),
+                width = video?.int(MediaFormat.KEY_WIDTH),
+                height = video?.int(MediaFormat.KEY_HEIGHT),
+            ) { MediaQuality.FileSize(file.length(), r.embeddedPicture?.size?.toLong() ?: 0L, durationMs) }
+        } catch (_: Exception) {
+            null
+        } finally {
+            x.release()
+        }
+    }
+
+    private fun MediaFormat.int(key: String): Int? = if (containsKey(key)) runCatching { getInteger(key) }.getOrNull() else null
 
     private fun embedded(r: MediaMetadataRetriever): Bitmap? = r.embeddedPicture?.let { decode { o -> BitmapFactory.decodeByteArray(it, 0, it.size, o) } }
 

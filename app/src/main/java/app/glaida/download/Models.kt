@@ -1,8 +1,14 @@
 package app.glaida.download
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.util.UUID
 
-/** Everything the user can decide per download. Seeded from Settings, overridable in the configure sheet. */
+/**
+ * Everything the user can decide per download. Seeded from Settings, overridable in the configure sheet.
+ * Linked playlists store it as JSON, so a new field needs a default, or older links can't be read.
+ */
+@Serializable
 data class DownloadOptions(
     val type: String,                       // audio | video | command
     val destinationId: Long,
@@ -25,6 +31,15 @@ data class DownloadOptions(
     val commandTemplate: String? = null,
 ) {
     val isAudio get() = type == "audio"
+
+    fun toJson(): String = json.encodeToString(serializer(), this)
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** Null when [text] can't be read. */
+        fun fromJson(text: String): DownloadOptions? = runCatching { json.decodeFromString(serializer(), text) }.getOrNull()
+    }
 }
 
 data class FormatInfo(
@@ -40,9 +55,11 @@ data class FormatInfo(
     val hasAudio get() = acodec != "none" && acodec.isNotBlank()
 }
 
-data class PlaylistEntry(val index: Int, val title: String, val durationSec: Long)
+/** [archiveKey] is the line yt-dlp writes to an archive file for this video, or null when it can't be known. */
+data class PlaylistEntry(val index: Int, val title: String, val durationSec: Long, val archiveKey: String? = null)
 
 data class MediaInfo(
+    /** For a playlist, its own page rather than the link that was shared, which may point at one video in it. */
     val url: String,
     val title: String,
     val uploader: String,
@@ -62,6 +79,8 @@ data class TaskState(
     val thumbnail: String?,
     val options: DownloadOptions,
     val isPlaylist: Boolean = false,
+    /** Set when this is a sync of a linked playlist. */
+    val playlistId: Long? = null,
     val status: TaskStatus = TaskStatus.Queued,
     val progress: Float = 0f,
     val etaSec: Long = 0,

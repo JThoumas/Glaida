@@ -67,8 +67,8 @@ object Notifications {
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
         val (title, text) = when (task.status) {
-            TaskStatus.Done -> "Saved to ${task.options.destinationName}" to task.title
-            TaskStatus.Skipped -> "Already downloaded" to task.title
+            TaskStatus.Done -> if (task.playlistId != null) task.title to task.line else "Saved to ${task.options.destinationName}" to task.title
+            TaskStatus.Skipped -> if (task.playlistId != null) task.title to task.line else "Already downloaded" to task.title
             TaskStatus.Failed -> "Download failed" to "${task.title}\n${task.error.orEmpty()}"
             else -> return
         }

@@ -2,6 +2,7 @@ package app.glaida.data
 
 import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.Destination
+import java.io.File
 
 /** Folder rules shared by the Folders tab, onboarding, the configure sheet and Settings. */
 object Folders {
@@ -54,9 +55,14 @@ object Folders {
         moved.forEach { m -> if (m.isDir) dao.updateDir(m.from, m.to) else dao.updatePath(m.from, m.to) }
     }
 
-    /** Removes the shortcut (files are kept), unlinks its history and clears prefs that pointed at it. */
-    suspend fun remove(db: AppDatabase, settings: SettingsRepository, d: Destination) {
+    /**
+     * Removes the shortcut (files are kept), unlinks its history, drops its playlist links with their
+     * [archive] files, and clears prefs that pointed at it.
+     */
+    suspend fun remove(db: AppDatabase, settings: SettingsRepository, d: Destination, archive: (Long) -> File) {
+        val links = db.playlists().forDestination(d.id)
         db.destinations().remove(d)
+        links.forEach { archive(it.id).delete() }
         settings.clearIfEquals(
             d.id, P.defaultAudioDestination, P.defaultVideoDestination,
             P.lastAudioDestination, P.lastVideoDestination, P.lastCommandDestination,

@@ -259,7 +259,7 @@ fun TaskCard(t: TaskState) {
                 Text(t.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             TaskStatus.Done -> Text(
-                "Saved ${t.files.size} file${if (t.files.size == 1) "" else "s"} · ${t.line}",
+                if (t.playlistId != null) t.line else "Saved ${t.files.size} file${if (t.files.size == 1) "" else "s"} · ${t.line}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> Text(t.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

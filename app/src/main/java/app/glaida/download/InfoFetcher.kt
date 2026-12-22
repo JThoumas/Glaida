@@ -18,14 +18,14 @@ import kotlinx.serialization.json.longOrNull
 object InfoFetcher {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-    /** Looks the URL up without downloading. Playlists are flattened so this stays fast. */
-    fun fetch(ctx: Context, url: String, s: Settings): MediaInfo {
+    /** Looks the URL up without downloading. Playlists are flattened so this stays fast. [processId] lets it be canceled. */
+    fun fetch(ctx: Context, url: String, s: Settings, processId: String? = null): MediaInfo {
         val req = YoutubeDLRequest(url)
             .addOption("-J")
             .addOption("--flat-playlist")
             .addOption("--no-warnings")
             .applyNetwork(ctx, s)
-        val out = YoutubeDL.getInstance().execute(req).out
+        val out = YoutubeDL.getInstance().execute(req, processId).out
         val start = out.indexOf('{')
         require(start >= 0) { "No media information was returned." }
         return parse(url, json.parseToJsonElement(out.substring(start)).jsonObject)
@@ -34,12 +34,20 @@ object InfoFetcher {
     private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it != "null" }
     private fun JsonObject.num(k: String): Long? = (this[k] as? JsonPrimitive)?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }
 
-    private fun parse(url: String, o: JsonObject): MediaInfo {
+    /** What yt-dlp will write to an archive for a flat entry. Null for a nested playlist, such as a channel's tabs. */
+    private fun archiveKey(e: JsonObject): String? {
+        val ie = e.str("ie_key") ?: e.str("extractor_key") ?: return null
+        val id = e.str("id") ?: return null
+        if (e.str("_type") == "playlist" || ie == "YoutubeTab" || ie == "YoutubePlaylist") return null
+        return PlaylistSync.archiveKey(ie, id)
+    }
+
+    internal fun parse(url: String, o: JsonObject): MediaInfo {
         val isPlaylist = o.str("_type") == "playlist"
         val entries = if (isPlaylist) {
             ((o["entries"] as? JsonArray) ?: JsonArray(emptyList())).mapIndexedNotNull { i, e ->
                 val eo = e as? JsonObject ?: return@mapIndexedNotNull null
-                PlaylistEntry(i + 1, eo.str("title") ?: "Item ${i + 1}", eo.num("duration") ?: 0)
+                PlaylistEntry(i + 1, eo.str("title") ?: "Item ${i + 1}", eo.num("duration") ?: 0, archiveKey(eo))
             }
         } else emptyList()
         val thumb = o.str("thumbnail")
@@ -64,7 +72,7 @@ object InfoFetcher {
             }.filter { it.hasVideo || it.hasAudio }
         } else emptyList()
         return MediaInfo(
-            url = url,
+            url = if (isPlaylist) o.str("webpage_url") ?: url else url,
             title = o.str("title") ?: url,
             uploader = o.str("uploader") ?: o.str("channel") ?: o.str("uploader_id") ?: "",
             thumbnail = thumb,

@@ -63,6 +63,7 @@ import app.glaida.data.db.Destination
 import app.glaida.download.DownloadOptions
 import app.glaida.download.InfoFetcher
 import app.glaida.download.MediaInfo
+import app.glaida.download.PlaylistSync
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.LocalApp
@@ -78,9 +79,10 @@ import kotlinx.coroutines.withContext
 fun defaultDestination(type: String, all: List<Destination>, s: app.glaida.data.Settings): Destination? =
     Folders.preselect(type, all, Folders.defaultPref(type)?.let { s[it] } ?: -1L, s[Folders.lastPref(type)])
 
+/** Options for downloading [url]. [folder] is preselected when the sheet was opened from that folder to link a playlist. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
+fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, folder: Destination? = null) {
     val app = LocalApp.current
     val st = LocalSettingsState.current
     val scope = rememberCoroutineScope()
@@ -101,9 +103,14 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
         } finally { loading = false }
     }
 
-    var type by remember { mutableStateOf(st[P.defaultType]) }
-    var destId by remember { mutableStateOf<Long?>(null) }
-    var userPicked by remember { mutableStateOf(false) }
+    var type by remember {
+        val default = st[P.defaultType]
+        // Commands can't be linked, and a video folder doesn't take audio.
+        mutableStateOf(if (folder == null) default else listOf(default, "audio", "video").first { it != "command" && Folders.fits(folder.kind, it) })
+    }
+    var destId by remember { mutableStateOf(folder?.id) }
+    var userPicked by remember { mutableStateOf(folder != null) }
+    var keepLinked by remember { mutableStateOf(true) }
     var saveThumb by remember { mutableStateOf(st[P.saveThumbnail]) }
     var embedThumb by remember { mutableStateOf(st[P.embedThumbnail]) }
     var sponsor by remember { mutableStateOf(st[P.sponsorBlock]) }
@@ -124,6 +131,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
 
     // Re-pick the preselected folder whenever the type changes, unless the user chose one explicitly.
     LaunchedEffect(type, folders) {
+        if (folders.isEmpty()) return@LaunchedEffect // still loading
         val current = folders.firstOrNull { it.id == destId }
         val fits = current != null && (current.kind == "any" || type == "command" || current.kind == (if (type == "video") "video" else "audio"))
         if (!userPicked || !fits) destId = defaultDestination(type, folders, st.snapshot)?.id
@@ -132,6 +140,9 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
     val dest = folders.firstOrNull { it.id == destId }
     val visibleFolders = folders.filter { type == "command" || it.kind == "any" || it.kind == (if (type == "video") "video" else "audio") }
     val isPlaylist = info?.isPlaylist == true
+    // A link is always the whole playlist, so it isn't offered once only a part of it is asked for.
+    val wantsAll = isPlaylist && type != "command" && wholePlaylist && items.isBlank() && clipStart.isBlank() && clipEnd.isBlank()
+    val linkable = wantsAll && !st[P.privateMode] && PlaylistSync.canLink(info!!)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -198,6 +209,19 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
                         items, { items = it }, label = { Text("Only these items (optional)") },
                         placeholder = { Text("1-5, 8, 10") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
+                }
+                if (linkable && dest != null) {
+                    ToggleLine("Keep linked to ${dest.name}", keepLinked) { keepLinked = it }
+                    if (keepLinked) Hint("Sync in the folder will download songs added to the playlist later.")
+                }
+                // Opened to link a playlist, so say why this one can't be.
+                if (folder != null && !linkable) info?.let { i ->
+                    when {
+                        !i.isPlaylist -> Hint("This isn't a playlist, so it's only downloaded once.")
+                        PlaylistSync.isMix(i.url) -> Hint("YouTube makes up a new Mix every time, so it can't be linked.")
+                        st[P.privateMode] -> Hint("Playlists can't be linked in private mode.")
+                        wantsAll -> Hint("This playlist can't be linked, so it's only downloaded once.")
+                    }
                 }
             }
 
@@ -280,8 +304,12 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit) {
                     )
                     st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)
-                    app.downloads.enqueue(url, info, opts)
-                    scope.launch { sheetState.hide(); onQueued() }
+                    val link = linkable && keepLinked
+                    if (!link) app.downloads.enqueue(url, info, opts)
+                    scope.launch {
+                        if (link) app.downloads.linkAndSync(info!!, opts)
+                        sheetState.hide(); onQueued()
+                    }
                 },
                 enabled = dest != null && (type != "command" || command.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
@@ -343,6 +371,10 @@ private fun ToggleLine(label: String, checked: Boolean, onChange: (Boolean) -> U
         Switch(checked, onChange)
     }
 }
+
+@Composable
+private fun Hint(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun Labeled(label: String, content: @Composable () -> Unit) {
