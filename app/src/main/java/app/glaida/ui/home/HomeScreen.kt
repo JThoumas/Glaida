@@ -41,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +83,7 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: () -> Unit) {
+fun HomeScreen(onOpenFolders: () -> Unit) {
     val app = LocalApp.current
     val st = LocalSettingsState.current
     val ctx = LocalContext.current
@@ -98,10 +97,6 @@ fun HomeScreen(sharedUrl: String?, onSharedConsumed: () -> Unit, onOpenFolders: 
     val initError by app.initError.collectAsState()
     val checking by app.updater.checking.collectAsState()
     val recent by app.db.history().observeAll().collectAsState(emptyList())
-
-    LaunchedEffect(sharedUrl) {
-        if (!sharedUrl.isNullOrBlank()) { url = sharedUrl; sheetUrl = sharedUrl; onSharedConsumed() }
-    }
 
     fun start(link: String) {
         val clean = link.trim()

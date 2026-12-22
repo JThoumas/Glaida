@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import app.glaida.ui.home.HomeScreen
 import app.glaida.ui.onboarding.Onboarding
 import app.glaida.ui.settings.SettingsHome
 import app.glaida.ui.settings.SettingsPage
+import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.theme.GlaidaTheme
 
 class MainActivity : ComponentActivity() {
@@ -66,7 +68,11 @@ class MainActivity : ComponentActivity() {
             val state = remember(s) { SettingsState(s, scope, app.settings) }
             CompositionLocalProvider(LocalApp provides app, LocalSettingsState provides state) {
                 GlaidaTheme(s) {
-                    if (!s[P.onboarded]) Onboarding(onDone = {}) else Root(shared, onConsumed = { shared = null })
+                    if (!s[P.onboarded]) Onboarding(onDone = {}) else Root(
+                        shared,
+                        // A newer share may have arrived while the old one's sheet was closing.
+                        onConsumed = { url -> if (shared == url) shared = null },
+                    )
                 }
             }
         }
@@ -88,19 +94,22 @@ class MainActivity : ComponentActivity() {
         outState.putString(KEY_SHARED, shared)
     }
 
-    private fun extractUrl(i: Intent?): String? {
-        i ?: return null
-        val raw = when (i.action) {
-            Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
-            Intent.ACTION_VIEW -> i.dataString
-            else -> null
-        } ?: return null
-        return Regex("https?://\\S+").find(raw)?.value
-    }
-
     private companion object {
         const val KEY_SHARED = "shared_url"
     }
+}
+
+/** The link in a share or view intent, or null when there is none. */
+internal fun extractUrl(i: Intent?): String? {
+    i ?: return null
+    // Reopened from Recents: Android delivers the original intent again, but that share was already handled.
+    if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    val raw = when (i.action) {
+        Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
+        Intent.ACTION_VIEW -> i.dataString
+        else -> null
+    } ?: return null
+    return Regex("https?://\\S+").find(raw)?.value
 }
 
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -113,7 +122,7 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun Root(sharedUrl: String?, onConsumed: () -> Unit) {
+private fun Root(sharedUrl: String?, onConsumed: (String) -> Unit) {
     val context = LocalContext.current
     val player = remember { PlayerConnection(context.applicationContext) }
     DisposableEffect(player) { player.connect(); onDispose { player.release() } }
@@ -121,7 +130,7 @@ private fun Root(sharedUrl: String?, onConsumed: () -> Unit) {
 }
 
 @Composable
-private fun Screens(sharedUrl: String?, onConsumed: () -> Unit) {
+private fun Screens(sharedUrl: String?, onConsumed: (String) -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -151,7 +160,7 @@ private fun Screens(sharedUrl: String?, onConsumed: () -> Unit) {
     ) { pad ->
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
             composable("home") {
-                HomeScreen(sharedUrl, onConsumed, onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } })
+                HomeScreen(onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } })
             }
             composable("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
             composable("folder/{id}") { e ->
@@ -163,6 +172,17 @@ private fun Screens(sharedUrl: String?, onConsumed: () -> Unit) {
                 SettingsPage(e.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() }, onOpenCookies = { nav.navigate("cookies") })
             }
             composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+
+    // Here and not in a screen, so a share opens it wherever the app was. The key gives each link its own sheet.
+    sharedUrl?.let { url ->
+        key(url) {
+            ConfigureSheet(
+                url, onDismiss = { onConsumed(url) },
+                // Home shows the download's progress.
+                onQueued = { onConsumed(url); nav.popBackStack("home", inclusive = false) },
+            )
         }
     }
 }
