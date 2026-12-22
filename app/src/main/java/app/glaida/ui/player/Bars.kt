@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -78,6 +79,7 @@ fun WaveformBar(
                 progressBarRangeInfo = ProgressBarRangeInfo(percent / 100f, 0f..1f)
                 if (enabled) setProgress { onSeek(it.coerceIn(0f, 1f)); true }
             }
+            .padding(vertical = 6.dp) // The bars are lower than the area that takes touches.
             .drawWithCache {
                 val step = 5.dp.toPx()
                 val thick = 2.5.dp.toPx()

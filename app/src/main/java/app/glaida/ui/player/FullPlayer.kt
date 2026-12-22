@@ -148,7 +148,7 @@ private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: Pl
     // Always there, so the controls don't move between songs with and without an artist.
     Text(np.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(gap))
-    Seek(np, colors, state, if (compact) 48.dp else 72.dp)
+    Seek(np, colors, state)
     Spacer(Modifier.height(gap))
     val name = rememberModeName()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -173,7 +173,7 @@ private fun Transport(icon: ImageVector, label: String, size: Dp, enabled: Boole
 
 /** The waveform, with the times and the quality below it. */
 @Composable
-private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, height: Dp) {
+private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
     val player = LocalPlayer.current
     val ctx = LocalContext.current
     val pos = rememberPosition(player, np, smooth = true)
@@ -204,7 +204,7 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState
             scrub.value = null
         },
         onCancel = { scrub.value = null },
-        modifier = Modifier.fillMaxWidth().height(height),
+        modifier = Modifier.fillMaxWidth().height(48.dp),
     )
     Row(Modifier.fillMaxWidth().padding(top = Dimens.Inner).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         val style = MaterialTheme.typography.labelLarge
