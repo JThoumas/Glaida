@@ -19,6 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -181,17 +183,20 @@ class DownloadManager(
 
     private suspend fun run(task: TaskState) {
         val s = settings.snapshot()
-        // Resolve the folder by id now, so a retry after a path edit uses the new path.
-        val o = db.destinations().get(task.options.destinationId)
-            ?.let { task.options.copy(destinationName = it.name, destinationPath = it.path) } ?: task.options
         patch(task.id) { it.copy(status = TaskStatus.Running, line = "Starting…") }
+        val link = task.playlistId?.let { db.playlists().get(it) ?: error("This playlist is no longer linked to a folder.") }
+        // A sync uses what's saved with the link, so a retry after the playlist was linked again uses the new options.
+        val options = if (link == null) task.options
+        else DownloadOptions.fromJson(link.options) ?: error("The saved options for this playlist can't be read. Link it again.")
+        // Resolve the folder by id now, so a retry after a path edit uses the new path.
+        val o = db.destinations().get(options.destinationId)
+            ?.let { options.copy(destinationName = it.name, destinationPath = it.path) } ?: options
+        if (link != null) patch(task.id) { it.copy(options = o) }
 
         if (!s[P.allowCellular] && onMobileData()) error("Downloads over mobile data are turned off in Settings.")
         if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs storage access to save into ${o.destinationName}. Grant it in the Folders tab.")
         if (!Storage.ensureDir(o.destinationPath)) error("Couldn't create or open ${o.destinationPath}")
 
-        val link = task.playlistId?.let { db.playlists().get(it) ?: error("This playlist is no longer linked to a folder.") }
-        if (link != null && DownloadOptions.fromJson(link.options) == null) error("The saved options for this playlist can't be read. Link it again.")
         val linkArchive = link?.let { Files.playlistArchive(ctx, it.id) }
         var plan: PlaylistSync.Plan? = null
         var playlistTitle = task.title
@@ -219,10 +224,13 @@ class DownloadManager(
         val request = if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"))
         else RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
         // yt-dlp also prints the path of a file it found already there, which isn't a new download. Lowercase,
-        // because shared storage ignores case.
-        val before = if (o.type != "command" && o.downloadPlaylist) {
+        // because shared storage ignores case. Only for playlists, because listing a big folder takes a while.
+        val before = if (o.type != "command" && isPlaylist) {
             File(o.destinationPath).walkTopDown().filter { it.isFile }.mapTo(hashSetOf()) { it.path.lowercase() }
         } else emptySet()
+
+        // A cancel since the lookup had no yt-dlp process to stop, so don't start one now.
+        currentCoroutineContext().ensureActive()
 
         var failure: Throwable? = null
         var out = ""

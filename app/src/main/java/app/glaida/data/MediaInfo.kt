@@ -71,7 +71,8 @@ object MediaInfo {
             val tracks = (0 until x.trackCount).map { x.getTrackFormat(it) }
             fun first(type: String) = tracks.firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith(type) == true }
             val audio = first("audio/")
-            val video = first("video/")
+            // An embedded cover can be a video track too, which doesn't make a song a video.
+            val video = if (MediaFiles.isVideo(file.name)) first("video/") else null
             MediaQuality.of(
                 file.name,
                 audioMime = audio?.getString(MediaFormat.KEY_MIME),

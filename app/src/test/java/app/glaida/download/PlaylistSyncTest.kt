@@ -120,6 +120,12 @@ class PlaylistSyncTest {
         assertEquals(Outcome.UpToDate("Up to date · 3 unavailable"), outcome(emptySet(), 0, err))
     }
 
+    @Test fun `a rate limit is a failure, not an unavailable video`() {
+        val limited = "Video unavailable. This content isn't available, try again later. The current session has been rate-limited by YouTube"
+        val err = listOf("a", "b", "c").joinToString("\n") { "ERROR: [youtube] $it: $limited" }
+        assertEquals(Outcome.Failed("3 songs failed: $limited"), outcome(emptySet(), 0, err))
+    }
+
     @Test fun `unavailable and failed videos are counted apart`() {
         val err = "ERROR: [youtube] b: Video unavailable\nERROR: [youtube] c: Timed out"
         assertEquals(Outcome.Synced("1 new song · 1 failed: Timed out · 1 unavailable"), outcome(setOf("youtube a"), 1, err))

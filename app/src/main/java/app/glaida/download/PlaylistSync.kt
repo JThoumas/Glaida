@@ -48,7 +48,7 @@ object PlaylistSync {
     fun outcome(plan: Plan, archive: Set<String>, newFiles: Int, isVideo: Boolean, error: String?): Outcome {
         val missing = plan.new.filter { it.archiveKey == null || it.archiveKey !in archive }
         val lines = error?.lines().orEmpty().filter { it.isNotBlank() }
-        val (gone, left) = missing.partition { e -> errorAbout(e, lines)?.contains(GONE) == true }
+        val (gone, left) = missing.partition { e -> errorAbout(e, lines)?.let(::isGone) == true }
         // Some errors don't name their video, so without this an unavailable one's could pass for the reason.
         val errors = lines - gone.mapNotNull { errorAbout(it, lines) }.toSet()
         if (error != null && newFiles == 0 && left.isNotEmpty() && missing.size == plan.new.size) {
@@ -80,6 +80,9 @@ object PlaylistSync {
             "available in your country|available from your location",
         RegexOption.IGNORE_CASE,
     )
+
+    /** When YouTube limits how much is downloaded, it says "Video unavailable" too, with "try again later". */
+    private fun isGone(error: String) = GONE.containsMatchIn(error) && !error.contains("try again later", ignoreCase = true)
 
     private fun unavailable(n: Int) = n.takeIf { it > 0 }?.let { "$it unavailable" }
 

@@ -99,10 +99,11 @@ private fun status(link: LinkedPlaylist, task: TaskState?): String = when (task?
     TaskStatus.Canceled, null -> link.lastSyncedAt?.let { "Last synced ${ago(it)}" } ?: "Not synced yet"
 }
 
-private fun ago(at: Long): String {
-    val now = System.currentTimeMillis()
+internal fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
     if (now - at < DateUtils.MINUTE_IN_MILLIS) return "just now"
-    return DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
+    val text = DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString()
+    // From a week on it's a date, such as "Dec 3", which keeps its capital.
+    return if (now - at < DateUtils.WEEK_IN_MILLIS) text.replaceFirstChar { it.lowercase() } else text
 }
 
 /** Asks for the address of the playlist to link. [onLink] gets the first link in the text. */
