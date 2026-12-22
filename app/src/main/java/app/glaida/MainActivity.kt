@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -48,16 +49,23 @@ import app.glaida.ui.home.HomeScreen
 import app.glaida.ui.onboarding.Onboarding
 import app.glaida.ui.settings.SettingsHome
 import app.glaida.ui.settings.SettingsPage
+import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.theme.GlaidaTheme
 
+/** A link shared to Glaida. Not a data class: sharing the same link twice is two shares, each with its own sheet. */
+private class Share(val url: String) {
+    /** Its download has started, though the sheet may still be closing. */
+    var queued = false
+}
+
 class MainActivity : ComponentActivity() {
-    private var shared by mutableStateOf<String?>(null)
+    private var shared by mutableStateOf<Share?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // A recreation (rotation, theme change) must not replay a share that was already handled.
-        shared = if (savedInstanceState == null) extractUrl(intent) else savedInstanceState.getString(KEY_SHARED)
+        shared = (if (savedInstanceState == null) extractUrl(intent) else savedInstanceState.getString(KEY_SHARED))?.let(::Share)
         val app = application as GlaidaApp
         setContent {
             val settings by app.settings.flow.collectAsState(initial = null)
@@ -66,7 +74,11 @@ class MainActivity : ComponentActivity() {
             val state = remember(s) { SettingsState(s, scope, app.settings) }
             CompositionLocalProvider(LocalApp provides app, LocalSettingsState provides state) {
                 GlaidaTheme(s) {
-                    if (!s[P.onboarded]) Onboarding(onDone = {}) else Root(shared, onConsumed = { shared = null })
+                    if (!s[P.onboarded]) Onboarding(onDone = {}) else Root(
+                        shared,
+                        // A newer share may have arrived while the old one's sheet was closing.
+                        onConsumed = { if (shared === it) shared = null },
+                    )
                 }
             }
         }
@@ -80,27 +92,30 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractUrl(intent)?.let { shared = it }
+        extractUrl(intent)?.let { shared = Share(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SHARED, shared)
-    }
-
-    private fun extractUrl(i: Intent?): String? {
-        i ?: return null
-        val raw = when (i.action) {
-            Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
-            Intent.ACTION_VIEW -> i.dataString
-            else -> null
-        } ?: return null
-        return Regex("https?://\\S+").find(raw)?.value
+        outState.putString(KEY_SHARED, shared?.takeIf { !it.queued }?.url)
     }
 
     private companion object {
         const val KEY_SHARED = "shared_url"
     }
+}
+
+/** The link in a share or view intent, or null when there is none. */
+internal fun extractUrl(i: Intent?): String? {
+    i ?: return null
+    // Reopened from Recents: Android delivers the original intent again, but that share was already handled.
+    if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    val raw = when (i.action) {
+        Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
+        Intent.ACTION_VIEW -> i.dataString
+        else -> null
+    } ?: return null
+    return Regex("https?://\\S+").find(raw)?.value
 }
 
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -113,15 +128,15 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun Root(sharedUrl: String?, onConsumed: () -> Unit) {
+private fun Root(shared: Share?, onConsumed: (Share) -> Unit) {
     val context = LocalContext.current
     val player = remember { PlayerConnection(context.applicationContext) }
     DisposableEffect(player) { player.connect(); onDispose { player.release() } }
-    CompositionLocalProvider(LocalPlayer provides player) { Screens(sharedUrl, onConsumed) }
+    CompositionLocalProvider(LocalPlayer provides player) { Screens(shared, onConsumed) }
 }
 
 @Composable
-private fun Screens(sharedUrl: String?, onConsumed: () -> Unit) {
+private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -151,7 +166,7 @@ private fun Screens(sharedUrl: String?, onConsumed: () -> Unit) {
     ) { pad ->
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
             composable("home") {
-                HomeScreen(sharedUrl, onConsumed, onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } })
+                HomeScreen(onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } })
             }
             composable("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
             composable("folder/{id}") { e ->
@@ -163,6 +178,17 @@ private fun Screens(sharedUrl: String?, onConsumed: () -> Unit) {
                 SettingsPage(e.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() }, onOpenCookies = { nav.navigate("cookies") })
             }
             composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+
+    // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet.
+    shared?.let { share ->
+        key(share) {
+            ConfigureSheet(
+                share.url, onDismiss = { onConsumed(share) }, onStarted = { share.queued = true },
+                // Home shows the download's progress.
+                onQueued = { onConsumed(share); nav.popBackStack("home", inclusive = false) },
+            )
         }
     }
 }

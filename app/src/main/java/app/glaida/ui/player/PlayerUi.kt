@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,6 +51,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,13 +105,19 @@ private fun rememberQuality(path: String?): Quality? {
     return q
 }
 
-/** Position in ms, polled while playing, since the player doesn't push position updates. */
+/**
+ * Position in ms. The player doesn't push position updates, so it's read while playing (on every frame if [smooth],
+ * else twice a second) and after every jump, which also covers seeking while paused.
+ */
 @Composable
-private fun rememberPosition(player: PlayerConnection, np: NowPlaying): Long {
-    var pos by remember { mutableLongStateOf(player.positionMs) }
-    LaunchedEffect(np.path, np.isPlaying) {
-        pos = player.positionMs
-        while (np.isPlaying) { delay(500); pos = player.positionMs }
+private fun rememberPosition(player: PlayerConnection, np: NowPlaying, smooth: Boolean): MutableLongState {
+    val pos = remember { mutableLongStateOf(player.positionMs) }
+    LaunchedEffect(np.path, np.isPlaying, np.jumps, smooth) {
+        pos.longValue = player.positionMs
+        while (np.isPlaying) {
+            if (smooth) withFrameMillis {} else delay(500)
+            pos.longValue = player.positionMs
+        }
     }
     return pos
 }
@@ -121,13 +129,13 @@ fun MiniPlayer(insetBottom: Boolean) {
     val np by player.state.collectAsState()
     if (np.path == null) return
     var open by remember { mutableStateOf(false) }
-    val pos = rememberPosition(player, np)
+    val pos = rememberPosition(player, np, smooth = false)
     val quality = rememberQuality(np.path)
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column(if (insetBottom) Modifier.navigationBarsPadding() else Modifier) {
             LinearProgressIndicator(
-                progress = { if (np.durationMs > 0) (pos.toFloat() / np.durationMs).coerceIn(0f, 1f) else 0f },
+                progress = { if (np.durationMs > 0) (pos.longValue.toFloat() / np.durationMs).coerceIn(0f, 1f) else 0f },
                 modifier = Modifier.fillMaxWidth().height(2.dp),
                 drawStopIndicator = {},
             )
@@ -162,11 +170,7 @@ fun MiniPlayer(insetBottom: Boolean) {
 @Composable
 private fun PlayerSheet(np: NowPlaying, onDismiss: () -> Unit) {
     val player = LocalPlayer.current
-    val pos = rememberPosition(player, np)
     val chips = rememberQuality(np.path)?.let(MediaQuality::chips).orEmpty()
-    // While dragging, the slider shows the drag position and seeks once on release.
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(0f) }
 
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -187,21 +191,7 @@ private fun PlayerSheet(np: NowPlaying, onDismiss: () -> Unit) {
                     ) { chips.forEach { QualityChip(it) } }
                 }
             }
-            val dur = np.durationMs.coerceAtLeast(1L)
-            Column(Modifier.fillMaxWidth()) {
-                Slider(
-                    value = if (dragging) dragValue else (pos.toFloat() / dur).coerceIn(0f, 1f),
-                    onValueChange = { dragging = true; dragValue = it },
-                    onValueChangeFinished = { player.seekTo((dragValue * dur).toLong()); dragging = false },
-                    enabled = np.durationMs > 0,
-                )
-                Row(Modifier.fillMaxWidth()) {
-                    val shown = if (dragging) (dragValue * dur).toLong() else pos
-                    Text(formatDuration(shown / 1000).ifEmpty { "0:00" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.weight(1f))
-                    Text(formatDuration(np.durationMs / 1000), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            SeekBar(player, np)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ToggleIcon(Icons.Rounded.Shuffle, "Shuffle", np.shuffle, player::toggleShuffle)
                 IconButton(player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(32.dp)) }
@@ -215,6 +205,36 @@ private fun PlayerSheet(np: NowPlaying, onDismiss: () -> Unit) {
                     np.repeatMode != Player.REPEAT_MODE_OFF, player::cycleRepeat,
                 )
             }
+        }
+    }
+}
+
+/** The slider and the times below it. On its own, so that only this recomposes as the position moves. */
+@Composable
+private fun SeekBar(player: PlayerConnection, np: NowPlaying) {
+    val pos = rememberPosition(player, np, smooth = true)
+    // While dragging, the slider shows the drag position and seeks once on release.
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableFloatStateOf(0f) }
+    val dur = np.durationMs.coerceAtLeast(1L)
+    val shown = if (dragging) (dragValue * dur).toLong() else pos.longValue
+
+    Column(Modifier.fillMaxWidth()) {
+        Slider(
+            value = if (dragging) dragValue else (shown.toFloat() / dur).coerceIn(0f, 1f),
+            onValueChange = { dragging = true; dragValue = it },
+            onValueChangeFinished = {
+                val target = (dragValue * dur).toLong()
+                player.seekTo(target)
+                pos.longValue = target // Without this the thumb is back at the old position for a frame.
+                dragging = false
+            },
+            enabled = np.durationMs > 0,
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(formatDuration(shown / 1000).ifEmpty { "0:00" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Text(formatDuration(np.durationMs / 1000), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

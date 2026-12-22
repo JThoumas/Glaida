@@ -14,7 +14,7 @@ Download an APK from [Releases](https://github.com/JThoumas/Glaida/releases): `a
 `universal` if you aren't sure. Android 8.0 or later. `SHA256SUMS` has the checksums.
 
 Glaida asks GitHub for a newer version when you open it, at most once an hour, and by default downloads it on Wi-Fi.
-Installing always needs your OK. Change this or turn it off in Settings > About > App updates.
+Installing always needs your OK. Change this or turn it off in Settings > App updates.
 
 ## Build
 

@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Owns the download queue. Lives as long as the process; the service just keeps it alive. */
@@ -56,8 +58,11 @@ class DownloadManager(
 
     /** Links the playlist to the folder in [options], or updates the link that's there, and syncs it. */
     suspend fun linkAndSync(info: MediaInfo, options: DownloadOptions) {
-        val link = db.playlists().save(options.destinationId, info.url, info.title, options.toJson())
-        sync(link, info.thumbnail)
+        // The sheet that calls this can go away at any moment, which must not leave a link that was never synced.
+        withContext(NonCancellable) {
+            val link = db.playlists().save(options.destinationId, info.url, info.title, options.toJson())
+            sync(link, info.thumbnail)
+        }
     }
 
     /** Downloads what's new in [link]. Does nothing while a sync of it is already queued or running. */

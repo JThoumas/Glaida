@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Wifi
@@ -92,8 +93,9 @@ private val pages = listOf(
     Page("network", "Network", "Proxy, speed, aria2c, cookies", Icons.Rounded.Wifi),
     Page("commands", "Custom commands", "Saved yt-dlp argument templates", Icons.Rounded.Cloud),
     Page("ytdlp", "yt-dlp updates", "Channel, schedule, version", Icons.Rounded.Update),
+    Page("updates", "App updates", "New versions of Glaida", Icons.Rounded.SystemUpdate),
     Page("appearance", "Appearance", "Theme, colors, palette", Icons.Rounded.Palette),
-    Page("about", "About", "Version, app updates and credits", Icons.Rounded.Info),
+    Page("about", "About", "Version, license and credits", Icons.Rounded.Info),
 )
 
 @Composable
@@ -118,6 +120,7 @@ fun SettingsPage(id: String, onBack: () -> Unit, onOpenCookies: () -> Unit) {
             "network" -> NetworkPage(onOpenCookies)
             "commands" -> CommandsPage()
             "ytdlp" -> YtDlpPage()
+            "updates" -> AppUpdatesPage()
             "appearance" -> AppearancePage()
             "about" -> AboutPage()
         }
@@ -501,13 +504,28 @@ private val appUpdateModes = listOf(
 )
 
 @Composable
-private fun AboutPage() {
+private fun AppUpdatesPage() {
     val app = LocalApp.current
-    val uris = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val checking by app.updater.checking.collectAsState()
     var message by remember { mutableStateOf<String?>(null) }
     AppUpdateCard()
+    GroupCard {
+        RowScaffold("Installed version", BuildConfig.VERSION_NAME)
+        ChoiceRow("New versions", P.appUpdateMode, appUpdateModes)
+        RowScaffold(
+            "Check now", message ?: "Asks GitHub for the newest version",
+            onClick = if (checking) null else ({
+                message = null
+                scope.launch { message = app.updater.check(manual = true)?.message }
+            }),
+        ) { if (checking) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp) }
+    }
+}
+
+@Composable
+private fun AboutPage() {
+    val uris = LocalUriHandler.current
     GroupCard {
         RowScaffold("Glaida", "Version ${BuildConfig.VERSION_NAME}")
         RowScaffold("Powered by", "yt-dlp, FFmpeg, aria2, and the youtubedl-android library")
@@ -517,15 +535,5 @@ private fun AboutPage() {
             "License", "GNU GPL version 3, with no warranty. Source code on GitHub.",
             onClick = { runCatching { uris.openUri("https://github.com/JThoumas/Glaida") } },
         )
-    }
-    GroupCard("App updates") {
-        ChoiceRow("New versions", P.appUpdateMode, appUpdateModes)
-        RowScaffold(
-            "Check now", message ?: "Asks GitHub for the newest version",
-            onClick = if (checking) null else ({
-                message = null
-                scope.launch { message = app.updater.check(manual = true)?.message }
-            }),
-        ) { if (checking) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp) }
     }
 }

@@ -26,6 +26,8 @@ data class NowPlaying(
     val hasNext: Boolean = false,
     val shuffle: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
+    /** Goes up whenever the position jumps (a seek, from here or the notification), so the UI reads it again. */
+    val jumps: Int = 0,
 )
 
 /**
@@ -39,8 +41,13 @@ class PlayerConnection(private val context: Context) {
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
 
+    private var jumps = 0
+
     private val listener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = publish(player)
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) jumps++
+            publish(player)
+        }
     }
 
     fun connect() {
@@ -102,6 +109,7 @@ class PlayerConnection(private val context: Context) {
             hasNext = p.hasNextMediaItem(),
             shuffle = p.shuffleModeEnabled,
             repeatMode = p.repeatMode,
+            jumps = jumps,
         )
     }
 
