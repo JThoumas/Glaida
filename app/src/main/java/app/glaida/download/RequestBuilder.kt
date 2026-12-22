@@ -97,9 +97,10 @@ object RequestBuilder {
         if (s[P.embedMetadata]) {
             r.addOption("--embed-metadata")
             if (o.isAudio) {
-                r.addOption("--parse-metadata", "%(release_year,upload_date>%Y)s:%(meta_date)s")
-                r.addOption("--parse-metadata", "%(artist,uploader,channel)s:%(meta_artist)s")
-                r.addOption("--parse-metadata", "%(album,playlist_title)s:%(meta_album)s")
+                // The empty default after "|" matters: without it yt-dlp writes "NA" when no field has a value.
+                r.addOption("--parse-metadata", "%(release_year,upload_date>%Y|)s:%(meta_date)s")
+                r.addOption("--parse-metadata", "%(artist,creator,uploader,channel|)s:%(meta_artist)s")
+                r.addOption("--parse-metadata", "%(album,playlist_title|)s:%(meta_album)s")
             } else r.addOption("--embed-chapters")
         }
         if (o.saveThumbnail) r.addOption("--write-thumbnail")
