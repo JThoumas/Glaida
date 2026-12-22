@@ -1,0 +1,136 @@
+Glaida third-party notices
+==========================
+
+Glaida is licensed under the GNU General Public License, version 3 (see LICENSE).
+Its APKs also contain the software below, which keeps its own licenses. Library
+versions are in gradle/libs.versions.toml.
+
+
+Inspiration
+-----------
+
+Seal, by JunkFood02 (GPL-3.0)
+  https://github.com/JunkFood02/Seal
+  Glaida's file name templates follow Seal's. Glaida is not a fork of Seal and is
+  not affiliated with or endorsed by it.
+
+
+Download engine
+---------------
+
+youtubedl-android: library, common, ffmpeg and aria2c (GPL-3.0)
+  https://github.com/JunkFood02/youtubedl-android
+  A fork of https://github.com/yausername/youtubedl-android
+  Its documentation explains how the programs below are built. They come from
+  Termux packages: https://github.com/termux/termux-packages
+
+yt-dlp (Unlicense)
+  https://github.com/yt-dlp/yt-dlp
+
+FFmpeg (GPL-3.0, as built here with --enable-gpl --enable-version3)
+  https://ffmpeg.org
+  Built with:
+    x264 (GPL-2.0-or-later)       https://www.videolan.org/developers/x264.html
+    x265 (GPL-2.0-or-later)       https://www.x265.org
+    LAME (LGPL)                   https://lame.sourceforge.io
+    TwoLAME (LGPL-2.1)            https://www.twolame.org
+    FriBidi (LGPL-2.1)            https://github.com/fribidi/fribidi
+    libbluray (LGPL-2.1)          https://code.videolan.org/videolan/libbluray
+    FreeType (FTL or GPL-2.0)     https://www.freetype.org
+    Opus (BSD-3-Clause)           https://www.opus-codec.org
+    Speex (BSD-3-Clause)          https://www.speex.org
+    libvpx (BSD-3-Clause)         https://www.webmproject.org
+    libwebp (BSD-3-Clause)        https://github.com/webmproject/libwebp
+    dav1d (BSD-2-Clause)          https://code.videolan.org/videolan/dav1d
+    libaom (BSD-2-Clause)         https://aomedia.org
+    libxml2 (MIT)                 https://gitlab.gnome.org/GNOME/libxml2
+
+aria2 (GPL-2.0-or-later)
+  https://aria2.github.io
+  Built with:
+    GnuTLS (LGPL-2.1-or-later)    https://www.gnutls.org
+    Nettle (LGPL-3.0 or GPL-2.0)  https://www.lysator.liu.se/~nisse/nettle/
+    GMP (LGPL-3.0 or GPL-2.0)     https://gmplib.org
+    libidn2 (LGPL-3.0 or GPL-2.0) https://www.gnu.org/software/libidn/
+    libunistring (LGPL-3.0 or GPL-2.0)
+                                  https://www.gnu.org/software/libunistring/
+    libiconv (LGPL-2.1)           https://www.gnu.org/software/libiconv/
+    c-ares (MIT)                  https://c-ares.org
+    libxml2 (MIT)                 https://gitlab.gnome.org/GNOME/libxml2
+    XZ Utils liblzma              https://tukaani.org/xz/
+
+Python 3 (Python Software Foundation License)
+  https://www.python.org
+  Built with:
+    Readline (GPL-3.0)            https://tiswww.case.edu/php/chet/readline/rltop.html
+    GDBM (GPL-3.0)                https://www.gnu.org.ua/software/gdbm/
+    OpenSSL 3 (Apache-2.0)        https://www.openssl.org
+    ncurses (MIT)                 https://invisible-island.net/ncurses/
+    libffi (MIT)                  https://sourceware.org/libffi/
+    Expat (MIT)                   https://libexpat.github.io
+    libandroid-support (Apache-2.0, MIT)
+                                  https://github.com/termux/libandroid-support
+    bzip2 (BSD-style)             https://sourceware.org/bzip2/
+    zlib (Zlib)                   https://www.zlib.net
+    SQLite (public domain)        https://www.sqlite.org
+    XZ Utils liblzma              https://tukaani.org/xz/
+
+
+Apache License 2.0
+------------------
+
+The license text is at https://www.apache.org/licenses/LICENSE-2.0
+
+AndroidX, including Jetpack Compose, Material 3, Material Icons, Navigation,
+Lifecycle, Room, DataStore, WorkManager, WebKit and Media3
+  Copyright The Android Open Source Project
+  https://github.com/androidx/androidx
+  https://github.com/androidx/media
+
+Kotlin, kotlinx.coroutines, kotlinx.serialization and Compose Multiplatform
+  Copyright JetBrains s.r.o. and contributors
+  https://github.com/JetBrains/kotlin
+  https://github.com/Kotlin/kotlinx.coroutines
+  https://github.com/Kotlin/kotlinx.serialization
+  https://github.com/JetBrains/compose-multiplatform
+
+Coil                   https://github.com/coil-kt/coil
+OkHttp                 https://github.com/square/okhttp
+Okio                   https://github.com/square/okio
+Accompanist            https://github.com/google/accompanist
+Guava                  https://github.com/google/guava
+Jackson                https://github.com/FasterXML/jackson
+Apache Commons IO      https://github.com/apache/commons-io
+Apache Commons Compress
+                       https://github.com/apache/commons-compress
+Poko annotations       https://github.com/drewhamilton/Poko
+JSpecify               https://github.com/jspecify/jspecify
+Material Color Utilities
+                       https://github.com/material-foundation/material-color-utilities
+
+
+MIT License
+-----------
+
+MaterialKolor, Copyright (c) 2026 Jordon de Hoog
+  https://github.com/jordond/MaterialKolor
+Colormath, Copyright 2021 AJ Alt
+  https://github.com/ajalt/colormath
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
