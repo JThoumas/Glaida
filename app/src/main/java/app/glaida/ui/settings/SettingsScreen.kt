@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Subtitles
@@ -94,6 +95,7 @@ private val pages = listOf(
     Page("commands", "Custom commands", "Saved yt-dlp argument templates", Icons.Rounded.Cloud),
     Page("ytdlp", "yt-dlp updates", "Channel, schedule, version", Icons.Rounded.Update),
     Page("updates", "App updates", "New versions of Glaida", Icons.Rounded.SystemUpdate),
+    Page("player", "Player", "Style, background, colors, volume slider", Icons.Rounded.MusicNote),
     Page("appearance", "Appearance", "Theme, colors, palette", Icons.Rounded.Palette),
     Page("about", "About", "Version, license and credits", Icons.Rounded.Info),
 )
@@ -121,6 +123,7 @@ fun SettingsPage(id: String, onBack: () -> Unit, onOpenCookies: () -> Unit) {
             "commands" -> CommandsPage()
             "ytdlp" -> YtDlpPage()
             "updates" -> AppUpdatesPage()
+            "player" -> PlayerPage()
             "appearance" -> AppearancePage()
             "about" -> AboutPage()
         }
@@ -459,6 +462,19 @@ private fun YtDlpPage() {
 }
 
 private val accents = listOf(0xFF5B7CFA, 0xFF7C4DFF, 0xFFE91E63, 0xFFF4511E, 0xFFFFA000, 0xFF2E9E5B, 0xFF00ACC1, 0xFF8D6E63, 0xFF607D8B)
+
+@Composable
+private fun PlayerPage() {
+    GroupCard("Full player") {
+        ChoiceRow("Style", P.playerStyle, listOf("modern" to "Modern", "classic" to "Classic"))
+        ChoiceRow(
+            "Background", P.playerBackground,
+            listOf("gradient" to "Gradient from the cover", "solid" to "Solid theme color", "black" to "Black"),
+        )
+        SwitchRow("Colors from the cover", P.playerCoverColors, "Color the seek bar and buttons to match each song's cover")
+        SwitchRow("Volume slider", P.playerVolume)
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -8,11 +8,16 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -147,7 +152,12 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     val wantsAll = isPlaylist && type != "command" && wholePlaylist && items.isBlank() && clipStart.isBlank() && clipEnd.isBlank()
     val linkable = wantsAll && !st[P.privateMode] && PlaylistSync.canLink(info!!)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = sheetState,
+        // Material pads the content by how far the sheet reaches into the status bar, which changes the sheet's height and
+        // so its place. After a fling, that kept a tall sheet moving forever, and a moving sheet ignores taps.
+        modifier = Modifier.statusBarsPadding(), contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
+    ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(Dimens.Gutter),

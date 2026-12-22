@@ -56,7 +56,7 @@ object MediaQuality {
     fun short(q: Quality): String =
         listOfNotNull(q.format.ifEmpty { null }, q.height?.let { "${it}p" } ?: kbps(q)).joinToString(" · ")
 
-    /** One label per chip in the full player. The codec is dropped when it only repeats the format. */
+    /** One label per chip in the classic player. The codec is dropped when it only repeats the format. */
     fun chips(q: Quality): List<String> = listOfNotNull(
         q.format.ifEmpty { null },
         q.codec?.takeIf { !it.equals(q.format, ignoreCase = true) },
@@ -64,6 +64,13 @@ object MediaQuality {
         kbps(q),
         q.sampleRateHz?.let(::kHz),
     )
+
+    /** The modern player's label: "48 kHz  166 kbps  opus", or "48 kHz  1080p  h.264" for video. */
+    fun full(q: Quality): String = listOfNotNull(
+        q.sampleRateHz?.let(::kHz),
+        q.height?.let { "${it}p" } ?: kbps(q),
+        (q.codec ?: q.format).lowercase(Locale.ROOT).ifEmpty { null },
+    ).joinToString("  ")
 
     private fun kbps(q: Quality) = q.kbps?.let { "$it kbps" }
 
