@@ -3,7 +3,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
     groups:
@@ -12,12 +12,52 @@ updates:
   - package-ecosystem: gradle
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
-    # A dependency goes to the first group it matches. Major updates of the rest get a PR each.
+    # Major versions usually need code changes, so they are updated by hand. ignore has no exceptions, which is
+    # why the names are listed: add new dependencies here. Left out on purpose: the Compose BOM (its major
+    # version is the year) and youtubedl-android (downloads depend on it).
+    ignore:
+      - dependency-name: 'gradle-wrapper'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'com.android.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'com.google.devtools.ksp*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'org.jetbrains.kotlin*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.activity:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.core:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.datastore:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.documentfile:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.lifecycle:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.media3:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.navigation:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.room:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.webkit:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'androidx.work:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'com.materialkolor:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'io.coil-kt:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'junit:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'org.robolectric:*'
+        update-types: ['version-update:semver-major']
+    # A dependency goes to the first group it matches. A new year of the Compose BOM gets its own PR.
     groups:
-      # These have to move together, and a new major version of any of them needs changes to the build.
+      # These have to move together.
       build-tools:
         patterns:
           - gradle-wrapper
