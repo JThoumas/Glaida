@@ -1,6 +1,10 @@
 # Changelog
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org).
+## v1.3.0 - 2026-12-22
+
+### Features
+- **player:** Add a full-screen player with a waveform, play modes and two styles (#12)
 ## v1.2.1 - 2026-12-22
 
 ### Fixes
