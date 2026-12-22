@@ -18,6 +18,12 @@ documentfile = "1.1.0"
 webkit = "1.14.0"
 materialKolor = "3.0.0"
 media3 = "1.11.2"
+# Libraries that youtubedl-android and Media3 bring in, raised to versions without known vulnerabilities.
+# Jackson lists 2.14 to 2.19 for Android 8 (minSdk 26); 3.x needs Android 14.
+jackson = "2.18.13"
+commonsCompress = "1.28.0"
+commonsIo = "2.22.0"
+guava = "33.7.2-android"
 junit = "4.13.2"
 robolectric = "4.18.1"
 
@@ -48,6 +54,14 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 youtubedl-library = { module = "io.github.junkfood02.youtubedl-android:library", version.ref = "youtubedl" }
 youtubedl-ffmpeg = { module = "io.github.junkfood02.youtubedl-android:ffmpeg", version.ref = "youtubedl" }
 youtubedl-aria2c = { module = "io.github.junkfood02.youtubedl-android:aria2c", version.ref = "youtubedl" }
+
+# Minimum versions of libraries that other libraries bring in (see constraints in app/build.gradle.kts)
+jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations", version.ref = "jackson" }
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
+commons-io = { module = "commons-io:commons-io", version.ref = "commonsIo" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 
 # Test only (not shipped)
 junit = { module = "junit:junit", version.ref = "junit" }

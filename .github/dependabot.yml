@@ -47,11 +47,19 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: 'androidx.work:*'
         update-types: ['version-update:semver-major']
+      - dependency-name: 'com.fasterxml.jackson.core:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'com.google.guava:*'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'com.materialkolor:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'commons-io:*'
         update-types: ['version-update:semver-major']
       - dependency-name: 'io.coil-kt:*'
         update-types: ['version-update:semver-major']
       - dependency-name: 'junit:*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'org.apache.commons:*'
         update-types: ['version-update:semver-major']
       - dependency-name: 'org.robolectric:*'
         update-types: ['version-update:semver-major']

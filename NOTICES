@@ -103,6 +103,8 @@ Jackson                https://github.com/FasterXML/jackson
 Apache Commons IO      https://github.com/apache/commons-io
 Apache Commons Compress
                        https://github.com/apache/commons-compress
+Apache Commons Codec   https://github.com/apache/commons-codec
+Apache Commons Lang    https://github.com/apache/commons-lang
 Poko annotations       https://github.com/drewhamilton/Poko
 JSpecify               https://github.com/jspecify/jspecify
 Material Color Utilities

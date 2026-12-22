@@ -115,6 +115,20 @@ dependencies {
     implementation(libs.youtubedl.ffmpeg)
     implementation(libs.youtubedl.aria2c)
 
+    // youtubedl-android and Media3 ask for old versions of these, with known vulnerabilities.
+    constraints {
+        listOf(
+            libs.jackson.core,
+            libs.jackson.databind,
+            libs.jackson.annotations,
+            libs.commons.compress,
+            libs.commons.io,
+            libs.guava,
+        ).forEach {
+            implementation(it) { because("the versions other libraries ask for have known vulnerabilities") }
+        }
+    }
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
