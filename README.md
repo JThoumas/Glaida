@@ -22,7 +22,7 @@ Installing always needs your OK. Change this or turn it off in Settings > App up
 Glaida has no ads, accounts or analytics, and its developer receives no data from it. It connects to:
 
 - the sites whose links you open, or whose sign-in page you use, and the servers they load media and images from
-- GitHub, to look for new versions of Glaida and yt-dlp (both can be turned off in Settings)
+- GitHub, to look for new versions of Glaida and yt-dlp (the automatic checks can be turned off in Settings)
 - SponsorBlock, only if you turn it on
 
 If you sign in to a site, its cookies are stored in the app's private storage and used for lookups and downloads.
