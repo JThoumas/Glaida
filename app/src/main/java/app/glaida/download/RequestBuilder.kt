@@ -96,12 +96,16 @@ object RequestBuilder {
         // Metadata & thumbnails
         if (s[P.embedMetadata]) {
             r.addOption("--embed-metadata")
-            if (o.isAudio) {
-                // The empty default after "|" matters: without it yt-dlp writes "NA" when no field has a value.
-                r.addOption("--parse-metadata", "%(release_year,upload_date>%Y|)s:%(meta_date)s")
-                r.addOption("--parse-metadata", "%(artist,creator,uploader,channel|)s:%(meta_artist)s")
-                r.addOption("--parse-metadata", "%(album,playlist_title|)s:%(meta_album)s")
-            } else r.addOption("--embed-chapters")
+            // The empty default after "|" matters: without it yt-dlp writes "NA" when no field has a value.
+            if (o.isAudio) r.addOption("--parse-metadata", "%(release_year,upload_date>%Y|)s:%(meta_date)s")
+            // One name per line, and the first that isn't empty or an email address becomes the artist, as on the screen. With
+            // none left it's set to empty, because yt-dlp fills a missing artist with the uploader again.
+            r.addOption(
+                "--parse-metadata",
+                "%(artist,creator,uploader|)s\n%(channel|)s\n%(uploader_id|)s\n:^(?:(?:$EMAIL_PATTERN)?\\n)*(?P<meta_artist>.*)",
+            )
+            if (o.isAudio) r.addOption("--parse-metadata", "%(album,playlist_title|)s:%(meta_album)s")
+            else r.addOption("--embed-chapters")
         }
         if (o.saveThumbnail) r.addOption("--write-thumbnail")
         if (o.saveThumbnail || o.embedThumbnail) r.addOption("--convert-thumbnails", "jpg")
