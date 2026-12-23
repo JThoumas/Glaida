@@ -3,6 +3,7 @@ package app.glaida.download
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.system.Os
 import app.glaida.data.P
 import app.glaida.data.Settings
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -33,4 +34,25 @@ fun YoutubeDLRequest.applyNetwork(ctx: Context, s: Settings): YoutubeDLRequest {
     val cookies = Files.cookieFile(ctx)
     if (s[P.cookies] && cookies.exists() && cookies.length() > 0) addOption("--cookies", cookies.absolutePath)
     return this
+}
+
+/**
+ * The key exchange list OpenSSL used before 3.5. The bundled Python has 3.5, whose own list starts with a post-quantum
+ * one, and Bandcamp answers that with a "Client Challenge" page instead of the album.
+ */
+internal val OPENSSL_CONF = """
+    openssl_conf = init
+    [init]
+    ssl_conf = ssl
+    [ssl]
+    system_default = defaults
+    [defaults]
+    Groups = X25519:P-256:X448:P-521:P-384:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192
+""".trimIndent() + "\n"
+
+/** Makes yt-dlp's Python read [OPENSSL_CONF]. Call it before the first run: child processes inherit the app's environment. */
+fun configureOpenSsl(ctx: Context) {
+    val conf = File(ctx.noBackupFilesDir, "openssl.cnf")
+    conf.writeText(OPENSSL_CONF)
+    Os.setenv("OPENSSL_CONF", conf.absolutePath, true)
 }
