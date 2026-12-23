@@ -1,5 +1,6 @@
 package app.glaida.ui.player
 
+import android.graphics.Color
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -67,7 +68,7 @@ internal fun FullScreenPlayer(state: PlayerOverlayState, design: PlayerDesign) {
     LaunchedEffect(Unit) { withFrameNanos {}; ready = true }
     // Also while it's closing, so a second Back doesn't reach the screen below.
     if (ready) BackHandler { scope.launch { state.go(false) } }
-    StatusBarIcons(light = colors.dark, active = state.progress > 0.9f)
+    SystemBars(lightIcons = colors.dark, active = state.progress > 0.9f)
 
     Box(
         Modifier.fillMaxSize()
@@ -129,15 +130,23 @@ private fun CloseWhenEmpty(np: NowPlaying, open: Boolean, close: suspend () -> U
     LaunchedEffect(empty, np.connected, open) { if (empty && open) { if (!np.connected) delay(2000); close() } }
 }
 
-/** Light status bar icons over a dark player, whatever the app's own theme needs. */
+/** Light icons in the system bars over a dark player, whatever the app's own theme needs. */
+@Suppress("DEPRECATION") // From Android 10 on, the navigation bar is always clear and this changes nothing.
 @Composable
-private fun StatusBarIcons(light: Boolean, active: Boolean) {
+private fun SystemBars(lightIcons: Boolean, active: Boolean) {
     val window = LocalActivity.current?.window ?: return
-    if (active) DisposableEffect(light) {
+    if (active) DisposableEffect(lightIcons) {
         val c = WindowCompat.getInsetsController(window, window.decorView)
         val before = c.isAppearanceLightStatusBars to c.isAppearanceLightNavigationBars
-        c.isAppearanceLightStatusBars = !light
-        c.isAppearanceLightNavigationBars = !light
-        onDispose { c.isAppearanceLightStatusBars = before.first; c.isAppearanceLightNavigationBars = before.second }
+        val barColor = window.navigationBarColor
+        c.isAppearanceLightStatusBars = !lightIcons
+        c.isAppearanceLightNavigationBars = !lightIcons
+        // Android 8 and 9 put the color of the app's theme behind the buttons, which hides light ones.
+        window.navigationBarColor = Color.TRANSPARENT
+        onDispose {
+            c.isAppearanceLightStatusBars = before.first
+            c.isAppearanceLightNavigationBars = before.second
+            window.navigationBarColor = barColor
+        }
     }
 }
