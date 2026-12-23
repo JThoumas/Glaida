@@ -46,9 +46,10 @@ jobs:
         run: |
           set -euo pipefail
           tag=engine-$(sed -nE 's/^youtubedl = "(.*)"$/\1/p' gradle/libs.versions.toml)
-          draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft || echo missing)
-          if [ "$draft" != false ]; then
-            echo "no published release '$tag': run the engine-source workflow and publish its draft first" >&2; exit 1
+          ready=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq '(.isDraft | not) and ([.assets[].name] | any(endswith(".tar")) and any(. == "SHA256SUMS"))' || echo missing)
+          if [ "$ready" != true ]; then
+            echo "no published release '$tag' with the source archive: run the engine-source workflow and publish its draft first" >&2; exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
