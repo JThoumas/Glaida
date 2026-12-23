@@ -2,7 +2,7 @@ package app.glaida.download
 
 /** Decides what a sync of a linked playlist has to do, and what to tell the user afterwards. */
 object PlaylistSync {
-    /** The line yt-dlp writes to an archive file, such as "youtube dQw4w9WgXcQ". */
+    /** The line yt-dlp writes to an archive file, such as "youtube BaW_jenozKc". */
     fun archiveKey(extractor: String, id: String) = "${extractor.lowercase()} $id"
 
     fun parseArchive(text: String): Set<String> = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -88,7 +88,7 @@ object PlaylistSync {
 
     private fun noun(n: Int, isVideo: Boolean) = (if (isVideo) "video" else "song") + if (n == 1) "" else "s"
 
-    /** yt-dlp's line for one video looks like "ERROR: [youtube] dQw4w9WgXcQ: Private video". */
+    /** yt-dlp's line for one video looks like "ERROR: [youtube] BaW_jenozKc: Private video". */
     private fun errorAbout(e: PlaylistEntry, errors: List<String>): String? {
         val id = e.archiveKey?.substringAfter(' ') ?: return null
         return errors.firstOrNull { it.contains("ERROR:") && it.contains("] $id: ") }
