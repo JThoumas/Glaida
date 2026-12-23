@@ -192,12 +192,14 @@ class DownloadManager(
         if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs storage access to save into ${o.destinationName}. Grant it in the Folders tab.")
         if (!Storage.ensureDir(o.destinationPath)) error("Couldn't create or open ${o.destinationPath}")
 
+        // A download can be queued while the engine is still being unpacked.
+        (ctx.applicationContext as? GlaidaApp)?.awaitReady()
+
         val linkArchive = link?.let { Files.playlistArchive(ctx, it.id) }
         var plan: PlaylistSync.Plan? = null
         var playlistTitle = task.title
         if (link != null && linkArchive != null) {
             patch(task.id) { it.copy(line = "Checking for new items…") }
-            (ctx.applicationContext as? GlaidaApp)?.awaitReady()
             val info = InfoFetcher.fetch(ctx, link.url, s, task.id)
             if (!info.isPlaylist) error("This link is no longer a playlist.")
             playlistTitle = info.title

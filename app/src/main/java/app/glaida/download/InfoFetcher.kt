@@ -6,6 +6,8 @@ import app.glaida.data.Settings
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -25,13 +27,15 @@ object InfoFetcher {
     private val email = Regex(EMAIL_PATTERN)
 
     /** Looks the URL up without downloading. Playlists are flattened so this stays fast. [processId] lets it be canceled. */
-    fun fetch(ctx: Context, url: String, s: Settings, processId: String? = null): MediaInfo {
+    suspend fun fetch(ctx: Context, url: String, s: Settings, processId: String? = null): MediaInfo {
         // Only the stream list needs every format.
         if (s[P.formatSelection]) return lookUp(ctx, url, s, processId, quick = false)
         return try {
             lookUp(ctx, url, s, processId, quick = true)
         } catch (e: YoutubeDLException) {
             if (!needsFullLookup(e.message)) throw e
+            // A cancel between the two lookups has no process to stop.
+            currentCoroutineContext().ensureActive()
             lookUp(ctx, url, s, processId, quick = false)
         }
     }
