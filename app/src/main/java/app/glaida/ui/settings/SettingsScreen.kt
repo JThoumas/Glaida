@@ -110,8 +110,8 @@ fun SettingsHome(onOpen: (String) -> Unit) {
 }
 
 @Composable
-fun SettingsPage(id: String, onBack: () -> Unit, onOpenCookies: () -> Unit) {
-    val title = pages.firstOrNull { it.id == id }?.title ?: "Settings"
+fun SettingsPage(id: String, onBack: () -> Unit, onOpen: (String) -> Unit, onOpenCookies: () -> Unit, onOpenLicense: (String) -> Unit) {
+    val title = if (id == "licenses") "Licenses" else pages.firstOrNull { it.id == id }?.title ?: "Settings"
     PageScaffold(title, onBack) {
         when (id) {
             "general" -> GeneralPage()
@@ -125,7 +125,8 @@ fun SettingsPage(id: String, onBack: () -> Unit, onOpenCookies: () -> Unit) {
             "updates" -> AppUpdatesPage()
             "player" -> PlayerPage()
             "appearance" -> AppearancePage()
-            "about" -> AboutPage()
+            "about" -> AboutPage(onOpenLicenses = { onOpen("licenses") })
+            "licenses" -> LicensesPage(onOpenLicense)
         }
     }
 }
@@ -541,16 +542,22 @@ private fun AppUpdatesPage() {
 }
 
 @Composable
-private fun AboutPage() {
+private fun AboutPage(onOpenLicenses: () -> Unit) {
     val uris = LocalUriHandler.current
     GroupCard {
         RowScaffold("Glaida", "Version ${BuildConfig.VERSION_NAME}")
         RowScaffold("Powered by", "yt-dlp, FFmpeg, aria2, and the youtubedl-android library")
         RowScaffold("Made for", "Downloading media straight into the folders your music and video players scan")
         RowScaffold("Responsible use", "Only download content you have the right to save.")
+    }
+    GroupCard("License") {
         RowScaffold(
-            "License", "GNU GPL version 3, with no warranty. Source code on GitHub.",
-            onClick = { runCatching { uris.openUri("https://github.com/JThoumas/Glaida") } },
+            "Copyright (C) 2026 JThoumas",
+            "Glaida is free software. You may share and change it under the GNU General Public License, version 3. It comes with no warranty.",
         )
+        RowScaffold("Licenses", "The full license, and the software Glaida is built with", onClick = onOpenLicenses) {
+            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        RowScaffold("Source code", "github.com/JThoumas/Glaida", onClick = { runCatching { uris.openUri("https://github.com/JThoumas/Glaida") } })
     }
 }

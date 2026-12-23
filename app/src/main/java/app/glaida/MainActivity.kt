@@ -60,6 +60,7 @@ import app.glaida.ui.player.swipesUp
 import app.glaida.ui.history.HistoryScreen
 import app.glaida.ui.home.HomeScreen
 import app.glaida.ui.onboarding.Onboarding
+import app.glaida.ui.settings.LicenseTextScreen
 import app.glaida.ui.settings.SettingsHome
 import app.glaida.ui.settings.SettingsPage
 import app.glaida.ui.sheet.ConfigureSheet
@@ -207,7 +208,14 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
             composable("history") { HistoryScreen() }
             composable("settings") { SettingsHome(onOpen = { nav.navigate("settings/$it") }) }
             composable("settings/{page}") { e ->
-                SettingsPage(e.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() }, onOpenCookies = { nav.navigate("cookies") })
+                SettingsPage(
+                    e.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() },
+                    onOpen = { nav.navigate("settings/$it") }, onOpenCookies = { nav.navigate("cookies") },
+                    onOpenLicense = { nav.navigate("license/$it") },
+                )
+            }
+            composable("license/{file}") { e ->
+                LicenseTextScreen(e.arguments?.getString("file").orEmpty(), onBack = { nav.popBackStack() })
             }
             composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
         }

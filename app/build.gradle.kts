@@ -1,4 +1,5 @@
 import java.util.Properties
+import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.application)
@@ -76,6 +77,22 @@ android {
         }
     }
 }
+
+/** Copies the license texts into the app's assets, where the Licenses page reads them. */
+abstract class CopyLegalTexts @Inject constructor(private val fs: FileSystemOperations) : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val texts: ConfigurableFileCollection
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction fun copy() {
+        fs.sync { from(texts); into(assets.dir("legal")) }
+    }
+}
+
+val copyLegalTexts by tasks.registering(CopyLegalTexts::class) {
+    texts.from(rootProject.files("LICENSE", "NOTICES"), rootProject.fileTree("licenses"))
+}
+
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(copyLegalTexts, CopyLegalTexts::assets) }
 
 kotlin {
     compilerOptions {
