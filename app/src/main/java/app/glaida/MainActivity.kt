@@ -48,9 +48,12 @@ import app.glaida.player.PlayerConnection
 import app.glaida.ui.folders.FolderScreen
 import app.glaida.ui.folders.FoldersScreen
 import app.glaida.ui.player.ClassicPlayer
-import app.glaida.ui.player.FullPlayer
+import app.glaida.ui.player.FullScreenPlayer
 import app.glaida.ui.player.LocalPlayer
 import app.glaida.ui.player.MiniPlayer
+import app.glaida.ui.player.ModernPlayer
+import app.glaida.ui.player.PlayerDesign
+import app.glaida.ui.player.SheetPlayer
 import app.glaida.ui.player.dragsPlayer
 import app.glaida.ui.player.rememberPlayerOverlayState
 import app.glaida.ui.player.swipesUp
@@ -154,15 +157,15 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
     val route = entry?.destination?.route
     val showBar = route in tabs.map { it.route }
 
-    val classic = LocalSettingsState.current[P.playerStyle] == "classic"
+    val sheet = LocalSettingsState.current[P.playerSize] == "sheet"
     val scope = rememberCoroutineScope()
     val fullPlayer = rememberPlayerOverlayState()
-    var classicOpen by rememberSaveable { mutableStateOf(false) }
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
     // A shared link's sheet, and then its progress on Home, are what matters now.
-    LaunchedEffect(shared) { if (shared != null) { classicOpen = false; if (fullPlayer.open) fullPlayer.go(false) } }
+    LaunchedEffect(shared) { if (shared != null) { sheetOpen = false; if (fullPlayer.open) fullPlayer.go(false) } }
 
     Scaffold(
-        // While the full player covers it, the app below isn't drawn and TalkBack doesn't read it.
+        // While the full screen player covers it, the app below isn't drawn and TalkBack doesn't read it.
         modifier = Modifier
             .onSizeChanged { fullPlayer.height = it.height.toFloat().coerceAtLeast(1f) }
             .drawWithContent { if (!fullPlayer.covers) drawContent() }
@@ -172,8 +175,8 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
                 // Not on the cookie login page, which needs the whole screen for the web view.
                 if (route != "cookies") MiniPlayer(
                     insetBottom = !showBar,
-                    modifier = if (classic) Modifier.swipesUp { classicOpen = true } else Modifier.dragsPlayer(fullPlayer),
-                    onOpen = { if (classic) classicOpen = true else scope.launch { fullPlayer.go(true) } },
+                    modifier = if (sheet) Modifier.swipesUp { sheetOpen = true } else Modifier.dragsPlayer(fullPlayer),
+                    onOpen = { if (sheet) sheetOpen = true else scope.launch { fullPlayer.go(true) } },
                 )
                 if (showBar) NavigationBar {
                     tabs.forEach { t ->
@@ -209,7 +212,10 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
         }
     }
 
-    if (!classic) FullPlayer(fullPlayer) else if (classicOpen) ClassicPlayer(onDismiss = { classicOpen = false })
+    val classic = LocalSettingsState.current[P.playerStyle] == "classic"
+    val design: PlayerDesign = { np, colors, settled -> if (classic) ClassicPlayer(np, colors, fullScreen = !sheet) else ModernPlayer(np, colors, settled) }
+    if (!sheet) FullScreenPlayer(fullPlayer, design)
+    else if (sheetOpen) SheetPlayer(onDismiss = { sheetOpen = false }, tall = !classic, design)
 
     // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet.
     shared?.let { share ->

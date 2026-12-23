@@ -3,7 +3,6 @@ package app.glaida.ui.player
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -19,8 +18,16 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 
 /** How far the full player is pulled up over the app: 0 is closed, 1 covers the screen. */
 @Stable
@@ -39,11 +46,15 @@ class PlayerOverlayState(open: Boolean) {
     val covers by derivedStateOf { progress >= 1f }
 
     private val mutex = MutatorMutex()
+    private var animation: Job? = null
 
     /** Stops a running animation, so the finger takes over. */
-    suspend fun grab() = mutex.mutate(MutatePriority.UserInput) {}
+    fun grab() { animation?.cancel() }
 
-    fun dragBy(dy: Float) { progress = (progress - dy / height).coerceIn(0f, 1f) }
+    fun dragBy(dy: Float) {
+        grab() // A list only knows that it's being dragged once it gets here.
+        progress = (progress - dy / height).coerceIn(0f, 1f)
+    }
 
     /** A quick flick decides by its direction; otherwise a quarter of the way is enough to open or close. */
     suspend fun settle(velocity: Float, flick: Float) = go(
@@ -58,6 +69,7 @@ class PlayerOverlayState(open: Boolean) {
     suspend fun go(open: Boolean, velocity: Float = 0f) {
         this.open = open
         mutex.mutate {
+            animation = currentCoroutineContext().job
             animate(progress, if (open) 1f else 0f, -velocity / height, spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.0005f)) { v, _ ->
                 progress = v.coerceIn(0f, 1f)
             }
@@ -69,7 +81,7 @@ class PlayerOverlayState(open: Boolean) {
 fun rememberPlayerOverlayState(): PlayerOverlayState =
     rememberSaveable(saver = Saver({ it.open }, { PlayerOverlayState(it) })) { PlayerOverlayState(false) }
 
-/** Calls [onUp] after a swipe up. For the classic sheet, which can't be pulled up with the finger from outside. */
+/** Calls [onUp] after a swipe up. For the sheet, which can't be pulled up with the finger from outside. */
 @Composable
 fun Modifier.swipesUp(onUp: () -> Unit): Modifier {
     val flick = with(LocalDensity.current) { 400.dp.toPx() }
@@ -91,4 +103,36 @@ fun Modifier.dragsPlayer(state: PlayerOverlayState): Modifier {
         onDragStarted = { state.grab() },
         onDragStopped = { state.settle(it, flick) },
     )
+}
+
+/**
+ * The same for a list inside the player that scrolls up and down: it takes every vertical drag that starts on it, also
+ * when there is nothing to scroll. What it doesn't use itself moves the player.
+ */
+@Composable
+fun Modifier.scrollsPlayer(state: PlayerOverlayState): Modifier {
+    val flick = with(LocalDensity.current) { 400.dp.toPx() }
+    val connection = remember(state, flick) {
+        object : NestedScrollConnection {
+            // On the way back up, the player goes first.
+            override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+                if (available.y < 0 && !state.covers) drag(available, source) else Offset.Zero
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+                if (available.y > 0) drag(available, source) else Offset.Zero
+
+            private fun drag(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero // Not the rest of a flick.
+                state.dragBy(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (state.covers) return Velocity.Zero
+                state.settle(available.y, flick)
+                return available
+            }
+        }
+    }
+    return nestedScroll(connection)
 }
