@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -28,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.glaida.GlaidaApp
 import app.glaida.data.Pref
@@ -133,42 +132,49 @@ fun GroupCard(title: String? = null, modifier: Modifier = Modifier, content: @Co
     }
 }
 
+/** With [enabled] false the row is greyed out and can't be tapped. The [trailing] content has to do the same itself. */
 @Composable
 fun RowScaffold(
     title: String, summary: String? = null, modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null, enabled: Boolean = true, trailing: @Composable (() -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(enabled, onClick = onClick) else Modifier)
             .padding(horizontal = Dimens.RowInset, vertical = Dimens.Gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = LocalContentColor.current.enabledIf(enabled))
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.enabledIf(enabled))
         }
         if (trailing != null) { Spacer(Modifier.width(Dimens.Gap)); trailing() }
     }
 }
 
+/** This color, or how Material fades it on something that's off. */
+private fun Color.enabledIf(enabled: Boolean) = if (enabled) this else copy(alpha = 0.38f)
+
 @Composable
 fun SwitchRow(title: String, pref: Pref<Boolean>, summary: String? = null, enabled: Boolean = true) {
     val st = LocalSettingsState.current
-    RowScaffold(title, summary, onClick = if (enabled) ({ st.set(pref, !st[pref]) }) else null) {
+    RowScaffold(title, summary, onClick = { st.set(pref, !st[pref]) }, enabled = enabled) {
         Switch(checked = st[pref], onCheckedChange = { st.set(pref, it) }, enabled = enabled)
     }
 }
 
-/** Row that opens a menu of fixed choices. */
+/** Row that opens a menu of fixed choices. The [description] goes below the current choice. */
 @Composable
-fun ChoiceRow(title: String, pref: Pref<String>, options: List<Pair<String, String>>, summary: String? = null) {
+fun ChoiceRow(
+    title: String, pref: Pref<String>, options: List<Pair<String, String>>, summary: String? = null,
+    enabled: Boolean = true, description: String? = null,
+) {
     val st = LocalSettingsState.current
     var open by remember { mutableStateOf(false) }
     val current = options.firstOrNull { it.first == st[pref] }?.second ?: st[pref]
-    RowScaffold(title, summary ?: current, onClick = { open = true }) {
+    RowScaffold(title, listOfNotNull(summary ?: current, description).joinToString("\n"), onClick = { open = true }, enabled = enabled) {
         androidx.compose.foundation.layout.Box {
-            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.enabledIf(enabled))
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { (value, label) ->
                     DropdownMenuItem(text = { Text(label) }, onClick = { st.set(pref, value); open = false })
@@ -178,16 +184,17 @@ fun ChoiceRow(title: String, pref: Pref<String>, options: List<Pair<String, Stri
     }
 }
 
+/** Row that opens a text field. The [description] goes below the current text. */
 @Composable
 fun TextPrefRow(
     title: String, pref: Pref<String>, summary: String? = null, hint: String = "",
-    numeric: Boolean = false, enabled: Boolean = true,
+    enabled: Boolean = true, description: String? = null,
 ) {
     val st = LocalSettingsState.current
     var open by remember { mutableStateOf(false) }
     RowScaffold(
-        title, summary ?: st[pref].ifBlank { "Not set" },
-        onClick = if (enabled) ({ open = true }) else null,
+        title, listOfNotNull(summary ?: st[pref].ifBlank { "Not set" }, description).joinToString("\n"),
+        onClick = { open = true }, enabled = enabled,
     )
     if (open) {
         var text by remember { mutableStateOf(st[pref]) }
@@ -198,7 +205,6 @@ fun TextPrefRow(
                 OutlinedTextField(
                     value = text, onValueChange = { text = it }, singleLine = true,
                     placeholder = { if (hint.isNotEmpty()) Text(hint) },
-                    keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text),
                 )
             },
             confirmButton = { TextButton({ st.set(pref, text.trim()); open = false }) { Text("Save") } },

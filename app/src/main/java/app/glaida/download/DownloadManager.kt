@@ -11,6 +11,7 @@ import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -232,7 +233,7 @@ class DownloadManager(
         var failure: Throwable? = null
         var out = ""
         try {
-            val resp = YoutubeDL.getInstance().execute(request, task.id) { progress, eta, line ->
+            val resp = YtDlpEngine.execute(ctx, request, task.id) { progress, eta, line ->
                 if (line.startsWith("/") && File(line.trim()).exists()) printed += line.trim()
                 patch(task.id) {
                     it.copy(

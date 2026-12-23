@@ -91,7 +91,7 @@ private val pages = listOf(
     Page("storage", "Naming & storage", "File names and subfolders", Icons.Rounded.Storage),
     Page("subtitles", "Subtitles", "Languages, embedding, conversion", Icons.Rounded.Subtitles),
     Page("sponsorblock", "SponsorBlock", "Skip or mark sponsor segments", Icons.Rounded.Shield),
-    Page("network", "Network", "Proxy, speed, aria2c, cookies", Icons.Rounded.Wifi),
+    Page("network", "Network", "Proxy, download speed, cookies", Icons.Rounded.Wifi),
     Page("commands", "Custom commands", "Saved yt-dlp argument templates", Icons.Rounded.Cloud),
     Page("ytdlp", "yt-dlp updates", "Channel, schedule, version", Icons.Rounded.Update),
     Page("updates", "App updates", "New versions of Glaida", Icons.Rounded.SystemUpdate),
@@ -303,12 +303,13 @@ private fun NameTemplateRow() {
 private fun SubtitlesPage() {
     val st = LocalSettingsState.current
     GroupCard {
-        SwitchRow("Download subtitles", P.subtitles)
-        SwitchRow("Embed in video", P.embedSubtitles, enabled = st[P.subtitles])
-        SwitchRow("Keep the subtitle file too", P.keepSubtitles, enabled = st[P.subtitles] && st[P.embedSubtitles])
-        TextPrefRow("Languages", P.subLangs, hint = "en.*,.*-orig", enabled = st[P.subtitles])
-        SwitchRow("Auto-generated captions", P.autoSubtitles, enabled = st[P.subtitles])
-        SwitchRow("Auto-translated captions", P.translatedSubs, enabled = st[P.subtitles])
+        // The rest stays usable while this is off, because subtitles can still be turned on for a single download.
+        SwitchRow("Download subtitles", P.subtitles, "You can change this for each download")
+        SwitchRow("Embed in video", P.embedSubtitles)
+        SwitchRow("Keep the subtitle file too", P.keepSubtitles, enabled = st[P.embedSubtitles])
+        TextPrefRow("Languages", P.subLangs, hint = "en.*,.*-orig")
+        SwitchRow("Auto-generated captions", P.autoSubtitles)
+        SwitchRow("Auto-translated captions", P.translatedSubs)
         ChoiceRow(
             "Convert to", P.convertSubs,
             listOf("none" to "Keep original", "srt" to "SRT", "vtt" to "VTT", "ass" to "ASS", "lrc" to "LRC"),
@@ -350,16 +351,23 @@ private fun SponsorBlockPage() {
 private fun NetworkPage(onOpenCookies: () -> Unit) {
     val st = LocalSettingsState.current
     GroupCard("Connection") {
-        SwitchRow("Proxy", P.proxy)
-        TextPrefRow("Proxy address", P.proxyUrl, hint = "socks5://127.0.0.1:1080", enabled = st[P.proxy])
-        SwitchRow("Force IPv4", P.forceIpv4)
-        SwitchRow("Custom user agent", P.customUserAgent)
-        TextPrefRow("User agent", P.userAgent, enabled = st[P.customUserAgent])
+        SwitchRow("Proxy", P.proxy, "Connect to sites through another server")
+        TextPrefRow(
+            "Proxy address", P.proxyUrl, hint = "socks5://127.0.0.1:1080", enabled = st[P.proxy],
+            description = "The server to connect through",
+        )
+        SwitchRow("Force IPv4", P.forceIpv4, "Try this if a site doesn't load or refuses downloads")
+        SwitchRow("Custom user agent", P.customUserAgent, "Tell sites that Glaida is another browser")
+        TextPrefRow("User agent", P.userAgent, enabled = st[P.customUserAgent], description = "The browser name that sites get to see")
     }
-    GroupCard("Speed") {
-        SwitchRow("Limit download speed", P.rateLimit)
-        TextPrefRow("Maximum speed (KiB/s)", P.maxRate, numeric = true, enabled = st[P.rateLimit])
-        ChoiceRow("Concurrent fragments", P.concurrentFragments, listOf("1" to "1 (off)", "4" to "4", "8" to "8", "16" to "16"))
+    GroupCard("Download speed") {
+        SpeedLimitRow()
+        ChoiceRow(
+            "Multi-threaded download", P.concurrentFragments,
+            listOf("1" to "Off", "4" to "4 parts", "8" to "8 parts", "16" to "16 parts"),
+            enabled = !st[P.aria2c],
+            description = if (st[P.aria2c]) "Not used while aria2c is on, which does this itself" else "Downloads several parts of a file at once",
+        )
         SwitchRow("Use aria2c", P.aria2c, "External downloader; can be faster for large files")
     }
     GroupCard("Accounts") {

@@ -3,7 +3,7 @@ package app.glaida.download
 import android.content.Context
 import app.glaida.data.P
 import app.glaida.data.Settings
-import com.yausername.youtubedl_android.YoutubeDL
+import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.currentCoroutineContext
@@ -33,15 +33,21 @@ object InfoFetcher {
         return try {
             lookUp(ctx, url, s, processId, quick = true)
         } catch (e: YoutubeDLException) {
-            if (!needsFullLookup(e.message)) throw e
+            if (!needsFullLookup(e.message, cookies = s[P.cookies])) throw e
             // A cancel between the two lookups has no process to stop.
             currentCoroutineContext().ensureActive()
             lookUp(ctx, url, s, processId, quick = false)
         }
     }
 
-    /** YouTube may refuse a quick lookup of a video that a full one can read. Other sites ignore the difference. */
-    internal fun needsFullLookup(error: String?) = error?.contains("ERROR: [youtube]") == true
+    /**
+     * YouTube may refuse a quick lookup of a video that a full one can read, but not when the video is gone. A private
+     * one may open with the user's [cookies]. Other sites ignore the difference.
+     */
+    internal fun needsFullLookup(error: String?, cookies: Boolean): Boolean {
+        if (error == null || !error.contains("ERROR: [youtube]")) return false
+        return !PlaylistSync.isGone(error) || (cookies && error.contains("Private video"))
+    }
 
     /** [quick] skips running YouTube's player script, which takes several seconds and only adds a few formats. */
     private fun lookUp(ctx: Context, url: String, s: Settings, processId: String?, quick: Boolean): MediaInfo {
@@ -51,7 +57,7 @@ object InfoFetcher {
             .addOption("--no-warnings")
             .applyNetwork(ctx, s)
         if (quick) req.addOption("--extractor-args", "youtube:player_skip=js")
-        val out = YoutubeDL.getInstance().execute(req, processId).out
+        val out = YtDlpEngine.execute(ctx, req, processId).out
         val start = out.indexOf('{')
         require(start >= 0) { "No media information was returned." }
         return parse(url, json.parseToJsonElement(out.substring(start)).jsonObject)
