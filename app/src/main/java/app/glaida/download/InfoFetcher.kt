@@ -3,7 +3,7 @@ package app.glaida.download
 import android.content.Context
 import app.glaida.data.P
 import app.glaida.data.Settings
-import com.yausername.youtubedl_android.YoutubeDL
+import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.currentCoroutineContext
@@ -51,7 +51,7 @@ object InfoFetcher {
             .addOption("--no-warnings")
             .applyNetwork(ctx, s)
         if (quick) req.addOption("--extractor-args", "youtube:player_skip=js")
-        val out = YoutubeDL.getInstance().execute(req, processId).out
+        val out = YtDlpEngine.execute(ctx, req, processId).out
         val start = out.indexOf('{')
         require(start >= 0) { "No media information was returned." }
         return parse(url, json.parseToJsonElement(out.substring(start)).jsonObject)

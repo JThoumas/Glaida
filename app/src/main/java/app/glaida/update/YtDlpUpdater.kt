@@ -34,7 +34,7 @@ object YtDlpUpdater {
         withContext(Dispatchers.IO) {
             try {
                 app.awaitReady()
-                val status = YoutubeDL.getInstance().updateYoutubeDL(app, channel(channelName))
+                val status = YtDlpEngine.update(app, channel(channelName))
                 app.settings.set(P.ytdlpLastUpdate, System.currentTimeMillis())
                 val version = YoutubeDL.getInstance().versionName(app) ?: "unknown"
                 if (status == YoutubeDL.UpdateStatus.DONE) UpdateResult.Updated(version) else UpdateResult.UpToDate(version)
