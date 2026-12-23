@@ -1,6 +1,25 @@
 # Changelog
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org).
+## v1.4.0 - 2026-12-23
+
+### Build and CI
+- Check for dependency updates monthly and skip major versions (#14)
+- Update the download engine to youtubedl-android 0.18.1 (#23)
+- Pack the source code of the bundled download engine (#24)
+
+### Documentation
+- Explain what Glaida connects to and stores (#26)
+
+### Features
+- **player:** Choose full screen or sheet for either style (#21)
+- **settings:** Show the license texts in the app (#25)
+
+### Fixes
+- Update bundled libraries with known vulnerabilities (#17)
+- Leave unknown artist, album and date tags empty instead of NA (#19)
+- Keep uploader email addresses off the screen and out of files (#20)
+- Keep sign-in cookies out of Android backups (#22)
 ## v1.3.1 - 2026-12-22
 
 ### Fixes
