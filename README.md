@@ -3,7 +3,7 @@
 An Android media downloader built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
 [youtubedl-android](https://github.com/JunkFood02/youtubedl-android), with Jetpack Compose UI. Share a link to
 Glaida or paste it in, pick a format and folder, and it downloads in a foreground service. A built-in player
-plays what you've downloaded, in one of two styles (Settings > Player > Style).
+plays what you've downloaded, in one of two styles, full screen or as a sheet (Settings > Player).
 
 Kotlin, Compose, Room, WorkManager. minSdk 26, targetSdk 36.
 

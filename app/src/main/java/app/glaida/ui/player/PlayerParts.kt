@@ -81,7 +81,7 @@ import com.materialkolor.dynamicColorScheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-/** What the full player is drawn with, which depends on its own settings and not only on the app's theme. */
+/** What the player is drawn with, which depends on its own settings and not only on the app's theme. */
 @Immutable
 internal data class PlayerColors(val background: Color, val content: Color, val accent: Color, val onAccent: Color) {
     val dark: Boolean get() = background.luminance() < 0.5f

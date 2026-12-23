@@ -95,7 +95,7 @@ private val pages = listOf(
     Page("commands", "Custom commands", "Saved yt-dlp argument templates", Icons.Rounded.Cloud),
     Page("ytdlp", "yt-dlp updates", "Channel, schedule, version", Icons.Rounded.Update),
     Page("updates", "App updates", "New versions of Glaida", Icons.Rounded.SystemUpdate),
-    Page("player", "Player", "Style, background, colors, volume slider", Icons.Rounded.MusicNote),
+    Page("player", "Player", "Style, size, background, colors, volume slider", Icons.Rounded.MusicNote),
     Page("appearance", "Appearance", "Theme, colors, palette", Icons.Rounded.Palette),
     Page("about", "About", "Version, license and credits", Icons.Rounded.Info),
 )
@@ -465,8 +465,9 @@ private val accents = listOf(0xFF5B7CFA, 0xFF7C4DFF, 0xFFE91E63, 0xFFF4511E, 0xF
 
 @Composable
 private fun PlayerPage() {
-    GroupCard("Full player") {
+    GroupCard("Player") {
         ChoiceRow("Style", P.playerStyle, listOf("modern" to "Modern", "classic" to "Classic"))
+        ChoiceRow("Size", P.playerSize, listOf("full" to "Full screen", "sheet" to "Expanded sheet"))
         ChoiceRow(
             "Background", P.playerBackground,
             listOf("gradient" to "Gradient from the cover", "solid" to "Solid theme color", "black" to "Black"),

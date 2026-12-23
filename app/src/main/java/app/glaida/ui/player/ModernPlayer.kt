@@ -1,12 +1,8 @@
 package app.glaida.ui.player
 
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,119 +23,55 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.dismiss
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import app.glaida.data.MediaQuality
-import app.glaida.data.P
 import app.glaida.data.Waveform
 import app.glaida.player.NowPlaying
 import app.glaida.ui.common.Dimens
-import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.formatDuration
 import java.io.File
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
-/** The player over the whole screen, above everything else in the app. Swiping it down or Back closes it. */
+/** The design with the whole cover and the waveform. It fills its place, so that has to have a height. [settled]: see [PlayerDesign]. */
 @Composable
-fun FullPlayer(state: PlayerOverlayState) {
-    val player = LocalPlayer.current
-    val np by player.state.collectAsState()
-    val path = np.path
-    // Nothing to show, also when the queue was cleared from outside. Right after a rotation it's only not connected yet.
-    LaunchedEffect(path == null, np.connected, state.open) {
-        if (path == null && state.open) { if (!np.connected) delay(2000); state.go(false) }
-    }
-    if (path == null || !state.visible) return
-
-    val scope = rememberCoroutineScope()
-    val cover = rememberCover(path)
-    val colors = playerColors(cover, solid = MaterialTheme.colorScheme.surface)
-
-    // The navigation host registers its own Back handling late after a rotation. This one has to come after it.
-    var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { withFrameNanos {}; ready = true }
-    // Also while it's closing, so a second Back doesn't reach the screen below.
-    if (ready) BackHandler { scope.launch { state.go(false) } }
-    StatusBarIcons(light = colors.dark, active = state.progress > 0.9f)
-
-    Box(
-        Modifier.fillMaxSize()
-            .graphicsLayer { translationY = (1f - state.progress) * size.height }
-            .background(colors.background)
-            .pointerInput(Unit) {} // Nothing below may be touched through it.
-            .dragsPlayer(state)
-            .semantics {
-                paneTitle = "Player"
-                dismiss { scope.launch { state.go(false) }; true }
-            },
-    ) {
-        if (LocalSettingsState.current[P.playerBackground] == "gradient") Backdrop(cover, colors)
-        CompositionLocalProvider(LocalContentColor provides colors.content) {
-            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-                val edge = Dimens.Gutter + Dimens.Inner
-                val short = maxHeight < 640.dp
-                if (maxWidth > maxHeight) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    CoverPager(np, Modifier.weight(1f).fillMaxHeight())
-                    Column(Modifier.weight(1f).fillMaxHeight().padding(end = edge), verticalArrangement = Arrangement.Center) {
-                        Controls(np, colors, state, compact = true)
-                    }
-                } else Column(Modifier.fillMaxSize()) {
-                    CoverPager(np, Modifier.weight(1f).fillMaxWidth())
-                    Column(Modifier.fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
-                        Controls(np, colors, state, compact = short)
-                    }
-                }
+internal fun ModernPlayer(np: NowPlaying, colors: PlayerColors, settled: () -> Boolean) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val edge = Dimens.Gutter + Dimens.Inner
+        val short = maxHeight < 640.dp
+        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            CoverPager(np, Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.weight(1f).fillMaxHeight().padding(end = edge), verticalArrangement = Arrangement.Center) {
+                Controls(np, colors, settled, compact = true)
+            }
+        } else Column(Modifier.fillMaxSize()) {
+            CoverPager(np, Modifier.weight(1f).fillMaxWidth())
+            Column(Modifier.fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
+                Controls(np, colors, settled, compact = short)
             }
         }
     }
 }
 
-/** Light status bar icons over a dark player, whatever the app's own theme needs. */
 @Composable
-private fun StatusBarIcons(light: Boolean, active: Boolean) {
-    val window = LocalActivity.current?.window ?: return
-    if (active) DisposableEffect(light) {
-        val c = WindowCompat.getInsetsController(window, window.decorView)
-        val before = c.isAppearanceLightStatusBars to c.isAppearanceLightNavigationBars
-        c.isAppearanceLightStatusBars = !light
-        c.isAppearanceLightNavigationBars = !light
-        onDispose { c.isAppearanceLightStatusBars = before.first; c.isAppearanceLightNavigationBars = before.second }
-    }
-}
-
-@Composable
-private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, compact: Boolean) {
+private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, settled: () -> Boolean, compact: Boolean) {
     val player = LocalPlayer.current
     val gap = if (compact) Dimens.Inner / 2 else Dimens.Gutter
 
@@ -148,7 +79,7 @@ private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: Pl
     // Always there, so the controls don't move between songs with and without an artist.
     Text(np.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(gap))
-    Seek(np, colors, state)
+    Seek(np, colors, settled)
     Spacer(Modifier.height(gap))
     val name = rememberModeName()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -173,7 +104,7 @@ private fun Transport(icon: ImageVector, label: String, size: Dp, enabled: Boole
 
 /** The waveform, with the times and the quality below it. */
 @Composable
-private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
+private fun Seek(np: NowPlaying, colors: PlayerColors, settled: () -> Boolean) {
     val player = LocalPlayer.current
     val ctx = LocalContext.current
     val pos = rememberPosition(player, np, smooth = true)
@@ -184,7 +115,7 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState
     var wave by remember(np.path) { mutableStateOf<FloatArray?>(null) }
     LaunchedEffect(np.path) {
         // Decoding waits until the player is all the way up, to keep the movement smooth. A short pull down doesn't stop it.
-        snapshotFlow { state.covers }.first { it }
+        snapshotFlow(settled).first { it }
         wave = np.path?.let { Waveform.load(ctx, File(it)) }
     }
     val seconds by remember(np.path, duration) {

@@ -1,7 +1,9 @@
 package app.glaida.data
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -13,7 +15,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("glaida_settings")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("glaida_settings", produceMigrations = { listOf(Upgrade) })
+
+/** Runs before the first read or write, so nothing sees or changes prefs that aren't upgraded yet. */
+private object Upgrade : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences) = (currentData[P.prefsVersion.key] ?: 1) < PREFS_VERSION
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply { migrate() }
+    override suspend fun cleanUp() {}
+}
+
+private const val PREFS_VERSION = 3
 
 /** A typed preference with its default value. */
 class Pref<T>(val key: Preferences.Key<T>, val default: T)
@@ -114,6 +125,7 @@ object P {
 
     // Player
     val playerStyle = str("player_style", "modern")          // modern | classic
+    val playerSize = str("player_size", "full")              // full | sheet
     val playerBackground = str("player_background", "gradient") // gradient | solid | black
     val playerCoverColors = bool("player_cover_colors", true)
     val playerVolume = bool("player_volume", true)
@@ -148,18 +160,19 @@ class SettingsRepository(private val context: Context) {
     suspend fun clearIfEquals(id: Long, vararg prefs: Pref<Long>) {
         context.dataStore.edit { e -> prefs.forEach { p -> if (e[p.key] == id) e.remove(p.key) } }
     }
+}
 
-    /**
-     * One-off upgrades of stored prefs. v1.0.x used the "last used" folder as the default; seed the new
-     * default prefs from it so nothing moves on upgrade.
-     */
-    suspend fun migrate() {
-        context.dataStore.edit { e ->
-            if ((e[P.prefsVersion.key] ?: 1) < 2) {
-                e[P.lastAudioDestination.key]?.let { e[P.defaultAudioDestination.key] = it }
-                e[P.lastVideoDestination.key]?.let { e[P.defaultVideoDestination.key] = it }
-                e[P.prefsVersion.key] = 2
-            }
-        }
+/** One-off upgrades of stored prefs, oldest first, so that nothing changes for someone who updates the app. */
+internal fun MutablePreferences.migrate() {
+    val from = this[P.prefsVersion.key] ?: 1
+    // v1.0.x used the "last used" folder as the default.
+    if (from < 2) {
+        this[P.lastAudioDestination.key]?.let { this[P.defaultAudioDestination.key] = it }
+        this[P.lastVideoDestination.key]?.let { this[P.defaultVideoDestination.key] = it }
+    }
+    // Up to v1.3.1 the classic player was always a sheet.
+    if (from < 3) {
+        if (this[P.playerStyle.key] == "classic") this[P.playerSize.key] = "sheet"
+        this[P.prefsVersion.key] = PREFS_VERSION
     }
 }
