@@ -1,0 +1,61 @@
+name: engine-source
+
+# Packs the source code of the bundled download engine (engine-source/build.sh). A pull request only tests
+# that; a manual run on main also creates a draft release with the archive, to check and publish by hand.
+on:
+  pull_request:
+    paths: ['engine-source/**', '.github/workflows/engine-source.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-source-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: engine-source/build.sh dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-source
+          path: dist
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # only this job may create the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-source
+          path: dist
+      # A prerelease, because the app offers the newest full release as an update.
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(basename dist/glaida-engine-source-*.tar .tar); version=${version#glaida-engine-source-}
+          {
+            echo "The source code of the programs inside Glaida's download engine, youtubedl-android $version:"
+            echo "FFmpeg, aria2, Python, QuickJS, yt-dlp and the libraries they use, with the scripts that built them."
+            echo
+            echo "You don't need this to use Glaida. The app itself is on the [releases page](https://github.com/$GITHUB_REPOSITORY/releases/latest)."
+            echo
+            echo "\`README.txt\` in the archive explains what is in it and how to build it. \`SHA256SUMS\` has its checksum."
+          } > notes.md
+          gh release create "engine-$version" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Download engine source $version" --notes-file notes.md --draft --prerelease

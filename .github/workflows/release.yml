@@ -14,6 +14,7 @@ jobs:
     outputs:
       version: ${{ steps.meta.outputs.version }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
+      engine: ${{ steps.engine.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +38,20 @@ jobs:
           fi
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      # The GPL asks for the source of the bundled programs next to the APKs, so it has to be public first.
+      - name: Check that the engine's source is published
+        id: engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=engine-$(sed -nE 's/^youtubedl = "(.*)"$/\1/p' gradle/libs.versions.toml)
+          ready=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq '(.isDraft | not) and ([.assets[].name] | any(endswith(".tar")) and any(. == "SHA256SUMS"))' || echo missing)
+          if [ "$ready" != true ]; then
+            echo "no published release '$tag' with the source archive: run the engine-source workflow and publish its draft first" >&2; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   build:
     needs: meta
@@ -65,8 +80,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.meta.outputs.prerelease }}
+          ENGINE: ${{ needs.meta.outputs.engine }}
         run: |
           set -euo pipefail
-          args=(--repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag --draft)
+          source="Source code of the bundled programs (FFmpeg, aria2, Python and others): https://github.com/$GITHUB_REPOSITORY/releases/tag/$ENGINE"
+          args=(--repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "$source" --generate-notes --verify-tag --draft)
           if [ "$PRERELEASE" = "true" ]; then args+=(--prerelease); fi
           gh release create "$TAG" dist/* "${args[@]}"
