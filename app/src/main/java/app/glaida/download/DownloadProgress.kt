@@ -22,11 +22,14 @@ internal sealed interface ProgressEvent {
         private const val BYTES = "@glaida-dl|"
         private const val STEP = "@glaida-pp|"
 
-        /** Makes yt-dlp print the lines [parse] reads. The text after "|" in a field is what it prints for an unknown value. */
+        /**
+         * Makes yt-dlp print the lines [parse] reads. The text after "|" in a field is what it prints for an unknown value.
+         * There's a tab between the two titles, because "|" is common in them.
+         */
         fun request(r: YoutubeDLRequest) {
             r.addOption(
                 "--print",
-                "before_dl:$ITEM%(playlist_index|)s|%(n_entries|)s|%(extractor_key)s|%(id)s|%(filesize,filesize_approx|)s|%(format_id|)s|%(playlist_title|)s|%(title)s",
+                "before_dl:$ITEM%(playlist_index|)s|%(n_entries|)s|%(extractor_key)s|%(id)s|%(filesize,filesize_approx|)s|%(format_id|)s|%(playlist_title|)s\t%(title)s",
             )
             r.addOption(
                 "--progress-template",
@@ -38,7 +41,7 @@ internal sealed interface ProgressEvent {
 
         fun parse(line: String): ProgressEvent? = when {
             // Not at the start only, because aria2c may leave its last line open.
-            ITEM in line -> item(line.substringAfter(ITEM).split('|', limit = 8))
+            ITEM in line -> item(line.substringAfter(ITEM).split('|', limit = 7))
             BYTES in line -> bytes(line.substringAfter(BYTES).split('|'))
             STEP in line -> line.substringAfter(STEP).split('|').takeIf { it.size == 3 }?.let { Step(it[0], it[2]) }
             line.startsWith("[#") || line.startsWith("[DL:") -> aria(line)
@@ -46,10 +49,11 @@ internal sealed interface ProgressEvent {
         }
 
         private fun item(f: List<String>): Item? {
-            if (f.size < 8) return null
+            if (f.size < 7 || '\t' !in f[6]) return null
+            val (listTitle, title) = f[6].split('\t', limit = 2)
             return Item(
                 index = f[0].toIntOrNull(), count = f[1].toIntOrNull(), key = PlaylistSync.archiveKey(f[2], f[3]), id = f[3],
-                bytes = number(f[4]), parts = f[5].count { it == '+' } + 1, listTitle = f[6].ifBlank { null }, title = f[7],
+                bytes = number(f[4]), parts = f[5].count { it == '+' } + 1, listTitle = listTitle.ifBlank { null }, title = title,
             )
         }
 

@@ -83,7 +83,11 @@ object Notifications {
         .setAutoCancel(true)
 
     /** Pops up that [task] has started. */
-    fun started(ctx: Context, task: TaskState) = postRunning(ctx, task)
+    fun started(ctx: Context, task: TaskState) {
+        // After a retry, how it ended last time may still be shown, and an update of that wouldn't pop up.
+        remove(ctx, task.id)
+        postRunning(ctx, task)
+    }
 
     /** Brings the pop-up up to date without showing it again, unless it was swiped away. */
     fun update(ctx: Context, task: TaskState) {

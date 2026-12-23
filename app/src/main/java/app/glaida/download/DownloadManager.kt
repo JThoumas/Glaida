@@ -17,6 +17,7 @@ import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -26,11 +27,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /** Owns the download queue. Lives as long as the process; the service just keeps it alive. */
 class DownloadManager(
@@ -40,7 +43,7 @@ class DownloadManager(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val semaphore = Semaphore(2)
-    private val jobs = mutableMapOf<String, Job>()
+    private val jobs = ConcurrentHashMap<String, Job>()
 
     private val _tasks = MutableStateFlow<List<TaskState>>(emptyList())
     val tasks: StateFlow<List<TaskState>> = _tasks
@@ -114,7 +117,8 @@ class DownloadManager(
     }
 
     fun retry(id: String) {
-        val t = _tasks.value.firstOrNull { it.id == id } ?: return
+        // A second tap finds it active already.
+        val t = _tasks.value.firstOrNull { it.id == id && !it.active } ?: return
         patch(id) {
             it.copy(
                 status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "",
@@ -142,18 +146,21 @@ class DownloadManager(
         _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }
 
     private fun launch(task: TaskState) {
-        jobs[task.id] = scope.launch {
-            semaphore.withPermit {
-                if (_tasks.value.firstOrNull { it.id == task.id }?.status == TaskStatus.Canceled) return@withPermit
-                try {
-                    run(task)
-                } catch (e: CancellationException) {
-                    cancelled(task.id)
-                } catch (e: Throwable) {
-                    fail(task.id, e)
-                }
+        val earlier = jobs[task.id]
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                // A canceled try may still be stopping.
+                earlier?.join()
+                semaphore.withPermit { run(task) }
+            } catch (e: Throwable) {
+                // Once a retry has taken over, what's shown is about that one.
+                if (jobs[task.id] !== coroutineContext.job) return@launch
+                if (e is CancellationException) cancelled(task.id) else fail(task.id, e)
             }
         }
+        // Before it starts, because it looks itself up here.
+        jobs[task.id] = job
+        job.start()
     }
 
     private fun cancelled(id: String) {
@@ -171,7 +178,8 @@ class DownloadManager(
 
     /** Posts the finished/failed notification unless the user turned notifications off. */
     private suspend fun notifyFinished(id: String) {
-        if (!settings.snapshot()[P.notifications]) return
+        // They may have been turned off since it started, and then the running one has to go.
+        if (!settings.snapshot()[P.notifications]) return Notifications.remove(ctx, id)
         _tasks.value.firstOrNull { it.id == id }?.let { Notifications.finished(ctx, it) }
     }
 

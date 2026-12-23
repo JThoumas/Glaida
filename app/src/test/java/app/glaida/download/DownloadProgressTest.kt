@@ -15,7 +15,7 @@ class DownloadProgressTest {
 
     private fun ProgressTracker.feed(vararg lines: String) = lines.forEach { assertTrue(it, accept(it)) }
     private fun started(id: String, bytes: Long? = null, format: String = "251", index: Int? = null, count: Int? = null, title: String = "Song $id", list: String = "") =
-        "@glaida-item|${index ?: ""}|${count ?: ""}|Youtube|$id|${bytes ?: ""}|$format|$list|$title"
+        "@glaida-item|${index ?: ""}|${count ?: ""}|Youtube|$id|${bytes ?: ""}|$format|$list\t$title"
     private fun bytes(id: String, done: Long, total: Long?, speed: Double? = null, status: String = "downloading") =
         "@glaida-dl|$id|$status|$done|${total ?: ""}|${speed ?: ""}|"
 
@@ -61,6 +61,8 @@ class DownloadProgressTest {
         t.feed(started("a", 10 * mb), bytes("a", 8 * mb, 10 * mb))
         t.feed(bytes("a", 9 * mb, 20 * mb))
         assertEquals(80f, t.view().percent, 0.1f)
+        t.feed(bytes("a", 18 * mb, 20 * mb))
+        assertEquals("but it goes on", 90f, t.view().percent, 0.1f)
     }
 
     @Test fun `converting and saving are named`() {
@@ -85,6 +87,15 @@ class DownloadProgressTest {
         assertEquals("65% · 2.1 of 3.2 MB · 685 KB/s · 0:01 left", t.view().text)
         t.feed("[#923958 112KiB/3.2MiB(3%) CN:4 DL:107KiB ETA:1m30s]")
         assertEquals("the bar doesn't go back", 65f, t.view().percent, 1f)
+        t.feed("[#923958 2.9MiB/3.2MiB(90%) CN:4 DL:107KiB ETA:3s]")
+        assertEquals("but it goes on", 90f, t.view().percent, 1f)
+    }
+
+    @Test fun `titles may contain the character between fields`() {
+        val t = tracker()
+        t.feed(started("a", index = 1, count = 2, title = "Song | Live", list = "Mix | 2026"))
+        assertEquals("Mix | 2026", t.view().title)
+        assertEquals("Song | Live", t.view().items.single().title)
     }
 
     @Test fun `aria2c without a known size, and in many parts`() {
