@@ -1,6 +1,9 @@
 package app.glaida.ui.player
 
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -39,5 +42,31 @@ class PlayerOverlayStateTest {
         frames(200)
         closing.join()
         assertEquals(0f, state.progress, 0f)
+    }
+
+    @Test fun `a list that pulls a closing player all the way up leaves it open`() = runBlocking(clock) {
+        val state = PlayerOverlayState(true).apply { height = 1000f }
+        val closing = launch { state.go(false) }
+        frames(5)
+        val scroll = playerScroll(state, flick = 400f)
+        scroll.onPreScroll(Offset(0f, -1000f), NestedScrollSource.UserInput)
+        assertTrue(state.covers)
+
+        val fling = launch { assertEquals("the list keeps its flick", Velocity.Zero, scroll.onPreFling(Velocity(0f, 900f))) }
+        frames(200)
+        fling.join()
+        closing.join()
+        assertTrue(state.open)
+        assertEquals(1f, state.progress, 0f)
+    }
+
+    @Test fun `the list gets the part of a drag that the player has no room for`() {
+        val state = PlayerOverlayState(true).apply { height = 1000f }
+        val scroll = playerScroll(state, flick = 400f)
+        val down = scroll.onPostScroll(Offset.Zero, Offset(0f, 100f), NestedScrollSource.UserInput)
+        assertEquals(100f, down.y, 0.01f)
+        val up = scroll.onPreScroll(Offset(0f, -250f), NestedScrollSource.UserInput)
+        assertEquals(-100f, up.y, 0.01f)
+        assertTrue(state.covers)
     }
 }

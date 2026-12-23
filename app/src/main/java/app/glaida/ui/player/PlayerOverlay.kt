@@ -51,9 +51,12 @@ class PlayerOverlayState(open: Boolean) {
     /** Stops a running animation, so the finger takes over. */
     fun grab() { animation?.cancel() }
 
-    fun dragBy(dy: Float) {
+    /** Returns the part of [dy] that moved the player: it stops at the top and at the bottom. */
+    fun dragBy(dy: Float): Float {
         grab() // A list only knows that it's being dragged once it gets here.
-        progress = (progress - dy / height).coerceIn(0f, 1f)
+        val before = progress
+        progress = (before - dy / height).coerceIn(0f, 1f)
+        return (before - progress) * height
     }
 
     /** A quick flick decides by its direction; otherwise a quarter of the way is enough to open or close. */
@@ -99,7 +102,7 @@ fun Modifier.swipesUp(onUp: () -> Unit): Modifier {
 fun Modifier.dragsPlayer(state: PlayerOverlayState): Modifier {
     val flick = with(LocalDensity.current) { 400.dp.toPx() }
     return draggable(
-        rememberDraggableState(state::dragBy), Orientation.Vertical,
+        rememberDraggableState { state.dragBy(it) }, Orientation.Vertical,
         onDragStarted = { state.grab() },
         onDragStopped = { state.settle(it, flick) },
     )
@@ -112,27 +115,28 @@ fun Modifier.dragsPlayer(state: PlayerOverlayState): Modifier {
 @Composable
 fun Modifier.scrollsPlayer(state: PlayerOverlayState): Modifier {
     val flick = with(LocalDensity.current) { 400.dp.toPx() }
-    val connection = remember(state, flick) {
-        object : NestedScrollConnection {
-            // On the way back up, the player goes first.
-            override fun onPreScroll(available: Offset, source: NestedScrollSource) =
-                if (available.y < 0 && !state.covers) drag(available, source) else Offset.Zero
+    return nestedScroll(remember(state, flick) { playerScroll(state, flick) })
+}
 
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
-                if (available.y > 0) drag(available, source) else Offset.Zero
+internal fun playerScroll(state: PlayerOverlayState, flick: Float) = object : NestedScrollConnection {
+    // On the way back up, the player goes first.
+    override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+        if (available.y < 0 && !state.covers) drag(available, source) else Offset.Zero
 
-            private fun drag(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput) return Offset.Zero // Not the rest of a flick.
-                state.dragBy(available.y)
-                return Offset(0f, available.y)
-            }
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+        if (available.y > 0) drag(available, source) else Offset.Zero
 
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (state.covers) return Velocity.Zero
-                state.settle(available.y, flick)
-                return available
-            }
-        }
+    private fun drag(available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero // Not the rest of a flick.
+        return Offset(0f, state.dragBy(available.y))
     }
-    return nestedScroll(connection)
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (state.covers) {
+            if (!state.open) state.go(true) // Pulled back up while it was closing.
+            return Velocity.Zero
+        }
+        state.settle(available.y, flick)
+        return available
+    }
 }

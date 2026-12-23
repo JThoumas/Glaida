@@ -161,8 +161,9 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
     val scope = rememberCoroutineScope()
     val fullPlayer = rememberPlayerOverlayState()
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    // A shared link's sheet, and then its progress on Home, are what matters now.
-    LaunchedEffect(shared) { if (shared != null) { sheetOpen = false; if (fullPlayer.open) fullPlayer.go(false) } }
+    // A shared link's sheet, and then its progress on Home, are what matters now. `visible` and not `open`: a player that
+    // was caught while closing could still settle open.
+    LaunchedEffect(shared) { if (shared != null) { sheetOpen = false; if (fullPlayer.visible) fullPlayer.go(false) } }
 
     Scaffold(
         // While the full screen player covers it, the app below isn't drawn and TalkBack doesn't read it.

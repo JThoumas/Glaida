@@ -1,6 +1,7 @@
 package app.glaida.data
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -14,7 +15,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("glaida_settings")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore("glaida_settings", produceMigrations = { listOf(Upgrade) })
+
+/** Runs before the first read or write, so nothing sees or changes prefs that aren't upgraded yet. */
+private object Upgrade : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences) = (currentData[P.prefsVersion.key] ?: 1) < PREFS_VERSION
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply { migrate() }
+    override suspend fun cleanUp() {}
+}
+
+private const val PREFS_VERSION = 3
 
 /** A typed preference with its default value. */
 class Pref<T>(val key: Preferences.Key<T>, val default: T)
@@ -150,8 +160,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun clearIfEquals(id: Long, vararg prefs: Pref<Long>) {
         context.dataStore.edit { e -> prefs.forEach { p -> if (e[p.key] == id) e.remove(p.key) } }
     }
-
-    suspend fun migrate() { context.dataStore.edit { it.migrate() } }
 }
 
 /** One-off upgrades of stored prefs, oldest first, so that nothing changes for someone who updates the app. */
@@ -165,6 +173,6 @@ internal fun MutablePreferences.migrate() {
     // Up to v1.3.1 the classic player was always a sheet.
     if (from < 3) {
         if (this[P.playerStyle.key] == "classic") this[P.playerSize.key] = "sheet"
-        this[P.prefsVersion.key] = 3
+        this[P.prefsVersion.key] = PREFS_VERSION
     }
 }
