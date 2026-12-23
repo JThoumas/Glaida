@@ -67,6 +67,9 @@ interface DestinationDao {
 
 @Dao
 interface LinkedPlaylistDao {
+    @Query("SELECT * FROM linked_playlists ORDER BY id")
+    fun observeAll(): Flow<List<LinkedPlaylist>>
+
     @Query("SELECT * FROM linked_playlists WHERE destinationId = :id ORDER BY id")
     fun observeFor(id: Long): Flow<List<LinkedPlaylist>>
 

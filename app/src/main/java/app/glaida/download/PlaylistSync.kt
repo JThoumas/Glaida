@@ -26,9 +26,12 @@ object PlaylistSync {
 
     fun plan(entries: List<PlaylistEntry>, archive: Set<String>): Plan {
         val missing = entries.distinctBy { it.archiveKey ?: it.index }.filter { it.archiveKey == null || it.archiveKey !in archive }
-        val (gone, new) = missing.partition { it.title == "[Private video]" || it.title == "[Deleted video]" }
+        val (gone, new) = missing.partition(::isHidden)
         return Plan(new, gone.size)
     }
+
+    /** The playlist itself marks it as private or deleted. */
+    internal fun isHidden(e: PlaylistEntry) = e.title == "[Private video]" || e.title == "[Deleted video]"
 
     sealed interface Outcome {
         val text: String

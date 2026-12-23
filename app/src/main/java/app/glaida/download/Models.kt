@@ -56,7 +56,14 @@ data class FormatInfo(
 }
 
 /** [archiveKey] is the line yt-dlp writes to an archive file for this video, or null when it can't be known. */
-data class PlaylistEntry(val index: Int, val title: String, val durationSec: Long, val archiveKey: String? = null)
+data class PlaylistEntry(val index: Int, val title: String, val durationSec: Long, val archiveKey: String? = null) {
+    /** The playlist didn't give a title, so [title] is made up. */
+    val isUntitled get() = title == untitled(index)
+
+    companion object {
+        fun untitled(index: Int) = "Item $index"
+    }
+}
 
 data class MediaInfo(
     /** For a playlist, its own page rather than the link that was shared, which may point at one video in it. */
@@ -95,6 +102,8 @@ data class TaskState(
     val isPlaylist: Boolean = false,
     /** Set when this is a sync of a linked playlist. */
     val playlistId: Long? = null,
+    /** How many of its songs the folder already had when the playlist was linked. */
+    val existing: Int = 0,
     val status: TaskStatus = TaskStatus.Queued,
     /** 0 to 100, for the whole playlist if it is one. */
     val progress: Float = 0f,

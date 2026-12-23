@@ -79,7 +79,7 @@ object InfoFetcher {
         val entries = if (isPlaylist) {
             ((o["entries"] as? JsonArray) ?: JsonArray(emptyList())).mapIndexedNotNull { i, e ->
                 val eo = e as? JsonObject ?: return@mapIndexedNotNull null
-                PlaylistEntry(i + 1, eo.str("title") ?: "Item ${i + 1}", eo.num("duration") ?: 0, archiveKey(eo))
+                PlaylistEntry(i + 1, eo.str("title") ?: PlaylistEntry.untitled(i + 1), eo.num("duration") ?: 0, archiveKey(eo))
             }
         } else emptyList()
         val thumb = o.str("thumbnail")

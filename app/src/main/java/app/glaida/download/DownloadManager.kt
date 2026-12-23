@@ -5,7 +5,9 @@ import android.media.MediaScannerConnection
 import android.os.SystemClock
 import app.glaida.GlaidaApp
 import app.glaida.data.Folders
+import app.glaida.data.MediaFiles
 import app.glaida.data.P
+import app.glaida.data.MediaInfo as FileInfo
 import app.glaida.data.SettingsRepository
 import app.glaida.data.Storage
 import app.glaida.data.db.AppDatabase
@@ -68,20 +70,38 @@ class DownloadManager(
     private fun itemsOf(info: MediaInfo?, o: DownloadOptions): List<TaskItem> =
         if (info?.isPlaylist == true && o.downloadPlaylist && o.type != "command") taskItems(info.entries, o.playlistItems) else emptyList()
 
-    /** Links the playlist to the folder in [options], or updates the link that's there, and syncs it. */
-    suspend fun linkAndSync(info: MediaInfo, options: DownloadOptions) {
+    /** Which songs of the playlist the folder in [options] already has. Leaves out those an earlier link knows about. */
+    suspend fun findExisting(info: MediaInfo, options: DownloadOptions): ExistingSongs.Matches = withContext(Dispatchers.IO) {
+        val sites = info.entries.mapNotNullTo(hashSetOf()) { it.archiveKey?.substringBefore(' ') }
+        val files = ExistingSongs.dirs(File(options.destinationPath), info.title, sites, options.playlistSubfolder, settings.snapshot()[P.subdirExtractor])
+            .flatMap(MediaFiles::list)
+            // A song isn't replaced by its video, or the other way around.
+            .filter { MediaFiles.isVideo(it.name) != options.isAudio }
+            .map { f -> FileInfo.load(ctx, f).let { ExistingSongs.SavedFile(f, it.title, it.artist, it.durationMs) } }
+        // Matched with all songs, so a file that belongs to a known one isn't offered for another.
+        val found = ExistingSongs.match(info.entries, files)
+        val known = db.playlists().find(options.destinationId, info.url)?.let { archived(Files.playlistArchive(ctx, it.id)) }.orEmpty()
+        ExistingSongs.Matches(found.sure - known, found.near.filter { it.song.archiveKey !in known })
+    }
+
+    /**
+     * Links the playlist to the folder in [options], or updates the link that's there, and syncs it. [existing] are the
+     * archive keys of songs the folder already has. No sync downloads those.
+     */
+    suspend fun linkAndSync(info: MediaInfo, options: DownloadOptions, existing: List<String> = emptyList()) {
         // The sheet that calls this can go away at any moment, which must not leave a link that was never synced.
-        withContext(NonCancellable) {
+        withContext(NonCancellable + Dispatchers.IO) {
             val link = db.playlists().save(options.destinationId, info.url, info.title, options.toJson())
-            sync(link, info.thumbnail)
+            if (existing.isNotEmpty()) Files.playlistArchive(ctx, link.id).appendText(existing.joinToString("") { "$it\n" })
+            sync(link, info.thumbnail, existing.size)
         }
     }
 
     /** Downloads what's new in [link]. Does nothing while a sync of it is already queued or running. */
-    fun sync(link: LinkedPlaylist, thumbnail: String? = null) {
+    fun sync(link: LinkedPlaylist, thumbnail: String? = null, existing: Int = 0) {
         val options = DownloadOptions.fromJson(link.options)
         val task = TaskState(
-            url = link.url, title = link.title, thumbnail = thumbnail, isPlaylist = true, playlistId = link.id,
+            url = link.url, title = link.title, thumbnail = thumbnail, isPlaylist = true, playlistId = link.id, existing = existing,
             // Unreadable options are reported by run(), as a failed task the user can see.
             options = options ?: UNREADABLE_OPTIONS.copy(destinationId = link.destinationId),
         )
@@ -190,7 +210,8 @@ class DownloadManager(
         patch(task.id) {
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
-                title = title, progress = 100f, files = files, line = result.text,
+                title = title, progress = 100f, files = files,
+                line = result.text + if (task.existing > 0) " · ${task.existing} already in the folder" else "",
             )
         }
         notifyFinished(task.id)
@@ -232,6 +253,7 @@ class DownloadManager(
             val info = InfoFetcher.fetch(ctx, link.url, s, task.id)
             if (!info.isPlaylist) error("This link is no longer a playlist.")
             playlistTitle = info.title
+            patch(task.id) { it.copy(thumbnail = it.thumbnail ?: info.thumbnail) }
             plan = PlaylistSync.plan(info.entries, archived(linkArchive))
             if (plan.new.isEmpty()) return finishSync(task, link, playlistTitle, PlaylistSync.upToDate(plan), emptyList())
         }
