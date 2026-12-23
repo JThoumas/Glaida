@@ -6,6 +6,7 @@ import app.glaida.data.SettingsRepository
 import app.glaida.data.db.AppDatabase
 import app.glaida.download.DownloadManager
 import app.glaida.download.Notifications
+import app.glaida.download.configureOpenSsl
 import app.glaida.update.AppUpdater
 import app.glaida.update.YtDlpUpdater
 import com.yausername.aria2c.Aria2c
@@ -42,6 +43,7 @@ class GlaidaApp : Application() {
 
         appScope.launch(Dispatchers.IO) {
             runCatching {
+                configureOpenSsl(this@GlaidaApp)
                 YoutubeDL.getInstance().init(this@GlaidaApp)
                 FFmpeg.getInstance().init(this@GlaidaApp)
                 Aria2c.getInstance().init(this@GlaidaApp)

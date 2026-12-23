@@ -1,8 +1,10 @@
 package app.glaida.download
 
 import android.content.Context
+import app.glaida.data.P
 import app.glaida.data.Settings
 import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -24,11 +26,27 @@ object InfoFetcher {
 
     /** Looks the URL up without downloading. Playlists are flattened so this stays fast. [processId] lets it be canceled. */
     fun fetch(ctx: Context, url: String, s: Settings, processId: String? = null): MediaInfo {
+        // Only the stream list needs every format.
+        if (s[P.formatSelection]) return lookUp(ctx, url, s, processId, quick = false)
+        return try {
+            lookUp(ctx, url, s, processId, quick = true)
+        } catch (e: YoutubeDLException) {
+            if (!needsFullLookup(e.message)) throw e
+            lookUp(ctx, url, s, processId, quick = false)
+        }
+    }
+
+    /** YouTube may refuse a quick lookup of a video that a full one can read. Other sites ignore the difference. */
+    internal fun needsFullLookup(error: String?) = error?.contains("ERROR: [youtube]") == true
+
+    /** [quick] skips running YouTube's player script, which takes several seconds and only adds a few formats. */
+    private fun lookUp(ctx: Context, url: String, s: Settings, processId: String?, quick: Boolean): MediaInfo {
         val req = YoutubeDLRequest(url)
             .addOption("-J")
             .addOption("--flat-playlist")
             .addOption("--no-warnings")
             .applyNetwork(ctx, s)
+        if (quick) req.addOption("--extractor-args", "youtube:player_skip=js")
         val out = YoutubeDL.getInstance().execute(req, processId).out
         val start = out.indexOf('{')
         require(start >= 0) { "No media information was returned." }

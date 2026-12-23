@@ -5,6 +5,9 @@ Glaida is licensed under the GNU General Public License, version 3 (see LICENSE)
 Its APKs also contain the software below, which keeps its own licenses. Library
 versions are in gradle/libs.versions.toml.
 
+The .txt files named below are in the licenses folder. They hold the original
+license texts and copyright notices. The text of the GPL-3.0 is in LICENSE.
+
 
 Inspiration
 -----------
@@ -18,68 +21,368 @@ Seal, by JunkFood02 (GPL-3.0)
 Download engine
 ---------------
 
-youtubedl-android: library, common, ffmpeg and aria2c (GPL-3.0)
+youtubedl-android 0.18.1: library, common, ffmpeg and aria2c (GPL-3.0)
   https://github.com/JunkFood02/youtubedl-android
   A fork of https://github.com/yausername/youtubedl-android
-  Its documentation explains how the programs below are built. They come from
-  Termux packages: https://github.com/termux/termux-packages
 
-yt-dlp (Unlicense)
+It contains the programs and libraries below. All except yt-dlp, mutagen and
+pycryptodomex are packages built by Termux in September 2025, with Termux's changes:
+  https://github.com/termux/termux-packages
+
+
+Programs in the download engine
+-------------------------------
+
+yt-dlp 2025.11.12 (Unlicense)
   https://github.com/yt-dlp/yt-dlp
+  With yt-dlp-ejs 0.3.1 (Unlicense), which includes meriyah (ISC) and astring (MIT):
+  https://github.com/yt-dlp/ejs
+  yt-dlp.txt
 
-FFmpeg (GPL-3.0, as built here with --enable-gpl --enable-version3)
+FFmpeg 7.1.1 (GPL-3.0-or-later, as built here with --enable-gpl --enable-version3)
+  Copyright (c) 2000-2025 the FFmpeg developers
   https://ffmpeg.org
-  Built with:
-    x264 (GPL-2.0-or-later)       https://www.videolan.org/developers/x264.html
-    x265 (GPL-2.0-or-later)       https://www.x265.org
-    LAME (LGPL)                   https://lame.sourceforge.io
-    TwoLAME (LGPL-2.1)            https://www.twolame.org
-    FriBidi (LGPL-2.1)            https://github.com/fribidi/fribidi
-    libbluray (LGPL-2.1)          https://code.videolan.org/videolan/libbluray
-    FreeType (FTL or GPL-2.0)     https://www.freetype.org
-    Opus (BSD-3-Clause)           https://www.opus-codec.org
-    Speex (BSD-3-Clause)          https://www.speex.org
-    libvpx (BSD-3-Clause)         https://www.webmproject.org
-    libwebp (BSD-3-Clause)        https://github.com/webmproject/libwebp
-    dav1d (BSD-2-Clause)          https://code.videolan.org/videolan/dav1d
-    libaom (BSD-2-Clause)         https://aomedia.org
-    libxml2 (MIT)                 https://gitlab.gnome.org/GNOME/libxml2
+  This software is based in part on the work of the Independent JPEG Group.
+  ffmpeg.txt
 
-aria2 (GPL-2.0-or-later)
+aria2 1.37.0 (GPL-2.0-or-later, with permission to link with OpenSSL)
+  Copyright (C) 2006 Tatsuhiro Tsujikawa and others
   https://aria2.github.io
-  Built with:
-    GnuTLS (LGPL-2.1-or-later)    https://www.gnutls.org
-    Nettle (LGPL-3.0 or GPL-2.0)  https://www.lysator.liu.se/~nisse/nettle/
-    GMP (LGPL-3.0 or GPL-2.0)     https://gmplib.org
-    libidn2 (LGPL-3.0 or GPL-2.0) https://www.gnu.org/software/libidn/
-    libunistring (LGPL-3.0 or GPL-2.0)
-                                  https://www.gnu.org/software/libunistring/
-    libiconv (LGPL-2.1)           https://www.gnu.org/software/libiconv/
-    c-ares (MIT)                  https://c-ares.org
-    libxml2 (MIT)                 https://gitlab.gnome.org/GNOME/libxml2
-    XZ Utils liblzma              https://tukaani.org/xz/
+  GPL-2.0.txt, aria2.txt
 
-Python 3 (Python Software Foundation License)
+Python 3.12.11 (Python Software Foundation License)
   https://www.python.org
-  Built with:
-    Readline (GPL-3.0)            https://tiswww.case.edu/php/chet/readline/rltop.html
-    GDBM (GPL-3.0)                https://www.gnu.org.ua/software/gdbm/
-    OpenSSL 3 (Apache-2.0)        https://www.openssl.org
-    ncurses (MIT)                 https://invisible-island.net/ncurses/
-    libffi (MIT)                  https://sourceware.org/libffi/
-    Expat (MIT)                   https://libexpat.github.io
-    libandroid-support (Apache-2.0, MIT)
-                                  https://github.com/termux/libandroid-support
-    bzip2 (BSD-style)             https://sourceware.org/bzip2/
-    zlib (Zlib)                   https://www.zlib.net
-    SQLite (public domain)        https://www.sqlite.org
-    XZ Utils liblzma              https://tukaani.org/xz/
+  python.txt
+
+QuickJS 2025-04-26 (MIT)
+  https://bellard.org/quickjs/
+  quickjs.txt
+
+mutagen 1.47.0 (GPL-2.0-or-later)
+  Copyright (C) 2005 Michael Urman and others
+  https://github.com/quodlibet/mutagen
+  GPL-2.0.txt
+
+pycryptodomex 3.23.0 (public domain and BSD-2-Clause)
+  https://github.com/Legrandin/pycryptodome
+  pycryptodomex.txt
 
 
-Apache License 2.0
-------------------
+GPL libraries in the download engine
+------------------------------------
 
-The license text is at https://www.apache.org/licenses/LICENSE-2.0
+x264 0.164.3191 (GPL-2.0-or-later)
+  Copyright (C) 2003-2025 x264 project
+  https://www.videolan.org/developers/x264.html
+  GPL-2.0.txt
+
+x265 4.1 (GPL-2.0-or-later)
+  Copyright (C) 2013-2020 MulticoreWare, Inc
+  https://www.x265.org
+  GPL-2.0.txt, x265.txt
+
+Xvid 1.3.7 (GPL-2.0-or-later)
+  Copyright (C) 2001-2014 Peter Ross and others
+  https://www.xvid.com
+  GPL-2.0.txt
+
+FFTW 3.3.10 (GPL-2.0-or-later)
+  Copyright (c) 2003, 2007-14 Matteo Frigo
+  Copyright (c) 2003, 2007-14 Massachusetts Institute of Technology
+  https://www.fftw.org
+  GPL-2.0.txt
+
+Rubber Band 4.0.0 (GPL-2.0-or-later)
+  Copyright 2007-2024 Particular Programs Ltd.
+  https://breakfastquay.com/rubberband/
+  GPL-2.0.txt, rubberband.txt
+
+vid.stab 1.1.1 (GPL-2.0-or-later)
+  Copyright (C) Georg Martius, Alexey Osipov
+  https://github.com/georgmartius/vid.stab
+  GPL-2.0.txt
+
+Readline 8.3 (GPL-3.0-or-later)
+  Copyright (C) 1987-2025 Free Software Foundation, Inc.
+  https://tiswww.case.edu/php/chet/readline/rltop.html
+
+GDBM 1.26 (GPL-3.0-or-later)
+  Copyright (C) 1990-2025 Free Software Foundation, Inc.
+  https://www.gnu.org.ua/software/gdbm/
+
+
+LGPL and MPL libraries in the download engine
+---------------------------------------------
+
+GMP 6.3.0 (LGPL-3.0-or-later or GPL-2.0-or-later)
+  Copyright 1991, 1993-1997, 1999-2016, 2020, 2021 Free Software Foundation, Inc.
+  https://gmplib.org
+  LGPL-3.0.txt, GPL-2.0.txt
+
+Nettle 3.10.2 (LGPL-3.0-or-later or GPL-2.0-or-later)
+  Copyright (C) 2001, 2002, 2013 Niels Möller and others
+  https://www.lysator.liu.se/~nisse/nettle/
+  LGPL-3.0.txt, GPL-2.0.txt
+
+libidn2 2.3.8 (LGPL-3.0-or-later or GPL-2.0-or-later)
+  Copyright (C) 2011-2025 Simon Josefsson
+  Copyright (C) 2017-2025 Tim Ruehsen
+  https://www.gnu.org/software/libidn/
+  LGPL-3.0.txt, GPL-2.0.txt
+
+libunistring 1.3 (LGPL-3.0-or-later or GPL-2.0-or-later)
+  Copyright (C) 2006-2024 Free Software Foundation, Inc.
+  https://www.gnu.org/software/libunistring/
+  LGPL-3.0.txt, GPL-2.0.txt
+
+GnuTLS 3.8.10 (LGPL-2.1-or-later)
+  Copyright (C) 2002-2016 Free Software Foundation, Inc.
+  Copyright (C) 2014-2016 Nikos Mavrogiannopoulos
+  Copyright (C) 2015-2018 Red Hat, Inc. and others
+  https://www.gnutls.org
+  LGPL-2.1.txt, gnutls.txt
+
+GLib 2.86.0 (LGPL-2.1-or-later)
+  Copyright (C) 1995-1997 Peter Mattis, Spencer Kimball and Josh MacDonald
+  Copyright 1998 Owen Taylor and others
+  https://gitlab.gnome.org/GNOME/glib
+  LGPL-2.1.txt
+
+libiconv 1.18 (LGPL-2.1-or-later)
+  Copyright (C) 1999-2024 Free Software Foundation, Inc.
+  https://www.gnu.org/software/libiconv/
+  LGPL-2.1.txt
+
+FriBidi 1.0.16 (LGPL-2.1-or-later)
+  Copyright (C) 2004 Sharif FarsiWeb, Inc
+  Copyright (C) 2001, 2002 Behdad Esfahbod
+  Copyright (C) 1999, 2000 Dov Grobgeld
+  https://github.com/fribidi/fribidi
+  LGPL-2.1.txt
+
+Graphite2 1.3.14 (LGPL-2.1-or-later, MPL or GPL-2.0-or-later)
+  Copyright 2010, SIL International
+  https://github.com/silnrsi/graphite
+  LGPL-2.1.txt
+
+LAME 3.100 (LGPL-2.0-or-later)
+  Copyright (c) 1999-2000 Mark Taylor
+  Copyright (c) 2000-2005 Takehiro Tominaga
+  Copyright (c) 2000-2019 Robert Hegemann
+  Copyright (c) 2000-2005 Gabriel Bouvigne
+  Copyright (c) 2000-2004 Alexander Leidinger
+  https://lame.sourceforge.io
+  LGPL-2.0.txt
+
+mpg123 1.33.2 (LGPL-2.1)
+  Copyright (c) 1995-2023 by Michael Hipp and others
+  https://mpg123.org
+  LGPL-2.1.txt
+
+Game Music Emu 0.6.4 (LGPL-2.1-or-later)
+  Copyright (C) 2003-2006 Shay Green and others
+  https://github.com/libgme/game-music-emu
+  LGPL-2.1.txt, game-music-emu.txt
+
+libssh 0.11.3 (LGPL-2.1-or-later, parts BSD-2-Clause)
+  Copyright (c) 2003-2013 Aris Adamantiadis and others
+  https://www.libssh.org
+  LGPL-2.1.txt, libssh.txt
+
+libbluray 1.3.4 (LGPL-2.1-or-later)
+  Copyright (C) 2009-2010 Obliter0n
+  Copyright (C) 2009-2010 John Stebbins
+  Copyright (C) 2010-2019 Petri Hintukainen
+  https://code.videolan.org/videolan/libbluray
+  LGPL-2.1.txt, libbluray.txt
+
+libudfread 1.1.2 (LGPL-2.1-or-later)
+  Copyright (C) 2014-2015 VLC authors and VideoLAN
+  https://code.videolan.org/videolan/libudfread
+  LGPL-2.1.txt
+
+SoX Resampler 0.1.3 (LGPL-2.1-or-later)
+  https://sourceforge.net/projects/soxr/
+  LGPL-2.1.txt, soxr.txt
+
+libv4l from v4l-utils 1.24.1 (LGPL-2.1-or-later)
+  Copyright (C) Hans de Goede and others
+  https://git.linuxtv.org/v4l-utils.git
+  LGPL-2.1.txt
+
+SRT 1.5.4 (MPL-2.0)
+  Copyright (c) 2018 Haivision Systems Inc.
+  https://github.com/Haivision/srt
+  MPL-2.0.txt, srt.txt
+
+ZeroMQ 4.3.5 (MPL-2.0)
+  https://github.com/zeromq/libzmq
+  MPL-2.0.txt, libzmq.txt
+
+Mozilla's list of CA certificates, 2025-09-09 (MPL-2.0)
+  https://curl.se/docs/caextract.html
+  MPL-2.0.txt
+
+
+Other libraries in the download engine
+--------------------------------------
+
+OpenSSL 3.5.2 (Apache-2.0)
+  https://www.openssl.org
+  Apache-2.0.txt, openssl.txt
+
+opencore-amr 0.1.6 and vo-amrwbenc 0.1.3 (Apache-2.0)
+  https://sourceforge.net/projects/opencore-amr/
+  Apache-2.0.txt, opencore-amr.txt
+
+FreeType 2.14.1 (FreeType License)
+  Portions of this software are copyright © 2025 The FreeType Project
+  (https://freetype.org). All rights reserved.
+  freetype.txt
+
+libaom 3.13.1 (BSD-2-Clause)
+  https://aomedia.googlesource.com/aom
+  libaom.txt
+
+SVT-AV1 3.1.2 (BSD-3-Clause-Clear)
+  https://gitlab.com/AOMediaCodec/SVT-AV1
+  svt-av1.txt
+
+dav1d 1.5.1 (BSD-2-Clause)
+  https://code.videolan.org/videolan/dav1d
+  dav1d.txt
+
+rav1e 0.8.1 (BSD-2-Clause), with the Rust libraries listed in its file
+  https://github.com/xiph/rav1e
+  rav1e.txt
+
+libvpx 1.15.2 (BSD-3-Clause)
+  https://www.webmproject.org
+  libvpx.txt
+
+libwebp 1.6.0-rc1 (BSD-3-Clause)
+  https://github.com/webmproject/libwebp
+  libwebp.txt
+
+VMAF 3.0.0 (BSD-2-Clause-Patent)
+  https://github.com/Netflix/vmaf
+  vmaf.txt
+
+Theora 1.2.0 (BSD-3-Clause)
+  https://www.theora.org
+  theora.txt
+
+Opus 1.5.2 (BSD-3-Clause)
+  https://www.opus-codec.org
+  opus.txt
+
+Ogg 1.3.6 and Vorbis 1.3.7 (BSD-3-Clause)
+  https://xiph.org
+  ogg-vorbis.txt
+
+libopenmpt 0.8.3 (BSD-3-Clause)
+  https://lib.openmpt.org
+  libopenmpt.txt
+
+libsamplerate 0.2.2 (BSD-2-Clause)
+  https://github.com/libsndfile/libsamplerate
+  libsamplerate.txt
+
+ocl-icd 2.3.4 (BSD-2-Clause)
+  https://github.com/OCL-dev/ocl-icd
+  ocl-icd.txt
+
+PCRE2 10.46 (BSD-3-Clause)
+  https://github.com/PCRE2Project/pcre2
+  pcre2.txt
+
+bzip2 1.0.8 (BSD-style)
+  https://sourceware.org/bzip2/
+  bzip2.txt
+
+libass 0.17.4 (ISC)
+  https://github.com/libass/libass
+  libass.txt
+
+libsodium 1.0.20 (ISC)
+  https://github.com/jedisct1/libsodium
+  libsodium.txt
+
+HarfBuzz 11.5.1 (MIT)
+  https://github.com/harfbuzz/harfbuzz
+  harfbuzz.txt
+
+Fontconfig 2.17.1 (MIT)
+  https://gitlab.freedesktop.org/fontconfig/fontconfig
+  fontconfig.txt
+
+Little CMS 2.17 (MIT)
+  https://github.com/mm2/Little-CMS
+  littlecms.txt
+
+Brotli 1.1.0 (MIT)
+  https://github.com/google/brotli
+  brotli.txt
+
+libxml2 2.14.6 (MIT)
+  https://gitlab.gnome.org/GNOME/libxml2
+  libxml2.txt
+
+c-ares 1.34.5 (MIT)
+  https://c-ares.org
+  c-ares.txt
+
+libffi 3.4.7 (MIT)
+  https://sourceware.org/libffi/
+  libffi.txt
+
+Expat 2.7.3 (MIT)
+  https://libexpat.github.io
+  expat.txt
+
+ncurses 6.5 (MIT)
+  https://invisible-island.net/ncurses/
+  ncurses.txt
+
+libpng 1.6.50 (libpng License)
+  http://www.libpng.org/pub/png/libpng.html
+  libpng.txt
+
+zlib 1.3.1 (Zlib)
+  https://www.zlib.net
+  zlib.txt
+
+XZ Utils liblzma 5.8.1 (0BSD)
+  https://tukaani.org/xz/
+  xz.txt
+
+zimg 3.0.6 (WTFPL)
+  https://github.com/sekrit-twc/zimg
+  zimg.txt
+
+SQLite 3.50.4 (public domain)
+  https://www.sqlite.org
+
+libc++ from the Android NDK r28c (Apache-2.0 with LLVM exception)
+  https://libcxx.llvm.org
+  libc++.txt
+
+Termux's libandroid-glob (BSD-3-Clause), libcrypt (BSD-2-Clause),
+libandroid-posix-semaphore (MIT) and libandroid-support (Apache-2.0 and MIT)
+  https://github.com/termux/termux-packages
+  https://github.com/termux/libandroid-support
+  Apache-2.0.txt, termux-libraries.txt
+
+Termux's stand-ins for libandroid, libmediandk and libOpenSLES (NCSA)
+  https://github.com/termux/termux-packages
+  The NCSA license is the second text in libc++.txt.
+
+
+App libraries under the Apache License 2.0
+------------------------------------------
+
+The license text is in Apache-2.0.txt. The notices of Apache Commons and Jackson, and
+the licenses of the code Jackson includes, are in java-notices.txt.
 
 AndroidX, including Jetpack Compose, Material 3, Material Icons, Navigation,
 Lifecycle, Room, DataStore, WorkManager, WebKit and Media3
@@ -111,8 +414,8 @@ Material Color Utilities
                        https://github.com/material-foundation/material-color-utilities
 
 
-MIT License
------------
+App libraries under the MIT License
+-----------------------------------
 
 MaterialKolor, Copyright (c) 2026 Jordon de Hoog
   https://github.com/jordond/MaterialKolor
