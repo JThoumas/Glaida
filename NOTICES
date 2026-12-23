@@ -22,8 +22,9 @@ Download engine
 ---------------
 
 youtubedl-android 0.18.1: library, common, ffmpeg and aria2c (GPL-3.0)
-  https://github.com/JunkFood02/youtubedl-android
-  A fork of https://github.com/yausername/youtubedl-android
+  https://github.com/yausername/youtubedl-android
+  The source code of everything in it, with the build scripts:
+  https://github.com/JThoumas/Glaida/releases/tag/engine-0.18.1
 
 It contains the programs and libraries below. All except yt-dlp, mutagen and
 pycryptodomex are packages built by Termux in September 2025, with Termux's changes:

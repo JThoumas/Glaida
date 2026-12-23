@@ -37,6 +37,9 @@ JDK 17 or later, for example Android Studio's bundled JBR.
   checks the tag against `appVersion`, builds signed APKs (arm64-v8a and universal) with the key stored in
   the `RELEASE_*` repo secrets, and creates a draft GitHub release with `SHA256SUMS` to check and publish by hand. `vX.Y.Z-beta.1` style tags
   become prereleases.
+- `engine-source` packs the source code of the bundled programs (FFmpeg, aria2, Python and others) for the
+  GPL. After updating youtubedl-android, update `engine-source/`, run this workflow on `main` and publish its
+  draft release. `release` stops if the source of the current version isn't published.
 
 ## Credits
 
