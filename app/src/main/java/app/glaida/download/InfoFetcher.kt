@@ -15,8 +15,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 
+/** A text that is only an email address. archive.org names the uploader by theirs. Read by Kotlin and by yt-dlp (Python). */
+internal const val EMAIL_PATTERN = """[^@\s]+@[^@\s]+\.[^@\s]+"""
+
 object InfoFetcher {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val email = Regex(EMAIL_PATTERN)
 
     /** Looks the URL up without downloading. Playlists are flattened so this stays fast. [processId] lets it be canceled. */
     fun fetch(ctx: Context, url: String, s: Settings, processId: String? = null): MediaInfo {
@@ -74,7 +78,7 @@ object InfoFetcher {
         return MediaInfo(
             url = if (isPlaylist) o.str("webpage_url") ?: url else url,
             title = o.str("title") ?: url,
-            uploader = o.str("uploader") ?: o.str("channel") ?: o.str("uploader_id") ?: "",
+            uploader = listOf("uploader", "channel", "uploader_id").firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) } ?: "",
             thumbnail = thumb,
             durationSec = o.num("duration") ?: 0,
             isPlaylist = isPlaylist,
