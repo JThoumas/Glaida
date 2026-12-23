@@ -75,6 +75,9 @@ while read -r package commit; do
     esac
   fi
   while read -r url sha256; do
+    # The ncurses recipe takes a terminal description from foot. The engine doesn't contain those, and Codeberg
+    # has packed this file again since, so its hash no longer matches.
+    if [[ $url == https://codeberg.org/dnkl/foot/* ]]; then continue; fi
     file=${url%/download}
     download "$url" "$sha256" "$out/sources/$package/${file##*/}"
   done <<< "$sources"
