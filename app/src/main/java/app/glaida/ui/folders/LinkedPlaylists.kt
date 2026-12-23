@@ -1,0 +1,164 @@
+package app.glaida.ui.folders
+
+import android.text.format.DateUtils
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
+import app.glaida.data.db.LinkedPlaylist
+import app.glaida.download.TaskState
+import app.glaida.download.TaskStatus
+import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.LocalApp
+import kotlinx.coroutines.launch
+
+/** The playlists linked to a folder: their last result or live progress, Sync, and Unlink. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Text(
+            "Linked playlists", style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
+        )
+        LazyColumn(contentPadding = PaddingValues(bottom = Dimens.Gutter)) {
+            items(links, key = { it.id }) { link -> PlaylistRow(link, tasks.syncOf(link)) }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistRow(link: LinkedPlaylist, task: TaskState?) {
+    val app = LocalApp.current
+    var unlinking by remember { mutableStateOf(false) }
+    val failed = task?.status == TaskStatus.Failed
+
+    ListItem(
+        modifier = Modifier.fillMaxWidth(),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(link.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            Text(
+                syncStatus(link, task), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
+                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        trailingContent = {
+            Row {
+                val active = task?.takeIf { it.active }
+                if (active != null) IconButton({ app.downloads.cancel(active.id) }) { Icon(Icons.Rounded.Cancel, "Cancel sync") }
+                else IconButton({ app.downloads.sync(link) }) { Icon(Icons.Rounded.Sync, "Sync") }
+                IconButton({ unlinking = true }) { Icon(Icons.Rounded.LinkOff, "Unlink") }
+            }
+        },
+    )
+
+    if (unlinking) AlertDialog(
+        onDismissRequest = { unlinking = false },
+        title = { Text("Unlink “${link.title}”?") },
+        text = { Text("The songs you downloaded are kept. Glaida only stops syncing this playlist.") },
+        // Not this row's scope, which ends as soon as the link is gone and would skip the rest of the cleanup.
+        confirmButton = { TextButton({ unlinking = false; app.appScope.launch { app.downloads.unlink(link) } }) { Text("Unlink") } },
+        dismissButton = { TextButton({ unlinking = false }) { Text("Cancel") } },
+    )
+}
+
+/** Syncs all of [links]. It spins until they're done. */
+@Composable
+fun SyncButton(links: List<LinkedPlaylist>, tasks: List<TaskState>) {
+    val app = LocalApp.current
+    val syncing = links.any { tasks.syncOf(it)?.active == true }
+    // One that's already syncing isn't started again.
+    IconButton({ links.forEach { app.downloads.sync(it) } }) {
+        if (syncing) {
+            val turn by rememberInfiniteTransition(label = "sync").animateFloat(
+                0f, -360f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "turn",
+            )
+            Icon(Icons.Rounded.Sync, "Syncing", Modifier.graphicsLayer { rotationZ = turn })
+        } else Icon(Icons.Rounded.Sync, "Sync")
+    }
+}
+
+private fun List<TaskState>.syncOf(link: LinkedPlaylist) = lastOrNull { it.playlistId == link.id }
+
+internal fun syncStatus(link: LinkedPlaylist, task: TaskState?, now: Long = System.currentTimeMillis()): String {
+    val last = link.lastSyncedAt?.let { ago(it, now) }
+    return when (task?.status) {
+        TaskStatus.Queued -> "Waiting…"
+        TaskStatus.Running -> task.line
+        TaskStatus.Failed -> task.error.orEmpty()
+        TaskStatus.Done, TaskStatus.Skipped -> listOfNotNull(task.line, last?.let { "synced $it" }).joinToString(" · ")
+        TaskStatus.Canceled, null -> last?.let { "Last synced $it" } ?: "Not synced yet"
+    }
+}
+
+/** One line about all the playlists of a folder. The time is that of the one that waited longest. */
+internal fun folderSyncStatus(links: List<LinkedPlaylist>, tasks: List<TaskState>, now: Long = System.currentTimeMillis()): String {
+    val syncs = links.associateWith { tasks.syncOf(it) }
+    val failed = links.filter { syncs[it]?.status == TaskStatus.Failed }
+    val state = when {
+        syncs.values.any { it?.active == true } -> "Syncing…"
+        failed.size > 1 -> "${failed.size} couldn't be synced"
+        failed.size == 1 -> if (links.size == 1) "Couldn't be synced" else "“${failed[0].title}” couldn't be synced"
+        links.any { it.lastSyncedAt == null } -> if (links.all { it.lastSyncedAt == null }) "Not synced yet" else "Not all synced yet"
+        else -> "Last synced ${ago(links.minOf { it.lastSyncedAt!! }, now)}"
+    }
+    return if (links.size == 1) state else "${links.size} playlists · ${state.replaceFirstChar { it.lowercase() }}"
+}
+
+internal fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
+    if (now - at < DateUtils.MINUTE_IN_MILLIS) return "just now"
+    val text = DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString()
+    // From a week on it's a date, such as "Dec 3", which keeps its capital.
+    return if (now - at < DateUtils.WEEK_IN_MILLIS) text.replaceFirstChar { it.lowercase() } else text
+}
+
+/** Asks for the address of the playlist to link. [onLink] gets the first link in the text. */
+@Composable
+fun LinkDialog(onDismiss: () -> Unit, onLink: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val url = Regex("https?://\\S+").find(text)?.value
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Link playlist") },
+        text = {
+            OutlinedTextField(
+                text, { text = it }, label = { Text("Playlist link") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = { TextButton({ url?.let(onLink) }, enabled = url != null) { Text("Next") } },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+    )
+}

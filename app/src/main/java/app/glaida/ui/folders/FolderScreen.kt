@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Movie
@@ -89,6 +90,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
         app.downloads.tasks.map { all -> all.filter { it.options.destinationId == id }.reversed() }.distinctUntilChanged()
     }.collectAsState(emptyList())
     val links by remember(id) { app.db.playlists().observeFor(id) }.collectAsState(emptyList())
+    var showLinks by remember { mutableStateOf(false) }
     var askLink by remember { mutableStateOf(false) }
     var linkUrl by remember { mutableStateOf<String?>(null) }
     val files by produceState<List<File>?>(null, folder?.path, version, finished) {
@@ -109,7 +111,13 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
             MediumTopAppBar(
                 title = { Text(folder?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
-                actions = { IconButton({ askLink = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Link playlist") } },
+                actions = {
+                    if (links.isNotEmpty()) {
+                        SyncButton(links, tasks)
+                        IconButton({ showLinks = true }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Linked playlists") }
+                    }
+                    IconButton({ askLink = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Link playlist") }
+                },
                 scrollBehavior = scroll,
             )
         },
@@ -131,7 +139,6 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
                 items(tasks, key = { "task-${it.id}" }) {
                     Box(Modifier.padding(horizontal = Dimens.Gutter, vertical = 4.dp)) { TaskCard(it) }
                 }
-                items(links, key = { "playlist-${it.id}" }) { PlaylistRow(it) }
                 if (list != null && list.isEmpty()) item {
                     Column(Modifier.padding(horizontal = Dimens.Gutter)) {
                         EmptyState("No audio or video files here yet.", icon = Icons.Rounded.Folder)
@@ -144,6 +151,9 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
         }
     }
 
+    // Closes once the last one is unlinked, and stays closed when another is linked.
+    LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) showLinks = false }
+    if (showLinks && links.isNotEmpty()) LinkedPlaylistsSheet(links, tasks, onDismiss = { showLinks = false })
     if (askLink) LinkDialog(onDismiss = { askLink = false }, onLink = { askLink = false; linkUrl = it })
     linkUrl?.let { url -> ConfigureSheet(url, onDismiss = { linkUrl = null }, onQueued = { linkUrl = null }, folder = folder) }
 }

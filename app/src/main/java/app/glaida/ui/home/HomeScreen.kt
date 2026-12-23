@@ -65,10 +65,14 @@ import app.glaida.download.DownloadOptions
 import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GroupCard
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.RowScaffold
 import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.TaskCard
+import app.glaida.ui.folders.SyncButton
+import app.glaida.ui.folders.folderSyncStatus
 import app.glaida.ui.history.DeleteDialog
 import app.glaida.ui.player.Artwork
 import app.glaida.ui.player.LocalPlayer
@@ -98,6 +102,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     var sheetUrl by remember { mutableStateOf<String?>(null) }
     val tasks by app.downloads.tasks.collectAsState()
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
+    val links by app.db.playlists().observeAll().collectAsState(emptyList())
     val ready by app.ready.collectAsState()
     val initError by app.initError.collectAsState()
     val checking by app.updater.checking.collectAsState()
@@ -179,6 +184,20 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                     Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
                     Text("Folders you save show up as choices when you download.")
                     TextButton(onOpenFolders) { Text("Set up folders") }
+                }
+            }
+
+            val linked = folders.map { f -> f to links.filter { it.destinationId == f.id } }.filter { it.second.isNotEmpty() }
+            if (linked.isNotEmpty()) {
+                SectionHeader("Linked playlists") {
+                    if (linked.size > 1) TextButton({ links.forEach { app.downloads.sync(it) } }) { Text("Sync all") }
+                }
+                GroupCard {
+                    linked.forEach { (f, playlists) ->
+                        key(f.id) {
+                            RowScaffold(f.name, folderSyncStatus(playlists, tasks), onClick = { onOpenFolder(f.id) }) { SyncButton(playlists, tasks) }
+                        }
+                    }
                 }
             }
 

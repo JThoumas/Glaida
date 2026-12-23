@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -66,6 +67,7 @@ import app.glaida.data.Storage
 import app.glaida.data.db.CommandTemplate
 import app.glaida.data.db.Destination
 import app.glaida.download.DownloadOptions
+import app.glaida.download.ExistingSongs
 import app.glaida.download.InfoFetcher
 import app.glaida.download.MediaInfo
 import app.glaida.download.PlaylistSync
@@ -86,7 +88,7 @@ fun defaultDestination(type: String, all: List<Destination>, s: app.glaida.data.
 
 /**
  * Options for downloading [url]. [folder] is preselected when the sheet was opened from that folder to link a playlist.
- * [onStarted] is called as soon as Download is tapped, [onQueued] once the sheet has closed after it.
+ * [onStarted] is called as soon as the download starts, [onQueued] once the sheet has closed after it.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -136,6 +138,14 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var command by remember { mutableStateOf("") }
     var advanced by remember { mutableStateOf(false) }
     var addFolder by remember { mutableStateOf(false) }
+    // Before a playlist is linked, the folder is checked for songs it already has. Unclear ones are asked about.
+    var checking by remember { mutableStateOf(false) }
+    var ask by remember { mutableStateOf<Pair<DownloadOptions, ExistingSongs.Matches>?>(null) }
+    suspend fun startLinked(o: DownloadOptions, existing: List<String>) {
+        onStarted()
+        app.downloads.linkAndSync(info!!, o, existing)
+        sheetState.hide(); onQueued()
+    }
 
     // Re-pick the preselected folder whenever the type changes, unless the user chose one explicitly.
     LaunchedEffect(type, folders) {
@@ -318,22 +328,34 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)
                     val link = linkable && keepLinked
-                    onStarted()
-                    if (!link) app.downloads.enqueue(url, info, opts)
-                    scope.launch {
-                        if (link) app.downloads.linkAndSync(info!!, opts)
-                        sheetState.hide(); onQueued()
+                    if (link) scope.launch {
+                        checking = true
+                        val found = app.downloads.findExisting(info!!, opts)
+                        checking = false
+                        if (found.near.isEmpty()) startLinked(opts, found.sure) else ask = opts to found
+                    } else {
+                        onStarted()
+                        app.downloads.enqueue(url, info, opts)
+                        scope.launch { sheetState.hide(); onQueued() }
                     }
                 },
-                enabled = dest != null && (type != "command" || command.isNotBlank()),
+                enabled = dest != null && !checking && (type != "command" || command.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
             ) {
-                Icon(Icons.Rounded.Download, null)
+                if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+                else Icon(Icons.Rounded.Download, null)
                 Spacer(Modifier.width(Dimens.Inner))
-                Text(if (dest != null) "Download to ${dest.name}" else "Choose a folder first")
+                Text(if (dest == null) "Choose a folder first" else if (checking) "Checking ${dest.name}…" else "Download to ${dest.name}")
             }
             Spacer(Modifier.height(Dimens.Gutter))
         }
+    }
+
+    ask?.let { (opts, found) ->
+        ExistingSongsDialog(
+            found, opts.destinationName, onDismiss = { ask = null },
+            onContinue = { same -> ask = null; scope.launch { startLinked(opts, found.sure + same) } },
+        )
     }
 
     if (addFolder) {
