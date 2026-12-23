@@ -2,6 +2,7 @@ package app.glaida.download
 
 import android.content.Context
 import android.media.MediaScannerConnection
+import android.os.SystemClock
 import app.glaida.GlaidaApp
 import app.glaida.data.Folders
 import app.glaida.data.P
@@ -13,8 +14,10 @@ import app.glaida.data.db.HistoryItem
 import app.glaida.data.db.LinkedPlaylist
 import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -24,11 +27,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /** Owns the download queue. Lives as long as the process; the service just keeps it alive. */
 class DownloadManager(
@@ -38,24 +43,30 @@ class DownloadManager(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val semaphore = Semaphore(2)
-    private val jobs = mutableMapOf<String, Job>()
+    private val jobs = ConcurrentHashMap<String, Job>()
 
     private val _tasks = MutableStateFlow<List<TaskState>>(emptyList())
     val tasks: StateFlow<List<TaskState>> = _tasks
 
     fun enqueue(url: String, info: MediaInfo?, options: DownloadOptions): String {
+        val items = itemsOf(info, options)
         val task = TaskState(
             url = url,
             title = info?.title ?: url,
             thumbnail = info?.thumbnail,
             options = options,
             isPlaylist = info?.isPlaylist == true,
+            items = items,
+            itemsKnown = items.isNotEmpty(),
         )
         _tasks.update { it + task }
         DownloadService.start(ctx)
         launch(task)
         return task.id
     }
+
+    private fun itemsOf(info: MediaInfo?, o: DownloadOptions): List<TaskItem> =
+        if (info?.isPlaylist == true && o.downloadPlaylist && o.type != "command") taskItems(info.entries, o.playlistItems) else emptyList()
 
     /** Links the playlist to the folder in [options], or updates the link that's there, and syncs it. */
     suspend fun linkAndSync(info: MediaInfo, options: DownloadOptions) {
@@ -74,9 +85,11 @@ class DownloadManager(
             // Unreadable options are reported by run(), as a failed task the user can see.
             options = options ?: UNREADABLE_OPTIONS.copy(destinationId = link.destinationId),
         )
-        // Its earlier results are replaced, so repeated syncs don't pile up on the home screen.
+        // Its earlier results are replaced, so repeated syncs don't pile up on the home screen or as notifications.
+        val earlier = _tasks.value.filter { it.isSyncOf(link.id) }
         _tasks.update { list -> if (list.any { it.isSyncOf(link.id) && it.active }) list else list.filterNot { it.isSyncOf(link.id) } + task }
         if (_tasks.value.none { it.id == task.id }) return
+        earlier.forEach { Notifications.remove(ctx, it.id) }
         DownloadService.start(ctx)
         launch(task)
     }
@@ -104,8 +117,14 @@ class DownloadManager(
     }
 
     fun retry(id: String) {
-        val t = _tasks.value.firstOrNull { it.id == id } ?: return
-        patch(id) { it.copy(status = TaskStatus.Queued, progress = 0f, error = null, line = "") }
+        // A second tap finds it active already.
+        val t = _tasks.value.firstOrNull { it.id == id && !it.active } ?: return
+        patch(id) {
+            it.copy(
+                status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "",
+                items = if (it.itemsKnown) it.items.map(TaskItem::reset) else emptyList(),
+            )
+        }
         launch(t)
         DownloadService.start(ctx)
     }
@@ -113,7 +132,8 @@ class DownloadManager(
     fun cancel(id: String) {
         YoutubeDL.getInstance().destroyProcessById(id)
         jobs[id]?.cancel()
-        patch(id) { if (it.active) it.copy(status = TaskStatus.Canceled, line = "Canceled") else it }
+        patch(id) { if (it.active) it.ended(TaskStatus.Canceled, "Canceled") else it }
+        Notifications.remove(ctx, id)
     }
 
     fun cancelAll() = _tasks.value.filter { it.active }.forEach { cancel(it.id) }
@@ -126,33 +146,40 @@ class DownloadManager(
         _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }
 
     private fun launch(task: TaskState) {
-        jobs[task.id] = scope.launch {
-            semaphore.withPermit {
-                if (_tasks.value.firstOrNull { it.id == task.id }?.status == TaskStatus.Canceled) return@withPermit
-                try {
-                    run(task)
-                } catch (e: CancellationException) {
-                    patch(task.id) { it.copy(status = TaskStatus.Canceled, line = "Canceled") }
-                } catch (e: Throwable) {
-                    fail(task.id, e)
-                }
+        val earlier = jobs[task.id]
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                // A canceled try may still be stopping.
+                earlier?.join()
+                semaphore.withPermit { run(task) }
+            } catch (e: Throwable) {
+                // Once a retry has taken over, what's shown is about that one.
+                if (jobs[task.id] !== coroutineContext.job) return@launch
+                if (e is CancellationException) cancelled(task.id) else fail(task.id, e)
             }
         }
+        // Before it starts, because it looks itself up here.
+        jobs[task.id] = job
+        job.start()
+    }
+
+    private fun cancelled(id: String) {
+        patch(id) { it.ended(TaskStatus.Canceled, "Canceled") }
+        // Again, because yt-dlp may have reported something after cancel() removed it.
+        Notifications.remove(ctx, id)
     }
 
     private suspend fun fail(id: String, e: Throwable) {
-        if (e is YoutubeDL.CanceledException) {
-            patch(id) { it.copy(status = TaskStatus.Canceled, line = "Canceled") }
-            return
-        }
+        if (e is YoutubeDL.CanceledException) return cancelled(id)
         val msg = friendlyError(e.message ?: e.javaClass.simpleName)
-        patch(id) { it.copy(status = TaskStatus.Failed, error = msg) }
+        patch(id) { it.ended(TaskStatus.Failed, "").copy(error = msg) }
         notifyFinished(id)
     }
 
     /** Posts the finished/failed notification unless the user turned notifications off. */
     private suspend fun notifyFinished(id: String) {
-        if (!settings.snapshot()[P.notifications]) return
+        // They may have been turned off since it started, and then the running one has to go.
+        if (!settings.snapshot()[P.notifications]) return Notifications.remove(ctx, id)
         _tasks.value.firstOrNull { it.id == id }?.let { Notifications.finished(ctx, it) }
     }
 
@@ -180,6 +207,7 @@ class DownloadManager(
     private suspend fun run(task: TaskState) {
         val s = settings.snapshot()
         patch(task.id) { it.copy(status = TaskStatus.Running, line = "Starting…") }
+        if (s[P.notifications]) _tasks.value.firstOrNull { it.id == task.id }?.let { Notifications.started(ctx, it) }
         val link = task.playlistId?.let { db.playlists().get(it) ?: error("This playlist is no longer linked to a folder.") }
         // A sync uses what's saved with the link, so a retry after the playlist was linked again uses the new options.
         val options = if (link == null) task.options
@@ -210,11 +238,15 @@ class DownloadManager(
 
         // A playlist subfolder only makes sense for playlists, so find out if this URL is one.
         var isPlaylist = task.isPlaylist
+        var items = plan?.let { taskItems(it.new, o.playlistItems) } ?: if (task.itemsKnown) task.items.map(TaskItem::reset) else emptyList()
         if (!isPlaylist && o.type != "command" && o.downloadPlaylist &&
             (o.playlistSubfolder || s[P.playlistIndexPrefix])
         ) {
-            isPlaylist = runCatching { InfoFetcher.fetch(ctx, task.url, s).isPlaylist }.getOrDefault(false)
+            val info = runCatching { InfoFetcher.fetch(ctx, task.url, s) }.getOrNull()
+            isPlaylist = info?.isPlaylist == true
+            items = itemsOf(info, o)
         }
+        patch(task.id) { it.copy(items = items, itemsKnown = items.isNotEmpty()) }
 
         val started = System.currentTimeMillis()
         val printed = linkedSetOf<String>()
@@ -230,17 +262,42 @@ class DownloadManager(
         // A cancel since the lookup had no yt-dlp process to stop, so don't start one now.
         currentCoroutineContext().ensureActive()
 
+        // A custom command prints what it wants, so it's shown as it is.
+        val tracker = if (o.type == "command") null else ProgressTracker(items, isVideo = !o.isAudio)
+        val messages = StringBuilder()
+        var shownAt = 0L
+        var notifiedAt = 0L
+        fun show(everything: Boolean, change: (TaskState) -> TaskState) {
+            val now = SystemClock.elapsedRealtime()
+            // yt-dlp reports many times a second. Reading and drawing that costs more than it tells.
+            if (!everything && now - shownAt < 250) return
+            shownAt = now
+            patch(task.id) { if (it.active) change(it) else it }
+            if (!s[P.notifications] || now - notifiedAt < 1000) return
+            notifiedAt = now
+            _tasks.value.firstOrNull { it.id == task.id && it.active }?.let { Notifications.update(ctx, it) }
+        }
+
         var failure: Throwable? = null
         var out = ""
         try {
-            val resp = YtDlpEngine.execute(ctx, request, task.id) { progress, eta, line ->
-                if (line.startsWith("/") && File(line.trim()).exists()) printed += line.trim()
-                patch(task.id) {
-                    it.copy(
-                        progress = if (progress >= 0) progress else it.progress,
-                        etaSec = eta,
-                        line = line.takeIf { l -> l.isNotBlank() && !l.startsWith("/") } ?: it.line,
-                    )
+            // Errors come in between the rest here, and not at the end, so a song can be marked as soon as it fails.
+            val resp = YtDlpEngine.execute(ctx, request, task.id, redirectErrorStream = tracker != null) { progress, _, raw ->
+                val line = raw.trim()
+                val saved = line.startsWith("/") && File(line).exists()
+                if (saved) printed += line
+                if (tracker == null) {
+                    show(everything = progress < 0) {
+                        val at = if (progress >= 0) progress else it.progress
+                        it.copy(progress = at, indeterminate = at <= 0, line = line.takeIf { l -> l.isNotEmpty() && !saved } ?: it.line)
+                    }
+                } else {
+                    if (saved) tracker.saved(isNew = line.lowercase() !in before)
+                    else if (!tracker.accept(line) && line.isNotEmpty() && !line.startsWith("frame=") && !line.startsWith("size=")) {
+                        messages.appendLine(line)
+                        if (line.startsWith("ERROR:")) tracker.error(line)
+                    }
+                    show(everything = !tracker.onlyNumbers) { it.showing(tracker.view()) }
                 }
             }
             out = resp.out
@@ -248,8 +305,15 @@ class DownloadManager(
             throw e
         } catch (e: CancellationException) {
             throw e
+        } catch (e: YoutubeDLException) {
+            // Its own message is empty when the errors came with the output.
+            failure = if (messages.isNotBlank()) YoutubeDLException(messages.toString()) else e
         } catch (e: Throwable) {
             failure = e
+        }
+        if (tracker != null) {
+            tracker.finish()
+            patch(task.id) { if (it.active) it.showing(tracker.view()) else it }
         }
 
         out.lines().map { it.trim() }.filter { it.startsWith("/") && File(it).exists() }.forEach { printed += it }
@@ -279,12 +343,11 @@ class DownloadManager(
         }
 
         scanForMedia(produced)
-        if (!s[P.privateMode]) record(task, o, produced)
+        // yt-dlp may have told the title, if this started from a bare link.
+        val done = _tasks.value.firstOrNull { it.id == task.id }
+        if (!s[P.privateMode]) record(task.copy(title = done?.title ?: task.title), o, produced)
         patch(task.id) {
-            it.copy(
-                status = TaskStatus.Done, progress = 100f, files = produced,
-                line = if (failure != null) "Finished with some items skipped" else "Saved",
-            )
+            it.copy(status = TaskStatus.Done, progress = 100f, files = produced, line = savedText(produced.size, it.items, failure != null))
         }
         notifyFinished(task.id)
     }
@@ -335,6 +398,16 @@ class DownloadManager(
         )
     }
 }
+
+private fun TaskState.showing(v: ProgressView) = copy(
+    progress = v.percent, indeterminate = v.indeterminate, line = v.text, items = v.items, isPlaylist = isPlaylist || v.isPlaylist,
+    title = if (title == url) v.title ?: title else title,
+)
+
+/** Nothing more happens to it, so nor do songs that were still to come. */
+private fun TaskState.ended(status: TaskStatus, line: String) = copy(
+    status = status, line = line, items = items.map { if (it.status.open) it.copy(status = ItemStatus.Skipped) else it },
+)
 
 /**
  * The files a download produced: the paths yt-dlp printed, or, only for custom commands, a guess from the

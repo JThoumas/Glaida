@@ -57,7 +57,11 @@ val LocalPlayer = staticCompositionLocalOf<PlayerConnection> { error("Player not
 
 /** Cover art of the media file at [path], or [fallback] while loading and when it has none. */
 @Composable
-fun Artwork(path: String?, size: Dp, modifier: Modifier = Modifier, fallback: ImageVector = Icons.Rounded.MusicNote, corner: Dp = 8.dp) {
+fun Artwork(
+    path: String?, size: Dp, modifier: Modifier = Modifier, fallback: ImageVector = Icons.Rounded.MusicNote, corner: Dp = 8.dp,
+    /** Shown when the file has no picture of its own. */
+    fallbackUrl: String? = null,
+) {
     val ctx = LocalContext.current
     val art by produceState(path?.let { MediaInfo.peek(File(it))?.art }, path) {
         value = path?.let { MediaInfo.load(ctx, File(it)).art }
@@ -67,7 +71,7 @@ fun Artwork(path: String?, size: Dp, modifier: Modifier = Modifier, fallback: Im
         modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        val a = art
+        val a = art ?: fallbackUrl
         if (a != null) AsyncImage(a, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Icon(fallback, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(size / 2))
     }

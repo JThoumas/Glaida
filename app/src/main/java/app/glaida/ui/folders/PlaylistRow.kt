@@ -93,7 +93,7 @@ fun PlaylistRow(link: LinkedPlaylist) {
 
 private fun status(link: LinkedPlaylist, task: TaskState?): String = when (task?.status) {
     TaskStatus.Queued -> "Waiting…"
-    TaskStatus.Running -> if (task.progress > 0f) "${task.progress.toInt()}%  ${task.line}" else task.line
+    TaskStatus.Running -> task.line
     TaskStatus.Failed -> task.error.orEmpty()
     TaskStatus.Done, TaskStatus.Skipped -> task.line
     TaskStatus.Canceled, null -> link.lastSyncedAt?.let { "Last synced ${ago(it)}" } ?: "Not synced yet"

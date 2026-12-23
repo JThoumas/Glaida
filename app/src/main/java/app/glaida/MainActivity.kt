@@ -75,12 +75,15 @@ private class Share(val url: String) {
 
 class MainActivity : ComponentActivity() {
     private var shared by mutableStateOf<Share?>(null)
+    /** The folder a tapped download notification asks for. */
+    private var folder by mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // A recreation (rotation, theme change) must not replay a share that was already handled.
         shared = (if (savedInstanceState == null) extractUrl(intent) else savedInstanceState.getString(KEY_SHARED))?.let(::Share)
+        if (savedInstanceState == null) folder = extractFolder(intent)
         val app = application as GlaidaApp
         setContent {
             val settings by app.settings.flow.collectAsState(initial = null)
@@ -93,6 +96,7 @@ class MainActivity : ComponentActivity() {
                         shared,
                         // A newer share may have arrived while the old one's sheet was closing.
                         onConsumed = { if (shared === it) shared = null },
+                        folder, onFolderOpened = { folder = null },
                     )
                 }
             }
@@ -108,6 +112,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         extractUrl(intent)?.let { shared = Share(it) }
+        extractFolder(intent)?.let { folder = it }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -115,9 +120,19 @@ class MainActivity : ComponentActivity() {
         outState.putString(KEY_SHARED, shared?.takeIf { !it.queued }?.url)
     }
 
-    private companion object {
-        const val KEY_SHARED = "shared_url"
+    companion object {
+        private const val KEY_SHARED = "shared_url"
+        const val ACTION_OPEN_FOLDER = "app.glaida.OPEN_FOLDER"
+        const val EXTRA_FOLDER = "folder"
     }
+}
+
+/** The folder a download notification points to, or null when the app was opened another way. */
+internal fun extractFolder(i: Intent?): Long? {
+    // Reopened from Recents, as below: that tap was already handled.
+    if (i == null || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    if (i.action?.startsWith(MainActivity.ACTION_OPEN_FOLDER) != true) return null
+    return i.getLongExtra(MainActivity.EXTRA_FOLDER, 0).takeIf { it > 0 }
 }
 
 /** The link in a share or view intent, or null when there is none. */
@@ -143,16 +158,16 @@ private val tabs = listOf(
 )
 
 @Composable
-private fun Root(shared: Share?, onConsumed: (Share) -> Unit) {
+private fun Root(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, onFolderOpened: () -> Unit) {
     val app = LocalApp.current
     val savedMode = LocalSettingsState.current[P.playMode]
     val player = remember { PlayerConnection(app, PlayMode.of(savedMode)) }
     DisposableEffect(player) { player.connect(); onDispose { player.release() } }
-    CompositionLocalProvider(LocalPlayer provides player) { Screens(shared, onConsumed) }
+    CompositionLocalProvider(LocalPlayer provides player) { Screens(shared, onConsumed, folder, onFolderOpened) }
 }
 
 @Composable
-private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
+private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, onFolderOpened: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -165,6 +180,13 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
     // A shared link's sheet, and then its progress on Home, are what matters now. `visible` and not `open`: a player that
     // was caught while closing could still settle open.
     LaunchedEffect(shared) { if (shared != null) { sheetOpen = false; if (fullPlayer.visible) fullPlayer.go(false) } }
+    LaunchedEffect(folder) {
+        if (folder == null) return@LaunchedEffect
+        sheetOpen = false
+        nav.navigate("folder/$folder") { popUpTo("home") }
+        if (fullPlayer.visible) fullPlayer.go(false)
+        onFolderOpened()
+    }
 
     Scaffold(
         // While the full screen player covers it, the app below isn't drawn and TalkBack doesn't read it.
@@ -199,7 +221,10 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit) {
     ) { pad ->
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
             composable("home") {
-                HomeScreen(onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } })
+                HomeScreen(
+                    onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } },
+                    onOpenFolder = { nav.navigate("folder/$it") },
+                )
             }
             composable("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
             composable("folder/{id}") { e ->

@@ -117,31 +117,7 @@ fun HistoryScreen() {
         }
     }
 
-    deleting?.let { h ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("Delete “${h.title}”?") },
-            text = { Text("Remove it from history only, or delete the file from your device too?") },
-            confirmButton = {
-                TextButton({
-                    scope.launch {
-                        h.filePath?.let {
-                            withContext(Dispatchers.IO) { File(it).delete() }
-                            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(it), null, null)
-                        }
-                        app.db.history().delete(h)
-                    }
-                    deleting = null
-                }) { Text("Delete file") }
-            },
-            dismissButton = {
-                Row {
-                    TextButton({ scope.launch { app.db.history().delete(h) }; deleting = null }) { Text("History only") }
-                    TextButton({ deleting = null }) { Text("Cancel") }
-                }
-            },
-        )
-    }
+    deleting?.let { h -> DeleteDialog(h, onDismiss = { deleting = null }) }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
@@ -151,6 +127,35 @@ fun HistoryScreen() {
             dismissButton = { TextButton({ confirmClear = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** Asks whether to forget [h] or delete its file too, and does it. */
+@Composable
+fun DeleteDialog(h: HistoryItem, onDismiss: () -> Unit) {
+    val app = LocalApp.current
+    // Not this dialog's own scope, which ends when it closes and could stop the work halfway.
+    fun delete(file: Boolean) {
+        app.appScope.launch {
+            h.filePath?.takeIf { file }?.let {
+                withContext(Dispatchers.IO) { File(it).delete() }
+                android.media.MediaScannerConnection.scanFile(app, arrayOf(it), null, null)
+            }
+            app.db.history().delete(h)
+        }
+        onDismiss()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete “${h.title}”?") },
+        text = { Text("Remove it from history only, or delete the file from your device too?") },
+        confirmButton = { TextButton({ delete(file = true) }) { Text("Delete file") } },
+        dismissButton = {
+            Row {
+                TextButton({ delete(file = false) }) { Text("History only") }
+                TextButton(onDismiss) { Text("Cancel") }
+            }
+        },
+    )
 }
 
 private fun openFile(ctx: android.content.Context, h: HistoryItem, share: Boolean) {

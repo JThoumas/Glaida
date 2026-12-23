@@ -72,6 +72,20 @@ data class MediaInfo(
 
 enum class TaskStatus { Queued, Running, Done, Skipped, Failed, Canceled }
 
+enum class ItemStatus {
+    Waiting, Downloading, Done, Skipped, Unavailable, Failed;
+
+    /** Still to come. */
+    val open get() = this == Waiting || this == Downloading
+}
+
+/** One song or video of a playlist download. [index] is its place in the playlist, [key] its [PlaylistEntry.archiveKey]. */
+data class TaskItem(
+    val index: Int, val title: String, val key: String?, val status: ItemStatus = ItemStatus.Waiting, val reason: String? = null,
+) {
+    fun reset() = copy(status = ItemStatus.Waiting, reason = null)
+}
+
 data class TaskState(
     val id: String = UUID.randomUUID().toString(),
     val url: String,
@@ -82,11 +96,18 @@ data class TaskState(
     /** Set when this is a sync of a linked playlist. */
     val playlistId: Long? = null,
     val status: TaskStatus = TaskStatus.Queued,
+    /** 0 to 100, for the whole playlist if it is one. */
     val progress: Float = 0f,
-    val etaSec: Long = 0,
+    /** It's working, but how far along it is can't be told. */
+    val indeterminate: Boolean = true,
+    /** What it's doing, or how it ended. */
     val line: String = "",
     val error: String? = null,
     val files: List<String> = emptyList(),
+    /** The songs of a playlist. Empty until they're known. */
+    val items: List<TaskItem> = emptyList(),
+    /** [items] is every song it will try, and not only the ones that have started. */
+    val itemsKnown: Boolean = false,
 ) {
     val active get() = status == TaskStatus.Queued || status == TaskStatus.Running
 }

@@ -22,19 +22,18 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,28 +51,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.R
+import app.glaida.data.MediaFiles
 import app.glaida.data.P
 import app.glaida.data.db.Destination
+import app.glaida.data.db.HistoryItem
 import app.glaida.download.DownloadOptions
-import app.glaida.download.TaskState
-import app.glaida.download.TaskStatus
 import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.common.TaskCard
+import app.glaida.ui.history.DeleteDialog
+import app.glaida.ui.player.Artwork
+import app.glaida.ui.player.LocalPlayer
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
-import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Calendar
 
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
@@ -83,7 +88,7 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpenFolders: () -> Unit) {
+fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     val app = LocalApp.current
     val st = LocalSettingsState.current
     val ctx = LocalContext.current
@@ -103,6 +108,9 @@ fun HomeScreen(onOpenFolders: () -> Unit) {
         if (clean.isBlank()) return
         if (st[P.configureBefore]) sheetUrl = clean else quickEnqueue(app, st.snapshot, clean, folders, onNeedFolder = onOpenFolders)
     }
+
+    /** Null when the folder is no longer saved in Glaida. */
+    fun opener(folder: Long?): (() -> Unit)? = folder?.takeIf { id -> folders.any { it.id == id } }?.let { { onOpenFolder(it) } }
 
     PullToRefreshBox(
         isRefreshing = checking,
@@ -178,26 +186,12 @@ fun HomeScreen(onOpenFolders: () -> Unit) {
                 SectionHeader("Downloads") {
                     if (tasks.any { !it.active }) TextButton({ app.downloads.clearFinished() }) { Text("Clear finished") }
                 }
-                tasks.reversed().forEach { TaskCard(it) }
+                tasks.reversed().forEach { t -> key(t.id) { TaskCard(t, onOpen = opener(t.options.destinationId)) } }
             }
 
             if (recent.isNotEmpty()) {
                 SectionHeader("Recently saved")
-                recent.take(5).forEach { h ->
-                    ContentCard {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                            AsyncImage(
-                                h.thumbnail, null, Modifier.size(48.dp).clip(MaterialTheme.shapes.medium)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                                contentScale = ContentScale.Crop,
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                                Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
+                recent.take(5).forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(h.destinationId)) } }
             }
             Spacer(Modifier.height(Dimens.Inner))
         }
@@ -206,6 +200,43 @@ fun HomeScreen(onOpenFolders: () -> Unit) {
     sheetUrl?.let { link ->
         ConfigureSheet(link, onDismiss = { sheetUrl = null }, onQueued = { sheetUrl = null; url = "" })
     }
+}
+
+/** Something saved lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
+@Composable
+private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
+    val ctx = LocalContext.current
+    val player = LocalPlayer.current
+    val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    fun play() {
+        scope.launch {
+            val file = h.filePath?.let(::File)
+            val files = withContext(Dispatchers.IO) { file?.parentFile?.let(MediaFiles::list).orEmpty() }
+            val at = files.indexOf(file)
+            if (at >= 0) player.playFolder(files, at) else Toast.makeText(ctx, "File moved or deleted", Toast.LENGTH_SHORT).show()
+        }
+    }
+    ContentCard(onClick = ::play) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+            Artwork(
+                h.filePath, 48.dp, fallback = if (h.isAudio) Icons.Rounded.MusicNote else Icons.Rounded.Movie, fallbackUrl = h.thumbnail,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton({ menu = true }) {
+                Icon(Icons.Rounded.MoreVert, "Options")
+                DropdownMenu(menu, { menu = false }) {
+                    if (onOpenFolder != null) DropdownMenuItem({ Text("Open folder") }, { menu = false; onOpenFolder() })
+                    DropdownMenuItem({ Text("Delete") }, { menu = false; deleting = true })
+                }
+            }
+        }
+    }
+    if (deleting) DeleteDialog(h, onDismiss = { deleting = false })
 }
 
 /** Download without the sheet, using remembered folders and the saved defaults. */
@@ -230,56 +261,4 @@ private fun Banner(text: String, isError: Boolean) {
     ContentCard(
         containerColor = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
     ) { Text(text, style = MaterialTheme.typography.bodyMedium) }
-}
-
-@Composable
-fun TaskCard(t: TaskState) {
-    val app = LocalApp.current
-    ContentCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-            AsyncImage(
-                t.thumbnail, null,
-                Modifier.size(width = 80.dp, height = 48.dp).clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentScale = ContentScale.Crop,
-            )
-            Column(Modifier.weight(1f)) {
-                Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "${if (t.options.isAudio) "Audio" else if (t.options.type == "video") "Video" else "Command"} → ${t.options.destinationName}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            when (t.status) {
-                TaskStatus.Queued, TaskStatus.Running ->
-                    IconButton({ app.downloads.cancel(t.id) }) { Icon(Icons.Rounded.Cancel, "Cancel") }
-                TaskStatus.Failed, TaskStatus.Canceled -> {
-                    IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, "Retry") }
-                    IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Close, "Dismiss") }
-                }
-                TaskStatus.Done -> Icon(Icons.Rounded.CheckCircle, "Done", tint = MaterialTheme.colorScheme.primary)
-                TaskStatus.Skipped -> Icon(Icons.Rounded.SkipNext, "Skipped", tint = MaterialTheme.colorScheme.tertiary)
-            }
-        }
-        when (t.status) {
-            TaskStatus.Running, TaskStatus.Queued -> {
-                if (t.progress > 0f) LinearProgressIndicator(progress = { t.progress / 100f }, modifier = Modifier.fillMaxWidth())
-                else LinearProgressIndicator(Modifier.fillMaxWidth())
-                val eta = if (t.etaSec > 0) " · ${t.etaSec}s left" else ""
-                Text(
-                    if (t.status == TaskStatus.Queued) "Waiting…" else "${t.progress.toInt()}%$eta  ${t.line.take(60)}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                )
-            }
-            TaskStatus.Failed -> Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                Text(t.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            TaskStatus.Done -> Text(
-                if (t.playlistId != null) t.line else "Saved ${t.files.size} file${if (t.files.size == 1) "" else "s"} · ${t.line}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            else -> Text(t.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
 }

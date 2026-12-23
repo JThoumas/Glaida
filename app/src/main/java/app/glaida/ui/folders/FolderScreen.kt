@@ -6,6 +6,7 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import app.glaida.data.Storage
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.TaskCard
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.player.Artwork
 import app.glaida.ui.player.LocalPlayer
@@ -82,6 +84,10 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
     val finished by remember(id) {
         app.downloads.tasks.map { all -> all.count { it.options.destinationId == id && !it.active } }.distinctUntilChanged()
     }.collectAsState(0)
+    // Newest first, until they're dismissed, as on Home.
+    val tasks by remember(id) {
+        app.downloads.tasks.map { all -> all.filter { it.options.destinationId == id }.reversed() }.distinctUntilChanged()
+    }.collectAsState(emptyList())
     val links by remember(id) { app.db.playlists().observeFor(id) }.collectAsState(emptyList())
     var askLink by remember { mutableStateOf(false) }
     var linkUrl by remember { mutableStateOf<String?>(null) }
@@ -121,6 +127,9 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
                     )
+                }
+                items(tasks, key = { "task-${it.id}" }) {
+                    Box(Modifier.padding(horizontal = Dimens.Gutter, vertical = 4.dp)) { TaskCard(it) }
                 }
                 items(links, key = { "playlist-${it.id}" }) { PlaylistRow(it) }
                 if (list != null && list.isEmpty()) item {
