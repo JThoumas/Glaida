@@ -40,8 +40,11 @@ object InfoFetcher {
         }
     }
 
-    /** YouTube may refuse a quick lookup of a video that a full one can read. Other sites ignore the difference. */
-    internal fun needsFullLookup(error: String?) = error?.contains("ERROR: [youtube]") == true
+    /**
+     * YouTube may refuse a quick lookup of a video that a full one can read, but not when the video is gone. Other sites
+     * ignore the difference.
+     */
+    internal fun needsFullLookup(error: String?) = error != null && error.contains("ERROR: [youtube]") && !PlaylistSync.isGone(error)
 
     /** [quick] skips running YouTube's player script, which takes several seconds and only adds a few formats. */
     private fun lookUp(ctx: Context, url: String, s: Settings, processId: String?, quick: Boolean): MediaInfo {

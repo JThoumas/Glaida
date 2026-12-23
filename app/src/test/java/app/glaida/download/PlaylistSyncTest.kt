@@ -104,6 +104,11 @@ class PlaylistSyncTest {
         assertEquals(Outcome.Failed("Sign in to confirm"), outcome(emptySet(), 0, "ERROR: [youtube] a: Sign in to confirm", plan = untitled))
     }
 
+    @Test fun `deleted videos are unavailable, in both ways YouTube says it`() {
+        val err = "ERROR: [youtube] a: This video is unavailable\nERROR: [youtube] b: Video unavailable"
+        assertEquals(Outcome.UpToDate("Up to date · 2 unavailable"), outcome(emptySet(), 0, err, plan = PlaylistSync.Plan(songs.take(2), 0)))
+    }
+
     @Test fun `the reason is never an unavailable video's error`() {
         val private = "ERROR: [youtube] b: Private video"
         val plan = PlaylistSync.Plan(songs.take(2), 0)

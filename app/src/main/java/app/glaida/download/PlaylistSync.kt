@@ -76,13 +76,13 @@ object PlaylistSync {
      * doesn't turn every sync into a failure. Errors that cookies can fix, like age limits, aren't here.
      */
     private val GONE = Regex(
-        "Private video|Video unavailable|has been removed|no longer available|has been terminated|DRM protected|" +
+        "Private video|Video unavailable|This video is unavailable|has been removed|no longer available|has been terminated|DRM protected|" +
             "available in your country|available from your location",
         RegexOption.IGNORE_CASE,
     )
 
     /** When YouTube limits how much is downloaded, it says "Video unavailable" too, with "try again later". */
-    private fun isGone(error: String) = GONE.containsMatchIn(error) && !error.contains("try again later", ignoreCase = true)
+    internal fun isGone(error: String) = GONE.containsMatchIn(error) && !error.contains("try again later", ignoreCase = true)
 
     private fun unavailable(n: Int) = n.takeIf { it > 0 }?.let { "$it unavailable" }
 
