@@ -24,8 +24,9 @@ object YtDlpEngine {
 
     /** Like [YoutubeDL.execute]. Any number of these can run at the same time. */
     fun execute(
-        ctx: Context, request: YoutubeDLRequest, processId: String? = null, callback: ((Float, Long, String) -> Unit)? = null,
-    ): YoutubeDLResponse = file(ctx).use { YoutubeDL.getInstance().execute(request, processId, callback) }
+        ctx: Context, request: YoutubeDLRequest, processId: String? = null, redirectErrorStream: Boolean = false,
+        callback: ((Float, Long, String) -> Unit)? = null,
+    ): YoutubeDLResponse = file(ctx).use { YoutubeDL.getInstance().execute(request, processId, redirectErrorStream, callback) }
 
     /** Downloads a newer yt-dlp if there is one. It's used from the next run that starts while no other is going on. */
     fun update(ctx: Context, channel: YoutubeDL.UpdateChannel): YoutubeDL.UpdateStatus? {

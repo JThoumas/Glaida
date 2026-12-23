@@ -60,6 +60,7 @@ object RequestBuilder {
         }
 
         r.addOption("--print", "after_move:filepath")
+        ProgressEvent.request(r) // not above, because a custom command's output is shown as it is
         if (s[P.restrictFilenames]) r.addOption("--restrict-filenames") else r.addOption("--windows-filenames")
         r.addOption("-o", outputTemplate(o, s, isPlaylist))
 

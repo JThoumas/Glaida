@@ -90,14 +90,21 @@ object PlaylistSync {
 
     /** yt-dlp's line for one video looks like "ERROR: [youtube] BaW_jenozKc: Private video". */
     private fun errorAbout(e: PlaylistEntry, errors: List<String>): String? {
-        val id = e.archiveKey?.substringAfter(' ') ?: return null
-        return errors.firstOrNull { it.contains("ERROR:") && it.contains("] $id: ") }
+        val key = e.archiveKey ?: return null
+        return errors.firstOrNull { isAbout(it, key) }
     }
+
+    internal fun isAbout(error: String, archiveKey: String) =
+        error.contains("ERROR:") && error.contains("] ${archiveKey.substringAfter(' ')}: ")
+
+    /** What an error line says, without the site and video it's about. */
+    internal fun message(error: String): String =
+        error.substringAfter("ERROR:").trim().replace(Regex("^\\[[^]]+] (\\S+: )?"), "").take(200)
 
     /** The error about one of the [left] videos if there is one, else the last error. */
     private fun reason(errors: List<String>, left: List<PlaylistEntry>): String {
         val line = left.firstNotNullOfOrNull { errorAbout(it, errors) }
             ?: errors.lastOrNull { it.contains("ERROR", true) } ?: errors.lastOrNull() ?: "unknown error"
-        return line.substringAfter("ERROR:").trim().replace(Regex("^\\[[^]]+] (\\S+: )?"), "").take(200)
+        return message(line)
     }
 }
