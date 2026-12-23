@@ -303,12 +303,13 @@ private fun NameTemplateRow() {
 private fun SubtitlesPage() {
     val st = LocalSettingsState.current
     GroupCard {
-        SwitchRow("Download subtitles", P.subtitles)
-        SwitchRow("Embed in video", P.embedSubtitles, enabled = st[P.subtitles])
-        SwitchRow("Keep the subtitle file too", P.keepSubtitles, enabled = st[P.subtitles] && st[P.embedSubtitles])
-        TextPrefRow("Languages", P.subLangs, hint = "en.*,.*-orig", enabled = st[P.subtitles])
-        SwitchRow("Auto-generated captions", P.autoSubtitles, enabled = st[P.subtitles])
-        SwitchRow("Auto-translated captions", P.translatedSubs, enabled = st[P.subtitles])
+        // The rest stays usable while this is off, because subtitles can still be turned on for a single download.
+        SwitchRow("Download subtitles", P.subtitles, "You can change this for each download")
+        SwitchRow("Embed in video", P.embedSubtitles)
+        SwitchRow("Keep the subtitle file too", P.keepSubtitles, enabled = st[P.embedSubtitles])
+        TextPrefRow("Languages", P.subLangs, hint = "en.*,.*-orig")
+        SwitchRow("Auto-generated captions", P.autoSubtitles)
+        SwitchRow("Auto-translated captions", P.translatedSubs)
         ChoiceRow(
             "Convert to", P.convertSubs,
             listOf("none" to "Keep original", "srt" to "SRT", "vtt" to "VTT", "ass" to "ASS", "lrc" to "LRC"),
