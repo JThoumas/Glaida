@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class)
 class ExtractUrlTest {
-    private val link = "https://youtu.be/dQw4w9WgXcQ?si=abc"
+    private val link = "https://youtu.be/BaW_jenozKc?si=abc"
     private fun send(text: String?) = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
 
     @Test fun `shared link`() = assertEquals(link, extractUrl(send(link)))

@@ -1,7 +1,7 @@
 # Glaida
 
 An Android media downloader built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
-[youtubedl-android](https://github.com/JunkFood02/youtubedl-android), with Jetpack Compose UI. Share a link to
+[youtubedl-android](https://github.com/yausername/youtubedl-android), with Jetpack Compose UI. Share a link to
 Glaida or paste it in, pick a format and folder, and it downloads in a foreground service. A built-in player
 plays what you've downloaded, in one of two styles, full screen or as a sheet (Settings > Player).
 
@@ -16,6 +16,17 @@ Download an APK from [Releases](https://github.com/JThoumas/Glaida/releases): `a
 
 Glaida asks GitHub for a newer version when you open it, at most once an hour, and by default downloads it on Wi-Fi.
 Installing always needs your OK. Change this or turn it off in Settings > App updates.
+
+## Privacy
+
+Glaida has no ads, accounts or analytics, and its developer receives no data from it. It connects to:
+
+- the sites whose links you open, or whose sign-in page you use, and the servers they load media and images from
+- GitHub, to look for new versions of Glaida and yt-dlp (the automatic checks can be turned off in Settings)
+- SponsorBlock, only if you turn it on
+
+If you sign in to a site, its cookies are stored in the app's private storage and used for lookups and downloads.
+They are left out of Android backups. Settings and download history can be part of those backups.
 
 ## Build
 
@@ -44,8 +55,10 @@ JDK 17 or later, for example Android Studio's bundled JBR.
 ## Credits
 
 Glaida is inspired by [Seal](https://github.com/JunkFood02/Seal), a yt-dlp app for Android by JunkFood02. Its
-file name templates follow Seal's, and it uses the same author's version of youtubedl-android. Glaida is a
-separate project, not a fork, and isn't affiliated with or endorsed by Seal.
+file name templates follow Seal's. Glaida is a separate project, not a fork.
+
+Glaida isn't affiliated with or endorsed by Seal, yt-dlp, YouTube, Google or any other project or site it works
+with. Their names and trademarks belong to their owners.
 
 The libraries and programs Glaida ships with are listed in [NOTICES](NOTICES).
 
