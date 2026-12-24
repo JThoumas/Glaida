@@ -38,8 +38,11 @@ class MiniPlayerDrag(private val panel: PlayerOverlayState) {
     /** Only a drag that stays near the bar can close it. Swiping the player down from further up stops at the bar. */
     private var fromBar = false
 
-    /** Whether the player is clearly on its way up: by more than half the bar. A few pixels don't count, a finger wavers. */
-    private val opening get() = panel.progress * panel.height > bar / 2
+    /**
+     * Whether the player is clearly on its way up: by more than half the bar, or half of its own way in a tiny window.
+     * A few pixels don't count, a finger wavers.
+     */
+    private val opening get() = panel.progress > 0.5f || panel.progress * panel.height > bar / 2
     private var animation: Job? = null
 
     /** Stops a running animation, so the finger takes over. */

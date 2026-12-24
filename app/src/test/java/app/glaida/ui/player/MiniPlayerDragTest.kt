@@ -133,6 +133,15 @@ class MiniPlayerDragTest {
         assertFalse(full.open)
     }
 
+    @Test fun `it also stops at the bar in a window that's hardly taller than the bar`() {
+        val full = overlay(open = true).apply { height = 40f }
+        val d = MiniPlayerDrag(full).apply { height = 100f; bar = 100f; grab() }
+        d.dragBy(150f)
+        assertEquals(0f, d.down, 0f)
+        assertFalse(d.letGo(velocity = 900f))
+        assertFalse(full.open)
+    }
+
     @Test fun `a finger that jerks back as it lets go still opens it`() {
         for (i in 1..200) {
             val full = overlay().apply { height = 2197f }
