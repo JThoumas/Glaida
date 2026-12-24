@@ -123,6 +123,7 @@ dependencies {
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.webkit)
     implementation(libs.coil.compose)
+    implementation(libs.reorderable)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     implementation(libs.materialkolor)

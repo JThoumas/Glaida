@@ -16,6 +16,17 @@ object Folders {
         return fits.firstOrNull { it.id == defaultId } ?: fits.firstOrNull { it.id == lastId } ?: fits.firstOrNull()
     }
 
+    /**
+     * New names for [selected], in that order: [name] itself for one folder, or "name 1", "name 2" and so on for
+     * several. Skips numbers that would repeat the name of one of the [others].
+     */
+    fun numbered(name: String, selected: List<Long>, others: Collection<String>): Map<Long, String> {
+        if (selected.size == 1) return mapOf(selected[0] to name)
+        val taken = others.mapTo(hashSetOf()) { it.lowercase() }
+        val free = generateSequence(1) { it + 1 }.map { "$name $it" }.filter { it.lowercase() !in taken }
+        return selected.zip(free.take(selected.size).toList()).toMap()
+    }
+
     fun defaultPref(type: String): Pref<Long>? = when (type) {
         "audio" -> P.defaultAudioDestination
         "video" -> P.defaultVideoDestination

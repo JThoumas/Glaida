@@ -1,0 +1,95 @@
+package app.glaida.ui.common
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** What's selected in a list, by key. A long press selects the first item, and it's over when none is left. */
+@Stable
+class Selection<K : Any>(initial: Collection<K> = emptyList()) {
+    var keys by mutableStateOf(initial.toSet())
+        private set
+
+    val active: Boolean get() = keys.isNotEmpty()
+
+    operator fun contains(key: K) = key in keys
+    fun toggle(key: K) { keys = if (key in keys) keys - key else keys + key }
+    fun clear() { keys = emptySet() }
+
+    /** Selects all of [shown], or nothing when they all were already. */
+    fun toggleAll(shown: Collection<K>) { keys = if (keys.containsAll(shown)) emptySet() else shown.toSet() }
+
+    /** Drops what isn't in [shown], so nothing is ever deleted that isn't on the screen's list. */
+    fun keep(shown: Collection<K>) { keys = keys intersect shown.toSet() }
+}
+
+/** Keeps the selection when the phone is turned. [K] has to be something a Bundle can hold. */
+@Composable
+fun <K : Any> rememberSelection(): Selection<K> =
+    rememberSaveable(saver = listSaver<Selection<K>, K>(save = { it.keys.toList() }, restore = { Selection(it) })) { Selection() }
+
+/** Replaces a page's title and buttons while something is selected. */
+class SelectionBar(val count: Int, val onAll: () -> Unit, val onClose: () -> Unit, val actions: @Composable () -> Unit)
+
+/** The bar for this selection in a list of [shown], null while it's loading, or null when nothing is selected. Back ends it. */
+@Composable
+fun <K : Any> Selection<K>.bar(shown: List<K>?, actions: @Composable () -> Unit): SelectionBar? {
+    LaunchedEffect(shown) { if (shown != null) keep(shown) }
+    BackHandler(active) { clear() }
+    return if (active) SelectionBar(keys.size, onAll = { toggleAll(shown.orEmpty()) }, onClose = ::clear, actions) else null
+}
+
+/** The buttons of a [SelectionBar], with Select all in front. */
+@Composable
+internal fun SelectionActions(bar: SelectionBar) {
+    IconButton(bar.onAll) { Icon(Icons.Rounded.SelectAll, "Select all") }
+    bar.actions()
+}
+
+/** Opens an item with a tap and selects it with a long press. While there's a selection, a tap adds or removes it. */
+@Composable
+fun <K : Any> Modifier.selectable(selection: Selection<K>, key: K, onClick: () -> Unit): Modifier {
+    val selecting = selection.active
+    val isSelected = key in selection
+    return combinedClickable(
+        onClickLabel = if (selecting) (if (isSelected) "Deselect" else "Select") else null,
+        onLongClickLabel = "Select",
+        onLongClick = { selection.toggle(key) },
+        onClick = { if (selecting) selection.toggle(key) else onClick() },
+    ).semantics { if (selecting) selected = isSelected }
+}
+
+/** Puts a check mark over an item's picture while it's selected. */
+@Composable
+fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier, corner: Dp = 8.dp, picture: @Composable () -> Unit) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        picture()
+        if (selected) Box(
+            Modifier.matchParentSize().clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary) }
+    }
+}

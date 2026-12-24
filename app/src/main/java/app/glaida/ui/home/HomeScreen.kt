@@ -255,7 +255,7 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
             }
         }
     }
-    if (deleting) DeleteDialog(h, onDismiss = { deleting = false })
+    if (deleting) DeleteDialog(listOf(h), onDismiss = { deleting = false })
 }
 
 /** Download without the sheet, using remembered folders and the saved defaults. */

@@ -30,10 +30,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -128,6 +130,14 @@ class DownloadManager(
         val links = db.playlists().forDestination(d.id).map { it.id }
         dropSyncs { it in links }
         Folders.remove(db, settings, d) { Files.playlistArchive(ctx, it) }
+    }
+
+    /** Cancels the downloads into the folder with this [id] and waits until they have stopped, so none saves a file afterwards. */
+    suspend fun stopInto(id: Long) {
+        val active = _tasks.value.filter { it.active && it.options.destinationId == id }.map { it.id }
+        val running = active.mapNotNull { jobs[it] }
+        active.forEach(::cancel)
+        withTimeoutOrNull(10_000) { running.joinAll() }
     }
 
     private fun dropSyncs(match: (Long) -> Boolean) {

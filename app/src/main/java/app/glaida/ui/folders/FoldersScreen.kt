@@ -1,23 +1,30 @@
 package app.glaida.ui.folders
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -29,35 +36,44 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.glaida.data.FolderMove
 import app.glaida.data.Folders
-import app.glaida.data.MediaFiles
-import app.glaida.data.MediaInfo
+import app.glaida.data.P
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.common.PageFrame
 import app.glaida.ui.common.SectionHeader
-import app.glaida.ui.common.PageScaffold
 import app.glaida.ui.common.StorageAccess
+import app.glaida.ui.common.bar
+import app.glaida.ui.common.count
+import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.common.rememberStorageAccess
-import app.glaida.ui.player.Artwork
+import app.glaida.ui.common.selectable
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import java.io.File
 
 /** Starter folders offered during onboarding and when the list is empty. */
@@ -69,18 +85,28 @@ val starterFolders = listOf(
     Triple("Videos", "Movies/Glaida", "video"),
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FoldersScreen(onOpen: (Long) -> Unit) {
     val app = LocalApp.current
+    val st = LocalSettingsState.current
     val scope = rememberCoroutineScope()
-    val folders by app.db.destinations().observeAll().collectAsState(emptyList())
+    // Null while loading.
+    val saved by app.db.destinations().observeAll().collectAsState(null)
+    // The order on screen, which is ahead of the saved one while a folder is dragged.
+    var folders by remember(saved) { mutableStateOf(saved.orEmpty()) }
     var editing by remember { mutableStateOf<Destination?>(null) }
     var creating by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<Destination?>(null) }
+    var renaming by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val storage = rememberStorageAccess()
     val access = storage.granted
     var dirsVersion by remember { mutableIntStateOf(0) }
     var pendingMove by remember { mutableStateOf<Pair<Destination, FolderMove.Plan>?>(null) }
+    val selection = rememberSelection<Long>()
+    val selected = folders.filter { it.id in selection }
+    val grid = st[P.foldersGrid]
+    LaunchedEffect(Unit) { app.deletedFiles.collect { dirsVersion++ } }
 
     /** Saves [d]; false (with a toast) when another folder took the path in the meantime. */
     suspend fun save(d: Destination): Boolean {
@@ -92,81 +118,102 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
         return true
     }
 
-    PageScaffold("Folders", onBack = null) {
-        if (!access) {
-            ContentCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                    Icon(Icons.Rounded.Warning, null)
-                    Text("${StorageAccess.title} required", style = MaterialTheme.typography.titleMedium)
-                }
-                Text("Glaida needs ${StorageAccess.title.lowercase()} to save downloads to the folders you choose.")
-                Button(storage.request) { Text("Grant access") }
-            }
-        }
-        Text(
-            "Folders you save here show up as choices when you download.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (folders.isEmpty()) EmptyState("No folders yet. Add one, or pick a quick start below.", icon = Icons.Rounded.Folder)
+    fun move(id: Long, delta: Int): Boolean { scope.launch { app.db.destinations().move(id, delta) }; return true }
 
-        folders.forEachIndexed { i, d ->
-            val exists by produceState(true, d.path, access, dirsVersion) { value = withContext(Dispatchers.IO) { File(d.path).isDirectory } }
-            // The card shows the art of the folder's first file, if it has any (D5).
-            val first by produceState<File?>(null, d.path, access, dirsVersion) {
-                value = withContext(Dispatchers.IO) { MediaFiles.list(File(d.path)).firstOrNull() }
+    val gridState = rememberLazyGridState()
+    val drag = rememberReorderableLazyGridState(gridState) { from, to ->
+        val a = folders.indexOfFirst { it.id == from.key }
+        val b = folders.indexOfFirst { it.id == to.key }
+        if (a >= 0 && b >= 0) folders = folders.toMutableList().apply { add(b, removeAt(a)) }
+    }
+    val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+
+    PageFrame(
+        "Folders", onBack = null,
+        actions = {
+            IconButton({ st.set(P.foldersGrid, !grid) }) {
+                if (grid) Icon(Icons.AutoMirrored.Rounded.ViewList, "Show as list") else Icon(Icons.Rounded.GridView, "Show as grid")
             }
-            val firstArt by produceState<File?>(null, first) { value = first?.let { MediaInfo.load(app, it).art } }
-            ContentCard(onClick = { onOpen(d.id) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                        val icon = when (d.kind) { "audio" -> Icons.Rounded.Headphones; "video" -> Icons.Rounded.Movie; else -> Icons.Rounded.Folder }
-                        if (firstArt != null) Artwork(first?.path, 48.dp, fallback = icon)
-                        else Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(d.name, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                Storage.display(d.path) + if (!exists) " · will be created" else "",
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        },
+        selection = selection.bar(remember(saved) { saved?.map { it.id } }) {
+            IconButton({ if (selected.size == 1) editing = selected[0] else renaming = true }) {
+                Icon(Icons.Rounded.Edit, if (selected.size == 1) "Edit" else "Rename")
+            }
+            IconButton({ removing = true }) { Icon(Icons.Rounded.Delete, "Remove") }
+        },
+    ) { pad ->
+        LazyVerticalGrid(
+            if (grid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
+            Modifier.padding(pad).fillMaxSize(), gridState,
+            contentPadding = PaddingValues(Dimens.Gutter, Dimens.Inner, Dimens.Gutter, Dimens.Gutter),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Gap), verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
+        ) {
+            if (!access) item("access", wide) {
+                ContentCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
+                        Icon(Icons.Rounded.Warning, null)
+                        Text("${StorageAccess.title} required", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text("Glaida needs ${StorageAccess.title.lowercase()} to save downloads to the folders you choose.")
+                    Button(storage.request) { Text("Grant access") }
+                }
+            }
+            item("intro", wide) {
+                Text(
+                    "Folders you save here show up as choices when you download. Hold one to select it.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (saved?.isEmpty() == true) item("empty", wide) {
+                EmptyState("No folders yet. Add one, or pick a quick start below.", icon = Icons.Rounded.Folder)
+            }
+
+            itemsIndexed(folders, key = { _, d -> d.id }) { i, d ->
+                ReorderableItem(drag, key = d.id) { dragging ->
+                    FolderCard(
+                        d, grid, selected = d.id in selection, lifted = dragging, version = access to dirsVersion,
+                        modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).selectable(selection, d.id) { onOpen(d.id) }.semantics {
+                            customActions = listOfNotNull(
+                                if (i > 0) CustomAccessibilityAction("Move up") { move(d.id, -1) } else null,
+                                if (i < folders.lastIndex) CustomAccessibilityAction("Move down") { move(d.id, 1) } else null,
                             )
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        IconButton({ scope.launch { app.db.destinations().move(d.id, -1) } }, enabled = i > 0) { Icon(Icons.Rounded.ArrowUpward, "Move up") }
-                        IconButton({ scope.launch { app.db.destinations().move(d.id, 1) } }, enabled = i < folders.lastIndex) { Icon(Icons.Rounded.ArrowDownward, "Move down") }
-                        IconButton({ editing = d }) { Icon(Icons.Rounded.Edit, "Edit") }
-                        IconButton({ deleting = d }) { Icon(Icons.Rounded.Delete, "Remove") }
-                    }
-                }
-            }
-        }
-
-        if (folders.size < 3) {
-            SectionHeader("Quick add")
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                starterFolders.filter { s -> folders.none { it.path == Storage.resolve(s.second) } }.forEach { (n, p, k) ->
-                    AssistChip(
-                        onClick = {
-                            scope.launch {
-                                val dao = app.db.destinations()
-                                dao.insert(Destination(name = n, path = Storage.resolve(p), kind = k, sortOrder = dao.nextOrder()))
-                                if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(Storage.resolve(p)) }; dirsVersion++ }
-                            }
                         },
-                        label = { Text("$n  ·  $p") },
+                        handle = if (selection.active) Modifier.draggableHandle(
+                            onDragStopped = { val ids = folders.map { it.id }; scope.launch { app.db.destinations().reorder(ids) } },
+                        ) else null,
                     )
                 }
             }
-        }
 
-        FilledTonalButton(
-            onClick = { creating = true },
-            modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
-        ) {
-            Icon(Icons.Rounded.Add, null)
-            Spacer(Modifier.width(Dimens.Inner))
-            Text("Add folder")
+            if (saved != null && folders.size < 3) item("quick", wide) {
+                Column {
+                    SectionHeader("Quick add")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
+                        starterFolders.filter { s -> folders.none { it.path == Storage.resolve(s.second) } }.forEach { (n, p, k) ->
+                            AssistChip(
+                                onClick = {
+                                    scope.launch {
+                                        val dao = app.db.destinations()
+                                        dao.insert(Destination(name = n, path = Storage.resolve(p), kind = k, sortOrder = dao.nextOrder()))
+                                        if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(Storage.resolve(p)) }; dirsVersion++ }
+                                    }
+                                },
+                                label = { Text("$n  ·  $p") },
+                            )
+                        }
+                    }
+                }
+            }
+            item("add", wide) {
+                FilledTonalButton(
+                    onClick = { creating = true },
+                    modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
+                ) {
+                    Icon(Icons.Rounded.Add, null)
+                    Spacer(Modifier.width(Dimens.Inner))
+                    Text("Add folder")
+                }
+            }
         }
     }
 
@@ -187,6 +234,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
                     save(d)
                 }
                 creating = false; editing = null
+                selection.clear()
             },
         )
     }
@@ -206,18 +254,15 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
             },
         )
     }
-    deleting?.let { d ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("Remove “${d.name}”?") },
-            text = { Text("This only removes the shortcut. Files already in ${Storage.display(d.path)} are kept.") },
-            confirmButton = { TextButton({ scope.launch { app.downloads.removeFolder(d) }; deleting = null }) { Text("Remove") } },
-            dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
-        )
-    }
+    if (renaming) RenameFoldersDialog(
+        selected, folders.filter { it.id !in selection }.map { it.name }, onDismiss = { renaming = false },
+        onRename = { names -> scope.launch { app.db.destinations().rename(names) }; renaming = false; selection.clear() },
+    )
+    if (removing) RemoveFoldersDialog(
+        selected, onDismiss = { removing = false },
+        onRemove = { files -> app.removeFolders(selected, files); removing = false; selection.clear() },
+    )
 }
-
-private fun count(n: Int, one: String) = "$n $one${if (n == 1) "" else "s"}"
 
 private fun moveQuestion(plan: FolderMove.Plan): String {
     val what = listOfNotNull(
