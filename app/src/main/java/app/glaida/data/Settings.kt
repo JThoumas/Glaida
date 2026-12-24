@@ -137,6 +137,7 @@ object P {
     val prefsVersion = int("prefs_version", 1)
 
     // Remembered choices
+    val foldersGrid = bool("folders_grid", false)
     val lastAudioDestination = long("last_audio_destination", -1L)
     val lastVideoDestination = long("last_video_destination", -1L)
     val lastCommandDestination = long("last_command_destination", -1L)

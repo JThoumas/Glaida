@@ -36,6 +36,20 @@ interface DestinationDao {
     @Query("UPDATE destinations SET sortOrder = :order WHERE id = :id")
     suspend fun setOrder(id: Long, order: Int)
 
+    @Query("UPDATE destinations SET name = :name WHERE id = :id")
+    suspend fun setName(id: Long, name: String)
+
+    /** Renames folders by id, all or none. */
+    @Transaction
+    suspend fun rename(names: Map<Long, String>) = names.forEach { (id, name) -> setName(id, name) }
+
+    /** Puts the folders in the order of [ids]. One that isn't in it, because it was just added, goes last. */
+    @Transaction
+    suspend fun reorder(ids: List<Long>) {
+        val place = ids.withIndex().associate { (i, id) -> id to i }
+        getAll().sortedBy { place[it.id] ?: Int.MAX_VALUE }.forEachIndexed { i, d -> if (d.sortOrder != i) setOrder(d.id, i) }
+    }
+
     /** Moves one folder by [delta] places, reading the current order inside the transaction. */
     @Transaction
     suspend fun move(id: Long, delta: Int) {
@@ -127,6 +141,19 @@ interface HistoryDao {
 
     @Delete
     suspend fun delete(item: HistoryItem)
+
+    @Query("DELETE FROM history WHERE id IN (:ids)")
+    suspend fun deleteIds(ids: List<Long>)
+
+    @Query("DELETE FROM history WHERE filePath IN (:paths)")
+    suspend fun deletePaths(paths: List<String>)
+
+    // SQLite on older phones takes at most 999 values at once.
+    @Transaction
+    suspend fun deleteAll(ids: Collection<Long>) = ids.chunked(900).forEach { deleteIds(it) }
+
+    @Transaction
+    suspend fun deleteFiles(paths: Collection<String>) = paths.chunked(900).forEach { deletePaths(it) }
 
     @Query("DELETE FROM history")
     suspend fun clear()

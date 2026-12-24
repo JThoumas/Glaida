@@ -88,6 +88,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
             c.addListener(listener)
             publish(c)
         }, ContextCompat.getMainExecutor(app))
+        scope.launch { app.deletedFiles.collect(::remove) }
         // The service follows the saved mode; see PlaybackService.
         scope.launch { _mode.drop(1).collect { withContext(NonCancellable) { app.settings.set(P.playMode, it.id) } } }
     }
@@ -143,6 +144,14 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
                 if (currentFolder() == folder) return@launch apply(target)
             }
         }
+    }
+
+    /** Takes deleted files out of the queue. If one of them is playing, the next song that's left follows. */
+    private fun remove(paths: Set<String>) {
+        val c = controller ?: return
+        val current = c.currentMediaItem?.mediaId
+        for (i in c.mediaItemCount - 1 downTo 0) if (c.getMediaItemAt(i).mediaId in paths) c.removeMediaItem(i)
+        if (current in paths) c.recover()
     }
 
     private fun currentFolder(): File? = controller?.currentMediaItem?.let { File(it.mediaId).parentFile }

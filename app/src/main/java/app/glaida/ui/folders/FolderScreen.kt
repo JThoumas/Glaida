@@ -4,13 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.webkit.MimeTypeMap
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,24 +16,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumTopAppBar
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +44,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,11 +51,19 @@ import androidx.core.content.FileProvider
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.Storage
+import app.glaida.data.deleteSongs
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.PageFrame
+import app.glaida.ui.common.Selection
+import app.glaida.ui.common.SelectionMark
 import app.glaida.ui.common.TaskCard
+import app.glaida.ui.common.bar
+import app.glaida.ui.common.count
 import app.glaida.ui.common.formatDuration
+import app.glaida.ui.common.rememberSelection
+import app.glaida.ui.common.selectable
 import app.glaida.ui.player.Artwork
 import app.glaida.ui.player.LocalPlayer
 import app.glaida.ui.sheet.ConfigureSheet
@@ -103,23 +107,22 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
     // The folder was removed while open.
     LaunchedEffect(folders, folder) { if (folders != null && folder == null) onBack() }
 
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            MediumTopAppBar(
-                title = { Text(folder?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
-                actions = {
-                    if (links.isNotEmpty()) {
-                        SyncButton(links, tasks)
-                        IconButton({ showLinks = true }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Linked playlists") }
-                    }
-                    IconButton({ askLink = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Link playlist") }
-                },
-                scrollBehavior = scroll,
-            )
+    LaunchedEffect(Unit) { app.deletedFiles.collect { version++ } }
+    val selection = rememberSelection<String>()
+    val paths = remember(files) { files?.map { it.path } }
+    var deleting by remember { mutableStateOf<List<File>>(emptyList()) }
+
+    PageFrame(
+        folder?.name.orEmpty(), onBack,
+        actions = {
+            if (links.isNotEmpty()) {
+                SyncButton(links, tasks)
+                IconButton({ showLinks = true }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Linked playlists") }
+            }
+            IconButton({ askLink = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Link playlist") }
+        },
+        selection = selection.bar(paths) {
+            IconButton({ deleting = files.orEmpty().filter { it.path in selection } }) { Icon(Icons.Rounded.Delete, "Delete") }
         },
     ) { pad ->
         PullToRefreshBox(
@@ -131,7 +134,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.Gutter)) {
                 item {
                     Text(
-                        folder?.let { Storage.display(it.path) + (list?.let { l -> "  ·  " + count(l.size) } ?: "") }.orEmpty(),
+                        folder?.let { Storage.display(it.path) + (list?.let { l -> "  ·  " + count(l.size, "file") } ?: "") }.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
                     )
@@ -145,12 +148,16 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
                     }
                 }
                 itemsIndexed(list.orEmpty(), key = { _, f -> f.path }) { i, f ->
-                    FileRow(f, playing = now.path == f.path, onClick = { player.playFolder(list.orEmpty(), i) })
+                    FileRow(f, playing = now.path == f.path, selection, onClick = { player.playFolder(list.orEmpty(), i) })
                 }
             }
         }
     }
 
+    if (deleting.isNotEmpty()) DeleteFilesDialog(
+        deleting, onDismiss = { deleting = emptyList() },
+        onDelete = { app.deleteSongs(deleting); selection.clear(); deleting = emptyList() },
+    )
     // Closes once the last one is unlinked, and stays closed when another is linked.
     LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) showLinks = false }
     if (showLinks && links.isNotEmpty()) LinkedPlaylistsSheet(links, tasks, onDismiss = { showLinks = false })
@@ -158,18 +165,38 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
     linkUrl?.let { url -> ConfigureSheet(url, onDismiss = { linkUrl = null }, onQueued = { linkUrl = null }, folder = folder) }
 }
 
-private fun count(n: Int) = "$n file${if (n == 1) "" else "s"}"
+@Composable
+private fun DeleteFilesDialog(files: List<File>, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    val one = files.singleOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (one != null) "Delete “${MediaInfo.peek(one)?.title ?: MediaFiles.baseName(one.name)}”?" else "Delete ${files.size} files?") },
+        text = {
+            Text(
+                if (one != null) "The file is deleted from your device, with its cover and subtitles."
+                else "The files are deleted from your device, with their covers and subtitles.",
+            )
+        },
+        confirmButton = { TextButton(onDelete) { Text("Delete") } },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+    )
+}
 
 @Composable
-private fun FileRow(f: File, playing: Boolean, onClick: () -> Unit) {
+private fun FileRow(f: File, playing: Boolean, selection: Selection<String>, onClick: () -> Unit) {
     val ctx = LocalContext.current
     val info by produceState(MediaInfo.peek(f), f) { value = MediaInfo.load(ctx, f) }
     val video = MediaFiles.isVideo(f.name)
+    val selected = f.path in selection
     val accent = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     ListItem(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-        leadingContent = { Artwork(f.path, 48.dp, fallback = if (video) Icons.Rounded.Movie else Icons.Rounded.MusicNote) },
+        modifier = Modifier.fillMaxWidth().selectable(selection, f.path, onClick),
+        colors = ListItemDefaults.colors(
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        ),
+        leadingContent = {
+            SelectionMark(selected) { Artwork(f.path, 48.dp, fallback = if (video) Icons.Rounded.Movie else Icons.Rounded.MusicNote) }
+        },
         headlineContent = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (playing) Icon(Icons.Rounded.GraphicEq, "Now playing", tint = accent)
@@ -181,7 +208,7 @@ private fun FileRow(f: File, playing: Boolean, onClick: () -> Unit) {
             if (parts.isNotEmpty()) Text(parts.joinToString("  ·  "), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         trailingContent = if (video) {
-            { IconButton({ openExternally(ctx, f) }) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open in video player") } }
+            { IconButton({ openExternally(ctx, f) }, enabled = !selection.active) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open in video player") } }
         } else null,
     )
 }

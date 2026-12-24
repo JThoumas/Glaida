@@ -399,6 +399,7 @@ Kotlin, kotlinx.coroutines, kotlinx.serialization and Compose Multiplatform
   https://github.com/JetBrains/compose-multiplatform
 
 Coil                   https://github.com/coil-kt/coil
+Reorderable            https://github.com/Calvin-LL/Reorderable
 OkHttp                 https://github.com/square/okhttp
 Okio                   https://github.com/square/okio
 Accompanist            https://github.com/google/accompanist

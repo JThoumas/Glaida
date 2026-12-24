@@ -98,4 +98,26 @@ class DestinationDaoTest {
         add("a", 5)
         assertEquals(6, dao.nextOrder())
     }
+
+    @Test fun `reorder puts folders in the given order and unknown ones last`() = runTest {
+        val a = add("a"); val b = add("b"); val c = add("c"); add("new")
+        dao.reorder(listOf(c, 999, a, b))
+        assertEquals(listOf("c", "a", "b", "new"), names())
+        assertEquals(listOf(0, 1, 2, 3), dao.getAll().map { it.sortOrder })
+    }
+
+    @Test fun `rename changes only the names`() = runTest {
+        val a = add("a"); add("b"); val c = add("c")
+        dao.rename(mapOf(a to "Car 1", c to "Car 2"))
+        assertEquals(listOf("Car 1" to "/s/a", "b" to "/s/b", "Car 2" to "/s/c"), dao.getAll().map { it.name to it.path })
+    }
+
+    @Test fun `history is deleted by id and by file`() = runTest {
+        val history = db.history()
+        val ids = List(2000) { history.insert(item("$it", null)) }
+        history.insert(item("keep", null))
+        history.deleteAll(ids.take(1000))
+        history.deleteFiles(List(1999) { "/s/$it" })
+        assertEquals(listOf("1999", "keep"), history.observeAll().first().map { it.title }.sorted())
+    }
 }

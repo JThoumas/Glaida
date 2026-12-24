@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.GlaidaApp
 import app.glaida.data.Pref
@@ -225,26 +229,9 @@ fun NavRow(title: String, summary: String?, icon: ImageVector, onClick: () -> Un
  * bar; pages you drill into get a medium bar that collapses as you scroll. The root scaffold already pads for
  * the navigation bar, so this one adds no insets of its own.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    val scroll = if (onBack == null) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            if (onBack == null) {
-                TopAppBar(title = { Text(title) }, actions = { actions() }, scrollBehavior = scroll)
-            } else {
-                MediumTopAppBar(
-                    title = { Text(title) },
-                    navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
-                    actions = { actions() },
-                    scrollBehavior = scroll,
-                )
-            }
-        },
-    ) { pad ->
+    PageFrame(title, onBack, actions) { pad ->
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState())
                 .padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
@@ -254,6 +241,32 @@ fun PageScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable () -
             Spacer(Modifier.height(Dimens.Gutter))
         }
     }
+}
+
+/** [PageScaffold] for content that scrolls by itself, such as a lazy list. A [selection] takes over the title bar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PageFrame(
+    title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}, selection: SelectionBar? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val scroll = if (onBack == null) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val text = @Composable { Text(selection?.let { "${it.count} selected" } ?: title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    val navigation = @Composable {
+        if (selection != null) IconButton(selection.onClose) { Icon(Icons.Rounded.Close, "Stop selecting") }
+        else if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+    }
+    val buttons: @Composable RowScope.() -> Unit = { if (selection != null) SelectionActions(selection) else actions() }
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            // The same bar with and without a selection, so the list doesn't jump under the finger.
+            if (onBack == null) TopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
+            else MediumTopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
+        },
+        content = content,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -271,3 +284,6 @@ fun formatDuration(sec: Long): String {
     val h = sec / 3600; val m = (sec % 3600) / 60; val s = sec % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
+
+/** "1 file", "2 files". */
+fun count(n: Int, one: String) = "$n $one${if (n == 1) "" else "s"}"

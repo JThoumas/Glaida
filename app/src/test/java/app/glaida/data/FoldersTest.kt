@@ -59,4 +59,13 @@ class FoldersTest {
         assertEquals(P.defaultVideoDestination, Folders.defaultPref("video"))
         assertNull(Folders.defaultPref("command"))
     }
+
+    @Test fun `one folder gets the name as it is`() =
+        assertEquals(mapOf(4L to "Car"), Folders.numbered("Car", listOf(4), listOf("Car")))
+
+    @Test fun `several folders get numbers in their order`() =
+        assertEquals(mapOf(4L to "Car 1", 2L to "Car 2"), Folders.numbered("Car", listOf(4, 2), listOf("Music")))
+
+    @Test fun `numbers of other folders are skipped`() =
+        assertEquals(mapOf(4L to "Car 2", 2L to "Car 4"), Folders.numbered("Car", listOf(4, 2), listOf("car 1", "Car 3")))
 }

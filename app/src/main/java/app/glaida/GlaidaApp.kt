@@ -15,6 +15,7 @@ import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -32,6 +33,9 @@ class GlaidaApp : Application() {
     /** Becomes true once yt-dlp, ffmpeg and aria2c have been unpacked. */
     val ready = MutableStateFlow(false)
     val initError = MutableStateFlow<String?>(null)
+
+    /** The paths of files that were just deleted, for the play queue and the lists that show them. */
+    val deletedFiles = MutableSharedFlow<Set<String>>()
 
     override fun onCreate() {
         super.onCreate()
