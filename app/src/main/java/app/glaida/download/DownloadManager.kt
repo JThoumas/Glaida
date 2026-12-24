@@ -224,7 +224,8 @@ class DownloadManager(
         job.start()
     }
 
-    private fun canceled(id: String) {
+    /** Locked from the check on, or a download that gets done at this very moment would end up as canceled. */
+    private fun canceled(id: String) = synchronized(batch) {
         // Usually twice: when it's asked for, and when it has stopped.
         if (_tasks.value.any { it.id == id && it.active }) end(id) { it.ended(TaskStatus.Canceled, "Canceled") }
     }

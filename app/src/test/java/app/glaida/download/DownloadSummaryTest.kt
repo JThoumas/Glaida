@@ -35,6 +35,13 @@ class DownloadSummaryTest {
         assertEquals(Summary("Mix", "Up to date", "Up to date", 1), summary(listOf(task("Mix", TaskStatus.Skipped, "Up to date", sync = true))))
     }
 
+    @Test fun `one playlist also says what became of its songs`() {
+        val mix = task("Mix", TaskStatus.Done, "Saved 31 files · 1 unavailable").copy(isPlaylist = true)
+        assertEquals(Summary("Saved to Music", "Mix", "Mix\nSaved 31 files · 1 unavailable", 1), summary(listOf(mix)))
+        val there = task("Mix", TaskStatus.Skipped, "Already in Music, some items failed").copy(isPlaylist = true)
+        assertEquals(Summary("Already downloaded", "Mix", "Mix\nAlready in Music, some items failed", 1), summary(listOf(there)))
+    }
+
     @Test fun `several are counted, and the failed ones come first when it's unfolded`() {
         val s = summary(listOf(saved("A"), saved("B"), failed("C"), saved("D"), saved("E")))!!
         assertEquals("4 saved, 1 failed", s.title)

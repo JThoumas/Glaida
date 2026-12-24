@@ -50,10 +50,11 @@ internal fun summary(tasks: List<TaskState>): Summary? {
         },
         folder = folder(all),
     )
+    val details = if (one.isPlaylist && one.line.isNotBlank()) "${one.title}\n${one.line}" else one.title
     return when {
         one.status == TaskStatus.Failed -> Summary("Download failed", one.title, "${one.title}\n${one.error.orEmpty()}", folder(all))
         one.playlistId != null -> Summary(one.title, one.line, one.line, folder(all))
-        one.status == TaskStatus.Done -> Summary("Saved to ${one.options.destinationName}", one.title, one.title, folder(all))
-        else -> Summary("Already downloaded", one.title, one.title, folder(all))
+        one.status == TaskStatus.Done -> Summary("Saved to ${one.options.destinationName}", one.title, details, folder(all))
+        else -> Summary("Already downloaded", one.title, details, folder(all))
     }
 }
