@@ -113,6 +113,12 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         if (mode.value.allFolders) matchQueueToMode()
     }
 
+    /** Stops playing and empties the queue, which also takes the notification away. */
+    fun close() {
+        requeue?.cancel()
+        controller?.run { stop(); clearMediaItems() }
+    }
+
     fun togglePlay() { controller?.run { if (isPlaying) pause() else { if (playbackState == Player.STATE_ENDED) seekTo(0); recover(); play() } } }
     fun next() { controller?.run { seekToNextMediaItem(); recover() } }
     /** Goes back to the start of the song, or to the previous one when it has only just started. */
