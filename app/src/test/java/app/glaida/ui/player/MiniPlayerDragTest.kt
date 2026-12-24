@@ -96,6 +96,34 @@ class MiniPlayerDragTest {
         assertEquals(0f, full.progress, 0f)
     }
 
+    @Test fun `a short pull up and a flick back down doesn't close the player either`() {
+        val full = overlay().apply { height = 2197f }
+        val d = drag(full).apply { bar = 168f }
+        d.dragBy(-90f)
+        d.dragBy(120f)
+        assertEquals(0f, d.down, 0f)
+        assertFalse(d.letGo(velocity = 3000f))
+        assertEquals(0f, full.progress, 0f)
+    }
+
+    @Test fun `a few pixels up before the flick down still close it`() {
+        val full = overlay().apply { height = 2197f }
+        val d = drag(full).apply { bar = 168f }
+        d.dragBy(-20f)
+        d.dragBy(60f)
+        assertTrue(d.letGo(velocity = 3000f))
+    }
+
+    @Test fun `catching the player on its way back down doesn't close it`() {
+        val full = overlay()
+        val d = drag(full)
+        d.dragBy(-80f)
+        d.grab()
+        d.dragBy(120f)
+        assertEquals(0f, d.down, 0f)
+        assertFalse(d.letGo(velocity = 3000f))
+    }
+
     @Test fun `pulling the open player down stops at the bar`() {
         val full = overlay(open = true)
         val d = drag(full)
