@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
@@ -27,11 +26,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -47,13 +44,8 @@ import app.glaida.player.PlayMode
 import app.glaida.player.PlayerConnection
 import app.glaida.ui.folders.FolderScreen
 import app.glaida.ui.folders.FoldersScreen
-import app.glaida.ui.player.ClassicPlayer
-import app.glaida.ui.player.FullScreenPlayer
 import app.glaida.ui.player.LocalPlayer
-import app.glaida.ui.player.MiniPlayer
-import app.glaida.ui.player.ModernPlayer
-import app.glaida.ui.player.PlayerDesign
-import app.glaida.ui.player.SheetPlayer
+import app.glaida.ui.player.PlayerPanel
 import app.glaida.ui.player.rememberPlayerOverlayState
 import app.glaida.ui.history.HistoryScreen
 import app.glaida.ui.home.HomeScreen
@@ -63,7 +55,6 @@ import app.glaida.ui.settings.SettingsHome
 import app.glaida.ui.settings.SettingsPage
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.theme.GlaidaTheme
-import kotlinx.coroutines.launch
 
 /** A link shared to Glaida. Not a data class: sharing the same link twice is two shares, each with its own sheet. */
 private class Share(val url: String) {
@@ -172,34 +163,22 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
     val showBar = route in tabs.map { it.route }
 
     val sheet = LocalSettingsState.current[P.playerSize] == "sheet"
-    val scope = rememberCoroutineScope()
-    val fullPlayer = rememberPlayerOverlayState()
-    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    val classic = LocalSettingsState.current[P.playerStyle] == "classic"
+    val playerState = rememberPlayerOverlayState()
     // A shared link's sheet, and then its progress on Home, are what matters now. `visible` and not `open`: a player that
     // was caught while closing could still settle open.
-    LaunchedEffect(shared) { if (shared != null) { sheetOpen = false; if (fullPlayer.visible) fullPlayer.go(false) } }
+    LaunchedEffect(shared) { if (shared != null && playerState.visible) playerState.go(false) }
     LaunchedEffect(folder) {
         if (folder == null) return@LaunchedEffect
-        sheetOpen = false
         nav.navigate("folder/$folder") { popUpTo("home") }
-        if (fullPlayer.visible) fullPlayer.go(false)
+        if (playerState.visible) playerState.go(false)
         onFolderOpened()
     }
 
     Scaffold(
-        // While the full screen player covers it, the app below isn't drawn and TalkBack doesn't read it.
-        modifier = Modifier
-            .onSizeChanged { fullPlayer.height = it.height.toFloat().coerceAtLeast(1f) }
-            .drawWithContent { if (!fullPlayer.covers) drawContent() }
-            .then(if (fullPlayer.covers) Modifier.clearAndSetSemantics {} else Modifier),
         bottomBar = {
-            Column {
-                // Not on the cookie login page, which needs the whole screen for the web view.
-                if (route != "cookies") MiniPlayer(
-                    insetBottom = !showBar,
-                    full = fullPlayer.takeUnless { sheet },
-                    onOpen = { if (sheet) sheetOpen = true else scope.launch { fullPlayer.go(true) } },
-                )
+            // Not on the cookie login page, which needs the whole screen for the web view.
+            PlayerPanel(playerState, sheet, classic, shown = route != "cookies") {
                 if (showBar) NavigationBar {
                     tabs.forEach { t ->
                         NavigationBarItem(
@@ -217,7 +196,13 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
             }
         },
     ) { pad ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(bottom = pad.calculateBottomPadding())) {
+        NavHost(
+            nav, startDestination = "home",
+            // Behind the open player, the app isn't drawn if it's covered, and TalkBack doesn't read it.
+            modifier = Modifier.padding(bottom = pad.calculateBottomPadding())
+                .drawWithContent { if (sheet || !playerState.settled) drawContent() }
+                .then(if (playerState.settled) Modifier.clearAndSetSemantics {} else Modifier),
+        ) {
             composable("home") {
                 HomeScreen(
                     onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } },
@@ -243,11 +228,6 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
             composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
         }
     }
-
-    val classic = LocalSettingsState.current[P.playerStyle] == "classic"
-    val design: PlayerDesign = { np, colors, settled -> if (classic) ClassicPlayer(np, colors, fullScreen = !sheet) else ModernPlayer(np, colors, settled) }
-    if (!sheet) FullScreenPlayer(fullPlayer, design)
-    else if (sheetOpen) SheetPlayer(onDismiss = { sheetOpen = false }, tall = !classic, design)
 
     // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet.
     shared?.let { share ->

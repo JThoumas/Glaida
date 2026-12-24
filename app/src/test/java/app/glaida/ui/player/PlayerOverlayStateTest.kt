@@ -50,7 +50,7 @@ class PlayerOverlayStateTest {
         frames(5)
         val scroll = playerScroll(state, flick = 400f)
         scroll.onPreScroll(Offset(0f, -1000f), NestedScrollSource.UserInput)
-        assertTrue(state.covers)
+        assertTrue(state.settled)
 
         val fling = launch { assertEquals("the list keeps its flick", Velocity.Zero, scroll.onPreFling(Velocity(0f, 900f))) }
         frames(200)
@@ -67,6 +67,6 @@ class PlayerOverlayStateTest {
         assertEquals(100f, down.y, 0.01f)
         val up = scroll.onPreScroll(Offset(0f, -250f), NestedScrollSource.UserInput)
         assertEquals(-100f, up.y, 0.01f)
-        assertTrue(state.covers)
+        assertTrue(state.settled)
     }
 }

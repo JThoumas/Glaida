@@ -1,5 +1,6 @@
 package app.glaida.ui.player
 
+import androidx.compose.foundation.MarqueeDefaults
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,36 +51,36 @@ import app.glaida.ui.common.formatDuration
 import java.io.File
 import kotlinx.coroutines.flow.first
 
-/** The design with the whole cover and the waveform. It fills its place, so that has to have a height. [settled]: see [PlayerDesign]. */
+/** The design with the whole cover and the waveform. It fills its place, so that has to have a height. */
 @Composable
-internal fun ModernPlayer(np: NowPlaying, colors: PlayerColors, settled: () -> Boolean) {
+internal fun ModernPlayer(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val edge = Dimens.Gutter + Dimens.Inner
         val short = maxHeight < 640.dp
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            CoverPager(np, Modifier.weight(1f).fillMaxHeight())
+            CoverPager(np, flight, Modifier.weight(1f).fillMaxHeight())
             Column(Modifier.weight(1f).fillMaxHeight().padding(end = edge), verticalArrangement = Arrangement.Center) {
-                Controls(np, colors, settled, compact = true)
+                Controls(np, colors, state, compact = true)
             }
         } else Column(Modifier.fillMaxSize()) {
-            CoverPager(np, Modifier.weight(1f).fillMaxWidth())
+            CoverPager(np, flight, Modifier.weight(1f).fillMaxWidth())
             Column(Modifier.fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
-                Controls(np, colors, settled, compact = short)
+                Controls(np, colors, state, compact = short)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, settled: () -> Boolean, compact: Boolean) {
+private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, compact: Boolean) {
     val player = LocalPlayer.current
     val gap = if (compact) Dimens.Inner / 2 else Dimens.Gutter
 
-    Text(np.title, Modifier.basicMarquee(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Title(np.title, moving = state.settled)
     // Always there, so the controls don't move between songs with and without an artist.
     Text(np.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(gap))
-    Seek(np, colors, settled)
+    Seek(np, colors, state)
     Spacer(Modifier.height(gap))
     val name = rememberModeName()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -97,6 +98,15 @@ private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, settled: 
     Volume(colors, Modifier.padding(top = gap))
 }
 
+/** A long title moves through, but not while nobody can see it. */
+@Composable
+private fun Title(text: String, moving: Boolean) {
+    Text(
+        text, Modifier.basicMarquee(iterations = if (moving) MarqueeDefaults.Iterations else 0),
+        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+    )
+}
+
 @Composable
 private fun Transport(icon: ImageVector, label: String, size: Dp, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(onClick, Modifier.size(size), enabled = enabled) { Icon(icon, label, Modifier.size(size * 0.8f)) }
@@ -104,10 +114,10 @@ private fun Transport(icon: ImageVector, label: String, size: Dp, enabled: Boole
 
 /** The waveform, with the times and the quality below it. */
 @Composable
-private fun Seek(np: NowPlaying, colors: PlayerColors, settled: () -> Boolean) {
+private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
     val player = LocalPlayer.current
     val ctx = LocalContext.current
-    val pos = rememberPosition(player, np, smooth = true)
+    val pos = rememberPosition(player, np, smooth = state.settled, active = state.visible)
     // While dragging, the bar shows the finger's place and seeks once on release.
     val scrub = remember(np.path) { mutableStateOf<Float?>(null) }
     val duration = np.durationMs.coerceAtLeast(1L)
@@ -115,7 +125,7 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, settled: () -> Boolean) {
     var wave by remember(np.path) { mutableStateOf<FloatArray?>(null) }
     LaunchedEffect(np.path) {
         // Decoding waits until the player is all the way up, to keep the movement smooth. A short pull down doesn't stop it.
-        snapshotFlow(settled).first { it }
+        snapshotFlow { state.settled }.first { it }
         wave = np.path?.let { Waveform.load(ctx, File(it)) }
     }
     val seconds by remember(np.path, duration) {
