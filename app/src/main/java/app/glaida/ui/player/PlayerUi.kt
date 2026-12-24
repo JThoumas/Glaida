@@ -6,18 +6,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,9 +42,14 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -107,26 +117,38 @@ internal fun rememberPosition(player: PlayerConnection, np: NowPlaying, smooth: 
 }
 
 /**
- * The bar above the navigation bar while something is queued. Tapping it or swiping it up opens the full player;
- * [modifier] is where the swipe comes from. [insetBottom] when no nav bar is below it.
+ * The bar above the navigation bar while something is queued. Tapping it or swiping it up opens the full player,
+ * and swiping it down stops playing and closes it. [full] is null when the player is a sheet. [insetBottom] when no nav
+ * bar is below it.
  */
 @Composable
-fun MiniPlayer(insetBottom: Boolean, modifier: Modifier, onOpen: () -> Unit) {
+fun MiniPlayer(insetBottom: Boolean, full: PlayerOverlayState?, onOpen: () -> Unit) {
     val player = LocalPlayer.current
     val np by player.state.collectAsState()
     if (np.path == null) return
     val pos = rememberPosition(player, np, smooth = false)
     val quality = rememberQuality(np.path)
+    val drag = remember(full) { MiniPlayerDrag(full) }
+    // In landscape, the phone's navigation buttons can be at the side.
+    val sides = if (insetBottom) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal
 
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
-        Column(if (insetBottom) Modifier.navigationBarsPadding() else Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // The drag comes before the layer, so what it measures doesn't move with the bar.
+        modifier = Modifier.fillMaxWidth().onSizeChanged { drag.height = it.height.toFloat().coerceAtLeast(1f) }
+            .dragsMiniPlayer(drag, onOpen, player::close)
+            .graphicsLayer { translationY = drag.down; alpha = 1f - drag.down / drag.height },
+    ) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(sides))) {
             LinearProgressIndicator(
                 progress = { if (np.durationMs > 0) (pos.longValue.toFloat() / np.durationMs).coerceIn(0f, 1f) else 0f },
                 modifier = Modifier.fillMaxWidth().height(2.dp),
                 drawStopIndicator = {},
             )
             Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Open player") { onOpen() }.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
+                Modifier.fillMaxWidth().clickable(onClickLabel = "Open player") { onOpen() }
+                    .semantics { customActions = listOf(CustomAccessibilityAction("Close player") { player.close(); true }) }
+                    .padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
             ) {
                 Artwork(np.path, 44.dp)
@@ -142,10 +164,13 @@ fun MiniPlayer(insetBottom: Boolean, modifier: Modifier, onOpen: () -> Unit) {
                         }
                     }
                 }
-                IconButton(player::togglePlay) {
-                    Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play")
+                Row {
+                    IconButton(player::previous) { Icon(Icons.Rounded.SkipPrevious, "Previous") }
+                    IconButton(player::togglePlay) {
+                        Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play")
+                    }
+                    IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next") }
                 }
-                IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next") }
             }
         }
     }

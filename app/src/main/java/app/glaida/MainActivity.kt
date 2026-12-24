@@ -54,9 +54,7 @@ import app.glaida.ui.player.MiniPlayer
 import app.glaida.ui.player.ModernPlayer
 import app.glaida.ui.player.PlayerDesign
 import app.glaida.ui.player.SheetPlayer
-import app.glaida.ui.player.dragsPlayer
 import app.glaida.ui.player.rememberPlayerOverlayState
-import app.glaida.ui.player.swipesUp
 import app.glaida.ui.history.HistoryScreen
 import app.glaida.ui.home.HomeScreen
 import app.glaida.ui.onboarding.Onboarding
@@ -199,7 +197,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
                 // Not on the cookie login page, which needs the whole screen for the web view.
                 if (route != "cookies") MiniPlayer(
                     insetBottom = !showBar,
-                    modifier = if (sheet) Modifier.swipesUp { sheetOpen = true } else Modifier.dragsPlayer(fullPlayer),
+                    full = fullPlayer.takeUnless { sheet },
                     onOpen = { if (sheet) sheetOpen = true else scope.launch { fullPlayer.go(true) } },
                 )
                 if (showBar) NavigationBar {

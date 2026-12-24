@@ -84,19 +84,6 @@ class PlayerOverlayState(open: Boolean) {
 fun rememberPlayerOverlayState(): PlayerOverlayState =
     rememberSaveable(saver = Saver({ it.open }, { PlayerOverlayState(it) })) { PlayerOverlayState(false) }
 
-/** Calls [onUp] after a swipe up. For the sheet, which can't be pulled up with the finger from outside. */
-@Composable
-fun Modifier.swipesUp(onUp: () -> Unit): Modifier {
-    val flick = with(LocalDensity.current) { 400.dp.toPx() }
-    val far = with(LocalDensity.current) { 48.dp.toPx() }
-    val moved = remember { mutableFloatStateOf(0f) }
-    return draggable(
-        rememberDraggableState { moved.floatValue += it }, Orientation.Vertical,
-        onDragStarted = { moved.floatValue = 0f },
-        onDragStopped = { if (it < -flick || (moved.floatValue < -far && it < flick)) onUp() },
-    )
-}
-
 /** Lets a vertical drag here pull the full player up or down with the finger. */
 @Composable
 fun Modifier.dragsPlayer(state: PlayerOverlayState): Modifier {
