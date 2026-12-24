@@ -3,15 +3,11 @@ package app.glaida.ui.player
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -42,8 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -52,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -60,9 +53,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -130,52 +122,21 @@ internal fun Backdrop(cover: Cover?, colors: PlayerColors, modifier: Modifier = 
     }
 }
 
-/** The covers of this song and its neighbors in a row. Letting go of a swipe past a quarter changes the song. [square] crops them. */
-@Composable
-internal fun CoverPager(np: NowPlaying, modifier: Modifier, square: Boolean = false) {
-    val player = LocalPlayer.current
-    val path = np.path ?: return
-    var width by remember { mutableIntStateOf(1) }
-    // Belongs to the song: once the next one is current, its cover is in the middle without moving.
-    val shift = remember(path) { mutableFloatStateOf(0f) }
-    val flick = with(LocalDensity.current) { 400.dp.toPx() }
+/** The space around a cover that isn't square, and the corners of every cover. */
+internal object CoverSpace {
+    val Horizontal = Dimens.Gutter + Dimens.Inner
+    val Vertical = Dimens.Gutter
+    val Corner = 28.dp
+}
 
-    Box(
-        modifier.clipToBounds().onSizeChanged { width = it.width.coerceAtLeast(1) }.draggable(
-            rememberDraggableState { d ->
-                val to = shift.floatValue + d
-                val nothingThere = (to > 0 && np.previousPath == null) || (to < 0 && np.nextPath == null)
-                shift.floatValue += if (nothingThere) d / 4 else d
-            },
-            Orientation.Horizontal,
-            onDragStopped = { v ->
-                val at = shift.floatValue
-                val step = when {
-                    np.nextPath != null && at < 0 && (v < -flick || (at < -width / 4f && v < flick)) -> 1
-                    np.previousPath != null && at > 0 && (v > flick || (at > width / 4f && v > -flick)) -> -1
-                    else -> 0
-                }
-                animate(at, -step * width.toFloat(), v, tween(220)) { x, _ -> shift.floatValue = x }
-                // The song may have ended by itself during the animation.
-                if (step != 0 && player.state.value.path == path) {
-                    if (step > 0) player.next() else player.previousSong()
-                    delay(1000)
-                    shift.floatValue = 0f // Still the same song, so the change didn't work.
-                }
-            },
-        ),
-    ) {
-        val slots = listOf(np.previousPath to -1, path to 0, np.nextPath to 1)
-        val seen = mutableMapOf<String, Int>()
-        slots.sortedBy { it.second != 0 }.forEach { (p, slot) ->
-            if (p == null) return@forEach
-            // Keeps each loaded picture when the songs move up by one. Two songs on repeat are each other's both neighbors.
-            val copy = seen.merge(p, 1, Int::plus)
-            key(p, copy) {
-                CoverArt(p, square, Modifier.fillMaxSize().graphicsLayer { translationX = shift.floatValue + slot * size.width })
-            }
-        }
-    }
+/** The covers of this song and its neighbors in a row, for swiping to another song. [square] crops them. */
+@Composable
+internal fun CoverPager(np: NowPlaying, flight: CoverFlight, modifier: Modifier, square: Boolean = false) {
+    val swipe = rememberSongSwipe(np.path)
+    SongRow(
+        np, swipe,
+        modifier.onPlaced(flight::pagerIsAt).swipesSongs(swipe, np).graphicsLayer { alpha = if (flight.flying) 0f else 1f },
+    ) { path, _ -> CoverArt(path, square, Modifier.fillMaxSize()) }
 }
 
 /** The whole cover in its own proportions, or cropped to fill a [square] place. */
@@ -183,8 +144,8 @@ internal fun CoverPager(np: NowPlaying, modifier: Modifier, square: Boolean = fa
 private fun CoverArt(path: String, square: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
     val loaded by produceState(Covers.peek(path), path) { value = Covers.load(ctx, path) }
-    val shape = RoundedCornerShape(28.dp)
-    val space = if (square) Modifier else Modifier.padding(horizontal = Dimens.Gutter + Dimens.Inner, vertical = Dimens.Gutter)
+    val shape = RoundedCornerShape(CoverSpace.Corner)
+    val space = if (square) Modifier else Modifier.padding(horizontal = CoverSpace.Horizontal, vertical = CoverSpace.Vertical)
     Box(modifier.then(space), contentAlignment = Alignment.Center) {
         val l = loaded ?: return@Box
         val cover = l.cover

@@ -4,9 +4,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -29,7 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 
-/** How far the full player is pulled up over the app: 0 is closed, 1 covers the screen. */
+/** How far the player is pulled up: 0 is the bar at the bottom, 1 is the open player. */
 @Stable
 class PlayerOverlayState(open: Boolean) {
     /** Where it is going to, or already is. */
@@ -38,12 +35,12 @@ class PlayerOverlayState(open: Boolean) {
     var progress by mutableFloatStateOf(if (open) 1f else 0f)
         private set
 
-    /** The height of the screen in pixels, for turning a drag into [progress]. Known before the first drag starts. */
+    /** How far the panel's top edge travels in pixels, for turning a drag into [progress]. Known before the first drag starts. */
     var height = 1f
 
     val visible by derivedStateOf { progress > 0f }
-    /** Nothing of the app below shows. */
-    val covers by derivedStateOf { progress >= 1f }
+    /** All the way up. */
+    val settled by derivedStateOf { progress >= 1f }
 
     private val mutex = MutatorMutex()
     private var animation: Job? = null
@@ -84,20 +81,9 @@ class PlayerOverlayState(open: Boolean) {
 fun rememberPlayerOverlayState(): PlayerOverlayState =
     rememberSaveable(saver = Saver({ it.open }, { PlayerOverlayState(it) })) { PlayerOverlayState(false) }
 
-/** Lets a vertical drag here pull the full player up or down with the finger. */
-@Composable
-fun Modifier.dragsPlayer(state: PlayerOverlayState): Modifier {
-    val flick = with(LocalDensity.current) { 400.dp.toPx() }
-    return draggable(
-        rememberDraggableState { state.dragBy(it) }, Orientation.Vertical,
-        onDragStarted = { state.grab() },
-        onDragStopped = { state.settle(it, flick) },
-    )
-}
-
 /**
- * The same for a list inside the player that scrolls up and down: it takes every vertical drag that starts on it, also
- * when there is nothing to scroll. What it doesn't use itself moves the player.
+ * For a list inside the player that scrolls up and down: it takes every vertical drag that starts on it, also when there
+ * is nothing to scroll. What it doesn't use itself moves the player.
  */
 @Composable
 fun Modifier.scrollsPlayer(state: PlayerOverlayState): Modifier {
@@ -108,7 +94,7 @@ fun Modifier.scrollsPlayer(state: PlayerOverlayState): Modifier {
 internal fun playerScroll(state: PlayerOverlayState, flick: Float) = object : NestedScrollConnection {
     // On the way back up, the player goes first.
     override fun onPreScroll(available: Offset, source: NestedScrollSource) =
-        if (available.y < 0 && !state.covers) drag(available, source) else Offset.Zero
+        if (available.y < 0 && !state.settled) drag(available, source) else Offset.Zero
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
         if (available.y > 0) drag(available, source) else Offset.Zero
@@ -119,7 +105,7 @@ internal fun playerScroll(state: PlayerOverlayState, flick: Float) = object : Ne
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        if (state.covers) {
+        if (state.settled) {
             if (!state.open) state.go(true) // Pulled back up while it was closing.
             return Velocity.Zero
         }

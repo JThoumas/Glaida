@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,10 +41,11 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.MediaQuality
 import app.glaida.data.Quality
@@ -87,26 +88,31 @@ fun Artwork(
     }
 }
 
+/** What's known about the media file at [path], or null while loading. */
+@Composable
+internal fun rememberInfo(path: String?): MediaInfo.Info? {
+    val ctx = LocalContext.current
+    val info by produceState(path?.let { MediaInfo.peek(File(it)) }, path) {
+        // On a track change, don't leave the previous file's up while this one loads.
+        value = path?.let { MediaInfo.peek(File(it)) }
+        value = path?.let { MediaInfo.load(ctx, File(it)) }
+    }
+    return info
+}
+
 /** Format and quality of the media file at [path], or null while loading and when it can't be read. */
 @Composable
-internal fun rememberQuality(path: String?): Quality? {
-    val ctx = LocalContext.current
-    val q by produceState(path?.let { MediaInfo.peek(File(it))?.quality }, path) {
-        // On a track change, don't leave the previous file's label up while this one loads.
-        value = path?.let { MediaInfo.peek(File(it))?.quality }
-        value = path?.let { MediaInfo.load(ctx, File(it)).quality }
-    }
-    return q
-}
+internal fun rememberQuality(path: String?): Quality? = rememberInfo(path)?.quality
 
 /**
  * Position in ms. The player doesn't push position updates, so it's read while playing (on every frame if [smooth],
- * else twice a second) and after every jump, which also covers seeking while paused.
+ * else twice a second) and after every jump, which also covers seeking while paused. Not at all unless [active].
  */
 @Composable
-internal fun rememberPosition(player: PlayerConnection, np: NowPlaying, smooth: Boolean): MutableLongState {
+internal fun rememberPosition(player: PlayerConnection, np: NowPlaying, smooth: Boolean, active: Boolean): MutableLongState {
     val pos = remember { mutableLongStateOf(player.positionMs) }
-    LaunchedEffect(np.path, np.isPlaying, np.jumps, smooth) {
+    LaunchedEffect(np.path, np.isPlaying, np.jumps, smooth, active) {
+        if (!active) return@LaunchedEffect
         pos.longValue = player.positionMs
         while (np.isPlaying) {
             if (smooth) withFrameMillis {} else delay(500)
@@ -117,61 +123,73 @@ internal fun rememberPosition(player: PlayerConnection, np: NowPlaying, smooth: 
 }
 
 /**
- * The bar above the navigation bar while something is queued. Tapping it or swiping it up opens the full player,
- * and swiping it down stops playing and closes it. [full] is null when the player is a sheet. [insetBottom] when no nav
- * bar is below it.
+ * The bar with the current song, which is the top of the closed player. Tapping it or swiping it up opens the player,
+ * swiping it down stops playing and closes it, and swiping it sideways changes the song.
  */
 @Composable
-fun MiniPlayer(insetBottom: Boolean, full: PlayerOverlayState?, onOpen: () -> Unit) {
+internal fun PlayerBar(np: NowPlaying, state: PlayerOverlayState, flight: CoverFlight, onOpen: () -> Unit) {
     val player = LocalPlayer.current
-    val np by player.state.collectAsState()
-    if (np.path == null) return
-    val pos = rememberPosition(player, np, smooth = false)
-    val quality = rememberQuality(np.path)
-    val drag = remember(full) { MiniPlayerDrag(full) }
-    // In landscape, the phone's navigation buttons can be at the side.
-    val sides = if (insetBottom) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal
-
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        // The drag comes before the layer, so what it measures doesn't move with the bar.
-        modifier = Modifier.fillMaxWidth().onSizeChanged { drag.height = it.height.toFloat().coerceAtLeast(1f) }
-            .dragsMiniPlayer(drag, onOpen, player::close)
-            .graphicsLayer { translationY = drag.down; alpha = 1f - drag.down / drag.height },
+    val pos = rememberPosition(player, np, smooth = false, active = !state.settled)
+    val swipe = rememberSongSwipe(np.path)
+    Column(
+        Modifier.graphicsLayer { alpha = 1f - part(state.progress, 0f, CoverFlight.BAR_GONE); compositingStrategy = CompositingStrategy.ModulateAlpha }
+            // In landscape, the phone's navigation buttons can be at the side.
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
     ) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(sides))) {
-            LinearProgressIndicator(
-                progress = { if (np.durationMs > 0) (pos.longValue.toFloat() / np.durationMs).coerceIn(0f, 1f) else 0f },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-                drawStopIndicator = {},
-            )
-            Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Open player") { onOpen() }
-                    .semantics { customActions = listOf(CustomAccessibilityAction("Close player") { player.close(); true }) }
-                    .padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
-            ) {
-                Artwork(np.path, 44.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(np.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // The quality keeps its full width; a long artist name is what gets shortened.
-                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                        np.artist?.let {
-                            Text(it, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        quality?.let {
-                            Text(MediaQuality.short(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
-                    }
+        Row(
+            Modifier.fillMaxWidth().swipesSongs(swipe, np).clickable(onClickLabel = "Open player") { onOpen() }
+                .semantics { customActions = listOf(CustomAccessibilityAction("Close player") { player.close(); true }) }
+                .padding(end = Dimens.Gutter).padding(vertical = Dimens.Inner),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
+        ) {
+            SongRow(np, swipe, Modifier.weight(1f)) { path, current -> BarSong(path, np.takeIf { current }, flight) }
+            Row {
+                IconButton(player::previous) { Icon(Icons.Rounded.SkipPrevious, "Previous") }
+                IconButton(player::togglePlay) {
+                    Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play")
                 }
-                Row {
-                    IconButton(player::previous) { Icon(Icons.Rounded.SkipPrevious, "Previous") }
-                    IconButton(player::togglePlay) {
-                        Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play")
-                    }
-                    IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next") }
+                IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next") }
+            }
+        }
+        LinearProgressIndicator(
+            progress = { if (np.durationMs > 0) (pos.longValue.toFloat() / np.durationMs).coerceIn(0f, 1f) else 0f },
+            modifier = Modifier.fillMaxWidth().height(BarCover.Line),
+            strokeCap = StrokeCap.Butt, gapSize = 0.dp, drawStopIndicator = {},
+        )
+    }
+}
+
+/** The cover and the text of a song in the bar. [np] is null for the songs next to the current one. */
+@Composable
+private fun BarSong(path: String, np: NowPlaying?, flight: CoverFlight) {
+    val info = rememberInfo(path)
+    Row(
+        Modifier.fillMaxWidth().padding(start = BarCover.Start),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
+    ) {
+        Artwork(path, BarCover.Size, Modifier.graphicsLayer { alpha = if (np != null && flight.flying) 0f else 1f })
+        Column(Modifier.weight(1f)) {
+            Text(
+                np?.title ?: info?.title ?: MediaFiles.baseName(File(path).name),
+                style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            // The quality keeps its full width; a long artist name is what gets shortened.
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
+                val artist = if (np != null) np.artist else info?.artist
+                artist?.let {
+                    Text(it, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                info?.quality?.let {
+                    Text(MediaQuality.short(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
         }
     }
+}
+
+/** The cover's place in the bar: in the middle of what's above the progress [Line]. */
+internal object BarCover {
+    val Start = Dimens.Gutter
+    val Size = 44.dp
+    val Line = 2.dp
 }

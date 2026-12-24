@@ -49,24 +49,23 @@ import app.glaida.ui.common.formatDuration
 
 /** The design with a square cover and a plain slider. It does everything [ModernPlayer] does, and is only as high as it needs to be. */
 @Composable
-internal fun ClassicPlayer(np: NowPlaying, colors: PlayerColors, fullScreen: Boolean) {
+internal fun ClassicPlayer(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight) {
     BoxWithConstraints {
-        // In the sheet, the drag handle already keeps it off the top.
-        val pad = Modifier.fillMaxWidth().padding(horizontal = Dimens.Gutter * 2).padding(top = if (fullScreen) Dimens.Gutter * 2 else 0.dp, bottom = Dimens.Gutter * 2)
+        val pad = Modifier.fillMaxWidth().padding(horizontal = Dimens.Gutter * 2).padding(bottom = Dimens.Gutter * 2)
         if (maxWidth > maxHeight) Row(pad, horizontalArrangement = Arrangement.spacedBy(Dimens.Gutter * 2), verticalAlignment = Alignment.CenterVertically) {
-            CoverPager(np, Modifier.weight(0.7f).aspectRatio(1f), square = true)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) { Controls(np, colors) }
+            CoverPager(np, flight, Modifier.weight(0.7f).aspectRatio(1f), square = true)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) { Controls(np, colors, state) }
         } else Column(pad, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             // Gives way to the controls on a short screen.
-            CoverPager(np, Modifier.weight(1f, fill = false).padding(bottom = Dimens.Inner).widthIn(max = 360.dp).aspectRatio(1f), square = true)
-            Controls(np, colors)
+            CoverPager(np, flight, Modifier.weight(1f, fill = false).padding(bottom = Dimens.Inner).widthIn(max = 360.dp).aspectRatio(1f), square = true)
+            Controls(np, colors, state)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors) {
+private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
     val player = LocalPlayer.current
     val chips = rememberQuality(np.path)?.let(MediaQuality::chips).orEmpty()
     val name = rememberModeName()
@@ -86,7 +85,7 @@ private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors) {
             }
         }
     }
-    SeekSlider(np, colors, name)
+    SeekSlider(np, colors, state, name)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         ShuffleButton(np, colors)
         IconButton(player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(32.dp)) }
@@ -102,9 +101,9 @@ private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors) {
 
 /** The slider and the times below it. On its own, so that only this recomposes as the position moves. */
 @Composable
-private fun SeekSlider(np: NowPlaying, colors: PlayerColors, name: ModeNameState) {
+private fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, name: ModeNameState) {
     val player = LocalPlayer.current
-    val pos = rememberPosition(player, np, smooth = true)
+    val pos = rememberPosition(player, np, smooth = state.settled, active = state.visible)
     // While dragging, the slider shows the drag position and seeks once on release.
     var drag by remember(np.path) { mutableStateOf<Float?>(null) }
     val duration = np.durationMs.coerceAtLeast(1L)
