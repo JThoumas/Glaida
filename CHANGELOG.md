@@ -1,6 +1,16 @@
 # Changelog
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org).
+## v1.5.0 - 2026-12-24
+
+### Features
+- **downloads:** Show clear progress, and a pop-up at start and finish (#28)
+- **playlists:** Skip songs a folder already has, and sync from Home (#29)
+- **folders:** Select, delete and arrange folders, songs and history (#30)
+- **player:** Add Previous to the mini player, and swipe down to close it (#31)
+
+### Fixes
+- Keep previews working while yt-dlp updates itself (#27)
 ## v1.4.0 - 2026-12-23
 
 ### Build and CI
