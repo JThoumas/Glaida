@@ -18,9 +18,10 @@ import java.io.File
 fun GlaidaApp.deleteSongs(files: Collection<File>, entries: List<HistoryItem> = emptyList()): Job = appScope.launch {
     val result = withContext(Dispatchers.IO) { MediaDelete.run(files) }
     val gone = result.deleted.toSet()
+    // First, so the queue and the lists let go of the files even if the history can't be changed.
+    deletedFiles.emit(gone)
     db.history().deleteFiles(gone)
     db.history().deleteAll(entries.filter { e -> e.filePath.let { it == null || File(it).path in gone } }.map { it.id })
-    deletedFiles.emit(gone)
     if (gone.isNotEmpty()) MediaScannerConnection.scanFile(this@deleteSongs, gone.toTypedArray(), null, null)
     if (result.failed > 0) withContext(Dispatchers.Main) {
         val what = if (result.failed == 1) "1 file" else "${result.failed} files"
