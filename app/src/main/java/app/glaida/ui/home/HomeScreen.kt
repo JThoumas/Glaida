@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import app.glaida.R
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
+import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.download.DownloadOptions
@@ -244,7 +245,10 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
             )
             Column(Modifier.weight(1f)) {
                 Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    h.filePath?.let { File(it).parent }?.let(Storage::display) ?: h.destinationName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             IconButton({ menu = true }) {
                 Icon(Icons.Rounded.MoreVert, "Options")
