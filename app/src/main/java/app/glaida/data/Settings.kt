@@ -49,6 +49,10 @@ object P {
     val disablePreview = bool("disable_preview", false)
     val archive = bool("download_archive", false)
 
+    // Home & navigation
+    val homeLinkedPlaylists = bool("home_linked_playlists", true)
+    val folderNavBar = bool("folder_nav_bar", false)
+
     // Thumbnail / metadata
     val saveThumbnail = bool("save_thumbnail", false)
     val embedThumbnail = bool("embed_thumbnail", true)

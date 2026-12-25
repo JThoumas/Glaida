@@ -86,7 +86,7 @@ import kotlinx.coroutines.withContext
 private data class Page(val id: String, val title: String, val summary: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val pages = listOf(
-    Page("general", "General", "Default folders, preview sheet, playlists, archive", Icons.Rounded.Tune),
+    Page("general", "General", "Default folders, playlists, archive, Home, navigation", Icons.Rounded.Tune),
     Page("format", "Format & quality", "Video, audio, sorting, size limits", Icons.Rounded.Code),
     Page("storage", "Naming & storage", "File names and subfolders", Icons.Rounded.Storage),
     Page("subtitles", "Subtitles", "Languages, embedding, conversion", Icons.Rounded.Subtitles),
@@ -147,6 +147,10 @@ private fun GeneralPage() {
     GroupCard("Default folders") {
         DefaultFolderRow("Default audio folder", P.defaultAudioDestination, "audio")
         DefaultFolderRow("Default video folder", P.defaultVideoDestination, "video")
+    }
+    GroupCard("Home & navigation") {
+        SwitchRow("Linked playlists on Home", P.homeLinkedPlaylists, "Show the folders that have linked playlists, with a Sync button")
+        SwitchRow("Navigation bar in folders", P.folderNavBar, "Also show Home, Folders, History and Settings inside a folder")
     }
     GroupCard("Avoid duplicates") {
         SwitchRow("Download archive", P.archive, "Remember what you've downloaded and skip it next time")

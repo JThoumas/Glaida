@@ -137,6 +137,12 @@ internal fun extractUrl(i: Intent?): String? {
     return Regex("https?://\\S+").find(raw)?.value
 }
 
+private const val FOLDER = "folder/{id}"
+
+/** The tab to highlight in the navigation bar, or null where the bar is hidden. */
+internal fun selectedTab(route: String?, inFolders: Boolean): String? =
+    if (route == FOLDER) "folders".takeIf { inFolders } else route.takeIf { r -> tabs.any { it.route == r } }
+
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
@@ -160,7 +166,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val showBar = route in tabs.map { it.route }
+    val tab = selectedTab(route, LocalSettingsState.current[P.folderNavBar])
 
     val sheet = LocalSettingsState.current[P.playerSize] == "sheet"
     val classic = LocalSettingsState.current[P.playerStyle] == "classic"
@@ -179,14 +185,16 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
         bottomBar = {
             // Not on the cookie login page, which needs the whole screen for the web view.
             PlayerPanel(playerState, sheet, classic, shown = route != "cookies") {
-                if (showBar) NavigationBar {
+                if (tab != null) NavigationBar {
                     tabs.forEach { t ->
                         NavigationBarItem(
-                            selected = route == t.route,
+                            selected = tab == t.route,
                             onClick = {
-                                nav.navigate(t.route) {
+                                // Inside a folder, Folders leads to the list of folders and not back to this folder.
+                                val up = t.route == "folders" && route == FOLDER
+                                if (!up || !nav.popBackStack("folders", inclusive = false)) nav.navigate(t.route) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true; restoreState = true
+                                    launchSingleTop = true; restoreState = !up
                                 }
                             },
                             icon = { Icon(t.icon, null) }, label = { Text(t.label) },
@@ -210,7 +218,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
                 )
             }
             composable("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
-            composable("folder/{id}") { e ->
+            composable(FOLDER) { e ->
                 FolderScreen(e.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = { nav.popBackStack() })
             }
             composable("history") { HistoryScreen() }
