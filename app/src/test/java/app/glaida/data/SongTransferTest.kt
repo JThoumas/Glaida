@@ -96,4 +96,13 @@ class SongTransferTest {
         assertEquals(0L, SongTransfer.bytesToCopy(SongTransfer.plan(listOf(song), to, copy = false)))
         assertEquals(8L, SongTransfer.bytesToCopy(SongTransfer.plan(listOf(song), to, copy = true)))
     }
+
+    @Test fun `a cover isn't taken from a song that couldn't be moved`() {
+        val song = file("a/One.mp3"); val video = file("a/One.mp4"); file("a/One.jpg")
+        val group = SongTransfer.plan(listOf(song, video), to, copy = false).single()
+        file("to/One.mp4", "new")
+        val r = SongTransfer.run(group)
+        assertEquals(1 to 1, r.done to r.failed)
+        assertEquals(listOf("a/One.jpg", "a/One.mp4", "to/One.jpg", "to/One.mp3", "to/One.mp4"), left())
+    }
 }

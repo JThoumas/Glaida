@@ -148,7 +148,9 @@ class PlaybackService : MediaSessionService() {
             val songs = Futures.submit<List<MediaItem>>({ paths.mapNotNull { playable(QueueEditor.itemFor(it)) } }, fileChecks)
             return Futures.transform(songs, { found ->
                 when (customCommand) {
-                    QueueCommands.CHANGE -> queue.change(found)
+                    QueueCommands.CHANGE -> if (!queue.change(found, args.getString(QueueCommands.FOLDER).orEmpty())) {
+                        return@transform SessionResult(SessionError.ERROR_INVALID_STATE)
+                    }
                     else -> if (found.isEmpty()) return@transform SessionResult(SessionError.ERROR_BAD_VALUE)
                     else queue.add(found, next = customCommand == QueueCommands.PLAY_NEXT)
                 }

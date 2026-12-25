@@ -71,7 +71,9 @@ object SongTransfer {
             return true
         }
         val done = group.media.count { carry(it, isMedia = true) }
-        if (done > 0) group.extras.forEach { carry(it, isMedia = false) }
+        // One that has to stay behind keeps its cover too.
+        val all = done == group.media.size
+        if (done > 0) group.extras.forEach { carry(if (all) it else it.copy(move = false), isMedia = false) }
         return Result(moved, copied, done, group.media.size - done, leftover)
     }
 

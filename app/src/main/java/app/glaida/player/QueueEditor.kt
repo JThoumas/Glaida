@@ -44,9 +44,13 @@ class QueueEditor(private val player: ExoPlayer) {
         if (ended) { player.seekTo(at, 0L); player.play() }
     }
 
-    /** Turns the queue into [target] around the current song, which keeps playing. Songs added by hand stay. */
-    fun change(target: List<MediaItem>) {
-        val current = player.currentMediaItem?.mediaId ?: return
+    /**
+     * Turns the queue into [target] around the current song, which keeps playing. Songs added by hand stay. False if the
+     * queue doesn't come from [folder] any more, because something else was played in the meantime.
+     */
+    fun change(target: List<MediaItem>, folder: String): Boolean {
+        if (folderOf(player)?.path != folder) return false
+        val current = player.currentMediaItem?.mediaId ?: return false
         val now = items
         val ids = now.map { it.mediaId }
         val added = now.filter(::isAdded)
@@ -59,6 +63,7 @@ class QueueEditor(private val player: ExoPlayer) {
         if (change.after.isNotEmpty()) player.addMediaItems(change.after.map(byId::getValue))
         if (change.before.isNotEmpty()) player.addMediaItems(0, change.before.map(byId::getValue))
         if (hand.isNotEmpty()) shuffleTo(PlayQueue.arrange(shuffled(), current, next, last))
+        return true
     }
 
     /** Follows files to their new places. The player opens a file again when it seeks, so the current song has to change too. */
@@ -67,7 +72,9 @@ class QueueEditor(private val player: ExoPlayer) {
         val order = shuffled().map { paths[it] ?: it }
         items.forEachIndexed { i, old ->
             val path = paths[old.mediaId] ?: return@forEachIndexed
-            val new = old.buildUpon().setMediaId(path).setUri(Uri.fromFile(File(path))).build()
+            // Without a title in the file it's the file's name, which can have changed.
+            val meta = old.mediaMetadata.buildUpon().setTitle(MediaInfo.peek(File(path))?.title ?: old.mediaMetadata.title).build()
+            val new = old.buildUpon().setMediaId(path).setUri(Uri.fromFile(File(path))).setMediaMetadata(meta).build()
             val position = player.currentPosition.takeIf { i == player.currentMediaItemIndex }
             player.replaceMediaItem(i, new)
             if (position != null) player.seekTo(i, position)
@@ -94,6 +101,14 @@ class QueueEditor(private val player: ExoPlayer) {
 
         /** Whether [item] was put in the queue by hand, and doesn't come from the folder that's playing. */
         fun isAdded(item: MediaItem): Boolean = item.mediaMetadata.extras?.getBoolean(ADDED) == true
+
+        /** The folder the queue was made from, or null when every song in it was added by hand. */
+        fun folderOf(player: Player): File? {
+            if (player.mediaItemCount == 0) return null
+            val items = (0 until player.mediaItemCount).map(player::getMediaItemAt)
+            val added = items.filter(::isAdded).mapTo(hashSetOf()) { it.mediaId }
+            return PlayQueue.folderSong(items.map { it.mediaId }, added, player.currentMediaItemIndex)?.let { File(it).parentFile }
+        }
 
         private fun marked(item: MediaItem): MediaItem {
             val extras = Bundle(item.mediaMetadata.extras ?: Bundle.EMPTY).apply { putBoolean(ADDED, true) }

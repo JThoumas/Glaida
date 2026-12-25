@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import app.glaida.GlaidaApp
@@ -164,7 +165,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
                 val folder = currentFolder() ?: return@launch
                 val target = withContext(Dispatchers.IO) { queueFor(folder) }
                 // The song may have changed to one in another folder in the meantime.
-                if (currentFolder() == folder) return@launch change(target)
+                if (currentFolder() == folder) return@launch change(target, folder)
             }
         }
     }
@@ -177,13 +178,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         if (current in paths) c.recover()
     }
 
-    /** The folder the queue was made from, or null when every song in it was added by hand. */
-    private fun currentFolder(): File? {
-        val c = controller?.takeIf { it.mediaItemCount > 0 } ?: return null
-        val items = (0 until c.mediaItemCount).map(c::getMediaItemAt)
-        val added = items.filter(QueueEditor::isAdded).mapTo(hashSetOf()) { it.mediaId }
-        return PlayQueue.folderSong(items.map { it.mediaId }, added, c.currentMediaItemIndex)?.let { File(it).parentFile }
-    }
+    private fun currentFolder(): File? = controller?.let(QueueEditor::folderOf)
 
     private suspend fun queueFor(folder: File): List<String> {
         val own = MediaFiles.list(folder).map { it.path }
@@ -194,8 +189,14 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         return PlayQueue.allFolders(if (folder in saved) all else listOf(own) + all)
     }
 
-    private fun change(target: List<String>) {
-        controller?.sendCustomCommand(QueueCommands.CHANGE, Bundle().apply { putStringArrayList(QueueCommands.PATHS, ArrayList(target)) })
+    private fun change(target: List<String>, folder: File) {
+        val c = controller ?: return
+        val args = Bundle().apply { putStringArrayList(QueueCommands.PATHS, ArrayList(target)); putString(QueueCommands.FOLDER, folder.path) }
+        val result = c.sendCustomCommand(QueueCommands.CHANGE, args)
+        result.addListener({
+            // Another folder was played in the meantime, so that one's files are needed.
+            if (runCatching { result.get().resultCode }.getOrNull() == SessionError.ERROR_INVALID_STATE) matchQueueToMode()
+        }, ContextCompat.getMainExecutor(app))
     }
 
     private fun publish(p: Player) {

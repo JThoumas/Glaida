@@ -98,10 +98,10 @@ class QueueEditorTest {
         play(1, "b1", "b2", "b3")
         editor.add(songs("x"), next = true)
         editor.add(songs("y"), next = false)
-        editor.change(songs("a1", "b1", "b2", "b3", "c1"))
+        editor.change(songs("a1", "b1", "b2", "b3", "c1"), "/m")
         assertEquals(listOf("a1", "b1", "b2", "x", "b3", "y", "c1"), queue())
         assertEquals("b2", current())
-        editor.change(songs("b1", "b2", "b3"))
+        editor.change(songs("b1", "b2", "b3"), "/m")
         assertEquals(listOf("b1", "b2", "x", "b3", "y"), queue())
         assertTrue(QueueEditor.isAdded(player.getMediaItemAt(2)))
         assertFalse(QueueEditor.isAdded(player.getMediaItemAt(3)))
@@ -112,7 +112,7 @@ class QueueEditorTest {
         repeat(20) {
             play(1, "b1", "b2", "b3")
             editor.add(songs("x"), next = true)
-            editor.change(songs("a1", "a2", "a3", "b1", "b2", "b3", "c1", "c2"))
+            editor.change(songs("a1", "a2", "a3", "b1", "b2", "b3", "c1", "c2"), "/m")
             assertEquals("x", ahead()[1])
         }
     }
@@ -127,5 +127,17 @@ class QueueEditorTest {
         assertEquals(5000L, player.currentPosition)
         assertEquals(before.map { if (it == "b" || it == "d") "new/$it" else it }, ahead())
         assertEquals("/m/new/b", player.currentMediaItem?.localConfiguration?.uri?.path)
+    }
+
+    @Test fun `a change for a folder that isn't playing any more does nothing`() {
+        play(0, "a", "b")
+        assertFalse(editor.change(songs("x", "y"), "/other"))
+        assertEquals(listOf("a", "b"), queue())
+        player.clearMediaItems()
+        assertFalse(editor.change(songs("x", "y"), "/m"))
+        // Only songs that were added by hand: they don't belong to a folder.
+        editor.add(songs("x"), next = true)
+        assertFalse(editor.change(songs("a", "b"), "/m"))
+        assertEquals(listOf("x"), queue())
     }
 }
