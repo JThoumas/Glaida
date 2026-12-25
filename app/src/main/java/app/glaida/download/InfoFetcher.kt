@@ -28,12 +28,12 @@ private val YOUTUBE_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.c
 /** Whether [url] can only be one video, and no playlist. False when that can't be told from the link. */
 internal fun isSingleVideo(url: String): Boolean {
     val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false
-    val params = uri.rawQuery.orEmpty().split('&').map { it.substringBefore('=') }
+    val params = uri.query.orEmpty().split('&').map { it.substringBefore('=') }
     if ("list" in params) return false
     val path = uri.path.orEmpty().trim('/').split('/')
     return when (uri.host?.lowercase()) {
         "youtu.be" -> path.size == 1 && path[0].isNotEmpty()
-        in YOUTUBE_HOSTS -> (path == listOf("watch") && "v" in params) || (path.size == 2 && path[0] == "shorts")
+        in YOUTUBE_HOSTS -> (path == listOf("watch") && "v" in params) || (path.size == 2 && path[0] in setOf("shorts", "live", "embed") && path[1] != "videoseries")
         else -> false
     }
 }

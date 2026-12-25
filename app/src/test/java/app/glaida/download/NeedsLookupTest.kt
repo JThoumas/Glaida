@@ -33,13 +33,15 @@ class NeedsLookupTest {
         listOf(
             "https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://m.youtube.com/watch?app=desktop&v=jNQXAC9IVRw&t=3s", "http://youtube.com/watch?v=jNQXAC9IVRw",
             "https://music.youtube.com/watch?v=jNQXAC9IVRw&si=abc", "https://youtu.be/jNQXAC9IVRw?si=abc", "https://www.youtube.com/shorts/jNQXAC9IVRw",
+            "https://www.youtube.com/live/jNQXAC9IVRw?feature=share", "https://www.youtube.com/embed/jNQXAC9IVRw",
             " https://WWW.YouTube.com/watch?v=jNQXAC9IVRw ",
         ).forEach { assertEquals(it, true, isSingleVideo(it)) }
     }
 
     @Test fun `links that may be a playlist`() {
         listOf(
-            list, "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLx", "https://youtu.be/jNQXAC9IVRw?list=PLx", "https://www.youtube.com/@jawed",
+            list, "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLx", "https://youtu.be/jNQXAC9IVRw?list=PLx", "https://www.youtube.com/watch?v=jNQXAC9IVRw&%6Cist=PLx",
+            "https://www.youtube.com/embed/videoseries?list=PLx", "https://www.youtube.com/embed/videoseries", "https://www.youtube.com/@jawed",
             "https://www.youtube.com/watch", "https://youtu.be/", "https://www.youtube.com/watch_videos?video_ids=a,b", "https://soundcloud.com/a/b",
             "https://notyoutube.com/watch?v=jNQXAC9IVRw", "https://example.com/?u=https://youtu.be/jNQXAC9IVRw", "ytsearch5:some words", "",
         ).forEach { assertEquals(it, false, isSingleVideo(it)) }

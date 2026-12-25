@@ -463,9 +463,8 @@ class DownloadManager(
         }
 
         scanForMedia(produced)
-        // yt-dlp may have told the title and the cover, if this started from a bare link.
-        val done = _tasks.value.firstOrNull { it.id == task.id }
-        if (!s[P.privateMode]) record(task.copy(title = done?.title ?: task.title, thumbnail = done?.thumbnail ?: task.thumbnail), o, produced)
+        // yt-dlp may have told the title and the cover, and that it's a playlist, if this started from a bare link.
+        if (!s[P.privateMode]) record(_tasks.value.firstOrNull { it.id == task.id } ?: task, o, produced)
         end(task.id) {
             it.copy(status = TaskStatus.Done, progress = 100f, files = produced, line = savedText(produced.size, it.items, failure != null))
         }
