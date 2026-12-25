@@ -158,5 +158,12 @@ object ExistingSongs {
         return (bases + own).distinct().filter { it == root || it.path !in others }
     }
 
+    /**
+     * The [files] in a playlist's folder, and those that were moved to another one in Glaida and so aren't deleted. The
+     * history knows where a download is now: [downloaded] are the paths of the folder's own.
+     */
+    fun withMoved(files: List<File>, downloaded: List<String?>): List<File> =
+        (files + downloaded.mapNotNull { it?.let(::File) }.filter { it.isFile }).distinct()
+
     private fun File.folders() = listFiles()?.filter { it.isDirectory }.orEmpty()
 }

@@ -28,4 +28,43 @@ object PlayQueue {
             after = target.subList(at + ahead + 1, target.size),
         )
     }
+
+    /**
+     * [target] with the songs that were put in the [current] queue by hand, which no change of the mode may lose. Each
+     * follows the song it's behind now, and none is there twice.
+     */
+    fun withAdded(current: List<String>, added: Set<String>, target: List<String>): List<String> {
+        val own = target.filter { it !in added }
+        val places = own.toSet()
+        val behind = mutableMapOf<String?, List<String>>()
+        var last: String? = null
+        for (song in current) {
+            if (song in added) behind[last] = behind[last].orEmpty() + song
+            else if (song in places) last = song
+        }
+        return behind[null].orEmpty() + own.flatMap { listOf(it) + behind[it].orEmpty() }
+    }
+
+    /**
+     * The song whose folder the queue was made from: the one at [index], or the closest one that wasn't [added] by hand.
+     * Null when all of them were.
+     */
+    fun folderSong(current: List<String>, added: Set<String>, index: Int): String? =
+        (index downTo 0).firstOrNull { current[it] !in added }?.let(current::get)
+            ?: current.drop(index + 1).firstOrNull { it !in added }
+
+    /** The songs [added] by hand that play right after the [current] one, and those that play at the very end. */
+    fun handPlaced(order: List<String>, current: String, added: Set<String>): Pair<List<String>, List<String>> {
+        val rest = order.drop(order.indexOf(current) + 1)
+        val next = rest.takeWhile { it in added }
+        return next to rest.drop(next.size).takeLastWhile { it in added }
+    }
+
+    /** The playing [order] with [next] right after the [current] song and [last] at the end. */
+    fun arrange(order: List<String>, current: String, next: List<String>, last: List<String>): List<String> {
+        val placed = (next + last).toSet()
+        val rest = order.filter { it !in placed }
+        val at = rest.indexOf(current) + 1
+        return rest.take(at) + next + rest.drop(at) + last
+    }
 }

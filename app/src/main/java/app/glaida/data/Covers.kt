@@ -38,6 +38,10 @@ object Covers {
         }
     }
 
+    internal fun moved(from: String, to: String, oldKey: String, newKey: String) {
+        peek(from)?.takeIf { it.key == oldKey }?.let { memory.put(to, Loaded(it.cover, newKey)) }
+    }
+
     private fun read(file: File): Cover? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)

@@ -51,15 +51,17 @@ class Selection<K : Any>(initial: Collection<K> = emptyList()) {
 fun <K : Any> rememberSelection(): Selection<K> =
     rememberSaveable(saver = listSaver<Selection<K>, K>(save = { it.keys.toList() }, restore = { Selection(it) })) { Selection() }
 
-/** Replaces a page's title and buttons while something is selected. */
-class SelectionBar(val count: Int, val onAll: () -> Unit, val onClose: () -> Unit, val actions: @Composable () -> Unit)
+/** Replaces a page's title and buttons while something is selected. The [panel] is for more actions, at the bottom. */
+class SelectionBar(
+    val count: Int, val onAll: () -> Unit, val onClose: () -> Unit, val panel: (@Composable () -> Unit)? = null, val actions: @Composable () -> Unit,
+)
 
 /** The bar for this selection in a list of [shown], null while it's loading, or null when nothing is selected. Back ends it. */
 @Composable
-fun <K : Any> Selection<K>.bar(shown: List<K>?, actions: @Composable () -> Unit): SelectionBar? {
+fun <K : Any> Selection<K>.bar(shown: List<K>?, panel: (@Composable () -> Unit)? = null, actions: @Composable () -> Unit = {}): SelectionBar? {
     LaunchedEffect(shown) { if (shown != null) keep(shown) }
     BackHandler(active) { clear() }
-    return if (active) SelectionBar(keys.size, onAll = { toggleAll(shown.orEmpty()) }, onClose = ::clear, actions) else null
+    return if (active) SelectionBar(keys.size, onAll = { toggleAll(shown.orEmpty()) }, onClose = ::clear, panel, actions) else null
 }
 
 /** The buttons of a [SelectionBar], with Select all in front. */

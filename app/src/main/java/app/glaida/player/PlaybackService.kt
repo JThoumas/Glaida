@@ -3,7 +3,9 @@ package app.glaida.player
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -12,6 +14,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import app.glaida.GlaidaApp
 import app.glaida.MainActivity
 import app.glaida.data.MediaFiles
@@ -81,6 +86,9 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
+        val queue = QueueEditor(player)
+        scope.launch { app.movedFiles.collect(queue::moved) }
+
         val open = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -88,7 +96,7 @@ class PlaybackService : MediaSessionService() {
         )
         session = MediaSession.Builder(this, player)
             .setSessionActivity(open)
-            .setCallback(Callback(packageName, fileChecks))
+            .setCallback(Callback(packageName, queue, fileChecks, ContextCompat.getMainExecutor(this)))
             .build()
     }
 
@@ -113,14 +121,45 @@ class PlaybackService : MediaSessionService() {
      * Media3 strips the URI from every item a controller sends and routes it through [onAddMediaItems], so
      * refusing other packages there means only Glaida itself can put files in the queue.
      */
-    private class Callback(private val ownPackage: String, private val fileChecks: Executor) : MediaSession.Callback {
+    private class Callback(
+        private val ownPackage: String, private val queue: QueueEditor, private val fileChecks: Executor, private val main: Executor,
+    ) : MediaSession.Callback {
         /** Repeating is set by the saved [PlayMode] alone, or the player's repeat button would show the wrong mode. */
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             // Media3's defaults for this controller: read-only unless it's trusted. (super.onConnect only returns a marker.)
             val defaults = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             val commands = defaults.build().availablePlayerCommands.buildUpon().remove(Player.COMMAND_SET_REPEAT_MODE).build()
+            if (controller.packageName == ownPackage) {
+                val own = defaults.build().availableSessionCommands.buildUpon()
+                QueueCommands.ALL.forEach(own::add)
+                defaults.setAvailableSessionCommands(own.build())
+            }
             return defaults.setAvailablePlayerCommands(commands).build()
         }
+
+        /** Checks the files like [onAddMediaItems] does, and on the same thread, so a queue that was set just before is there first. */
+        override fun onCustomCommand(
+            session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            val paths = args.getStringArrayList(QueueCommands.PATHS)
+            if (controller.packageName != ownPackage || paths == null || customCommand !in QueueCommands.ALL) {
+                return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
+            }
+            val songs = Futures.submit<List<MediaItem>>({ paths.mapNotNull { playable(QueueEditor.itemFor(it)) } }, fileChecks)
+            return Futures.transform(songs, { found ->
+                when (customCommand) {
+                    QueueCommands.CHANGE -> if (!queue.change(found, args.getString(QueueCommands.FOLDER).orEmpty())) {
+                        return@transform SessionResult(SessionError.ERROR_INVALID_STATE)
+                    }
+                    else -> if (found.isEmpty()) return@transform SessionResult(SessionError.ERROR_BAD_VALUE)
+                    else queue.add(found, next = customCommand == QueueCommands.PLAY_NEXT)
+                }
+                SessionResult(SessionResult.RESULT_SUCCESS)
+            }, main)
+        }
+
+        private fun playable(item: MediaItem): MediaItem? =
+            MediaFiles.playable(item.mediaId)?.let { item.buildUpon().setUri(Uri.fromFile(it)).build() }
 
         /**
          * Items arrive with only an id, the file's path. Anything that isn't an existing media file (see
@@ -134,9 +173,7 @@ class PlaybackService : MediaSessionService() {
         ): ListenableFuture<MutableList<MediaItem>> {
             if (controller.packageName != ownPackage) return Futures.immediateFuture(mutableListOf())
             return Futures.submit<MutableList<MediaItem>>({
-                mediaItems.mapNotNull { item ->
-                    MediaFiles.playable(item.mediaId)?.let { item.buildUpon().setUri(Uri.fromFile(it)).build() }
-                }.toMutableList()
+                mediaItems.mapNotNull(::playable).toMutableList()
             }, fileChecks)
         }
     }

@@ -70,6 +70,7 @@ import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.common.rememberStorageAccess
 import app.glaida.ui.common.selectable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
@@ -106,7 +107,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
     val selection = rememberSelection<Long>()
     val selected = folders.filter { it.id in selection }
     val grid = st[P.foldersGrid]
-    LaunchedEffect(Unit) { app.deletedFiles.collect { dirsVersion++ } }
+    LaunchedEffect(Unit) { merge<Any>(app.deletedFiles, app.movedFiles).collect { dirsVersion++ } }
 
     /** Saves [d]; false (with a toast) when another folder took the path in the meantime. */
     suspend fun save(d: Destination): Boolean {

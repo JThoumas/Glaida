@@ -139,4 +139,16 @@ class ExistingSongsTest {
         assertEquals(setOf("", "youtube"), dirs(subfolder = false, bySite = true))
         assertEquals(setOf("", "youtube", "Road Trip： 2026", "youtube/Road Trip： 2026"), dirs(subfolder = true, bySite = true))
     }
+
+    @Test fun `songs moved to another folder still count, also when that one is inside this one`() {
+        fun file(path: String) = File(tmp.root, path).apply { parentFile!!.mkdirs(); writeText("x") }
+        val here = file("Music/One.mp3")
+        val inside = file("Music/Podcasts/Two.mp3")
+        val elsewhere = file("Other/Three.mp3")
+        val gone = File(tmp.root, "Music/Four.mp3")
+        assertEquals(
+            listOf(here, inside, elsewhere),
+            ExistingSongs.withMoved(listOf(here), listOf(here.path, inside.path, null, elsewhere.path, gone.path)),
+        )
+    }
 }

@@ -55,6 +55,7 @@ import app.glaida.ui.settings.SettingsHome
 import app.glaida.ui.settings.SettingsPage
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.theme.GlaidaTheme
+import kotlinx.coroutines.launch
 
 /** A link shared to Glaida. Not a data class: sharing the same link twice is two shares, each with its own sheet. */
 private class Share(val url: String) {
@@ -174,9 +175,13 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
     // A shared link's sheet, and then its progress on Home, are what matters now. `visible` and not `open`: a player that
     // was caught while closing could still settle open.
     LaunchedEffect(shared) { if (shared != null && playerState.visible) playerState.go(false) }
+    val scope = rememberCoroutineScope()
+    fun openFolder(id: Long) = nav.navigate("folder/$id") { popUpTo("home") }
+    // While files are selected in a folder, their buttons take the player's place.
+    var selecting by remember { mutableStateOf(false) }
     LaunchedEffect(folder) {
         if (folder == null) return@LaunchedEffect
-        nav.navigate("folder/$folder") { popUpTo("home") }
+        openFolder(folder)
         if (playerState.visible) playerState.go(false)
         onFolderOpened()
     }
@@ -184,7 +189,10 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
     Scaffold(
         bottomBar = {
             // Not on the cookie login page, which needs the whole screen for the web view.
-            PlayerPanel(playerState, sheet, classic, shown = route != "cookies") {
+            PlayerPanel(
+                playerState, sheet, classic, shown = route != "cookies" && !selecting,
+                onFolder = { openFolder(it); scope.launch { playerState.go(false) } },
+            ) {
                 if (tab != null) NavigationBar {
                     tabs.forEach { t ->
                         NavigationBarItem(
@@ -219,7 +227,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
             }
             composable("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
             composable(FOLDER) { e ->
-                FolderScreen(e.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = { nav.popBackStack() })
+                FolderScreen(e.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = { nav.popBackStack() }, onSelecting = { selecting = it })
             }
             composable("history") { HistoryScreen() }
             composable("settings") { SettingsHome(onOpen = { nav.navigate("settings/$it") }) }
