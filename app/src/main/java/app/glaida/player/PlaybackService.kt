@@ -19,11 +19,15 @@ import app.glaida.data.P
 import app.glaida.data.db.Play
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -63,7 +67,11 @@ class PlaybackService : MediaSessionService() {
         // Here and not in the UI, so songs that start in the background count too.
         val app = application as GlaidaApp
         val counter = PlayCounter(scope) { path ->
-            if (!app.settings.snapshot()[P.privateMode]) app.db.plays().save(Play(path, System.currentTimeMillis()))
+            // A full phone must not stop the music. A file can be moved or deleted while it plays.
+            runCatching {
+                val exists = withContext(Dispatchers.IO) { File(path).isFile }
+                if (exists && !app.settings.snapshot()[P.privateMode]) app.db.plays().save(Play(path, System.currentTimeMillis()))
+            }.onFailure { if (it is CancellationException) throw it }
         }
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {

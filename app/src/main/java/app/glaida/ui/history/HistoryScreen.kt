@@ -24,8 +24,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -74,7 +76,15 @@ fun HistoryScreen() {
     val selection = rememberSelection<String>()
 
     val all = remember(downloads, plays, source) { HistoryList.entries(downloads ?: return@remember null, plays ?: return@remember null, source) }
-    val entries = remember(all, query, video) {
+    // Songs that weren't downloaded are shown with the title in the file, so a search needs all of those.
+    var titles by remember { mutableIntStateOf(0) }
+    LaunchedEffect(all, query.isBlank()) {
+        if (query.isBlank()) return@LaunchedEffect
+        val files = all.orEmpty().filter { it.downloads.isEmpty() }.mapNotNull { it.path?.let(::File) }.filter { MediaInfo.peek(it) == null }
+        files.forEach { MediaInfo.load(app, it) }
+        if (files.isNotEmpty()) titles++
+    }
+    val entries = remember(all, query, video, titles) {
         all?.filter { video == null || it.video == video }?.let { list ->
             HistoryList.search(list, query) { e -> listOf(directory(e), e.path?.let { MediaInfo.peek(File(it))?.title }) }
         }
