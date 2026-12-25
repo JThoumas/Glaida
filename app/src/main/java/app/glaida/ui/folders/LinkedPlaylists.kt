@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +45,7 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import kotlinx.coroutines.launch
 
-/** The playlists linked to a folder: their last result or live progress, Sync, and Unlink. */
+/** The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onDismiss: () -> Unit) {
@@ -70,10 +71,13 @@ private fun PlaylistRow(link: LinkedPlaylist, task: TaskState?) {
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(link.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            Text(
-                syncStatus(link, task), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
-                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column {
+                Text(
+                    syncStatus(link, task), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
+                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                DownloadAgain(link, enabled = task?.active != true)
+            }
         },
         trailingContent = {
             Row {
