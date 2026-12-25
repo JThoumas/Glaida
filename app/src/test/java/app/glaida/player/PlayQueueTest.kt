@@ -49,4 +49,37 @@ class PlayQueueTest {
         assertEquals(listOf("b1", "a1", "c1") to 0, apply(folder, 0, listOf("a1", "c1")))
         assertEquals(listOf("b1") to 0, apply(folder, 0, emptyList()))
     }
+
+    @Test fun `songs added by hand stay behind the song they follow`() {
+        val now = listOf("b1", "x", "b2", "b3", "y")
+        assertEquals(listOf("a1", "a2", "b1", "x", "b2", "b3", "y", "c1"), PlayQueue.withAdded(now, setOf("x", "y"), all))
+        assertEquals(now, PlayQueue.withAdded(listOf("a1", "a2", "b1", "x", "b2", "b3", "y", "c1"), setOf("x", "y"), folder))
+    }
+
+    @Test fun `songs added by hand behind another folder's stay too`() =
+        assertEquals(listOf("b1", "b2", "b3", "x"), PlayQueue.withAdded(listOf("b1", "b2", "b3", "c1", "x"), setOf("x"), folder))
+
+    @Test fun `a song of the folder that was added by hand isn't there twice`() {
+        assertEquals(listOf("b1", "b3", "b2"), PlayQueue.withAdded(listOf("b1", "b3", "b2"), setOf("b3"), folder))
+        assertEquals(folder, PlayQueue.withAdded(folder, emptySet(), folder))
+    }
+
+    @Test fun `a song added by hand keeps playing when the mode changes`() {
+        val now = listOf("b1", "x", "b2", "b3")
+        assertEquals(listOf("a1", "a2", "b1", "x", "b2", "b3", "c1") to 3, apply(now, 1, PlayQueue.withAdded(now, setOf("x"), all)))
+    }
+
+    @Test fun `the queue's folder is that of the closest song that wasn't added`() {
+        assertEquals("b1", PlayQueue.folderSong(listOf("a1", "b1", "x", "c1"), setOf("x"), 2))
+        assertEquals("c1", PlayQueue.folderSong(listOf("x", "y", "c1"), setOf("x", "y"), 0))
+        assertEquals(null, PlayQueue.folderSong(listOf("x", "y"), setOf("x", "y"), 1))
+    }
+
+    @Test fun `next and last hold in a shuffled order`() {
+        val order = listOf("b3", "b1", "x", "b2")
+        assertEquals(listOf("b3", "x", "y", "b1", "b2"), PlayQueue.arrange(order, "b3", listOf("x", "y"), emptyList()))
+        assertEquals(listOf("b3", "b1", "b2", "x"), PlayQueue.arrange(order, "b1", emptyList(), listOf("x")))
+        assertEquals(listOf("x", "y") to listOf("z"), PlayQueue.handPlaced(listOf("b1", "x", "y", "b2", "z"), "b1", setOf("x", "y", "z")))
+        assertEquals(listOf("x") to emptyList<String>(), PlayQueue.handPlaced(listOf("b1", "x"), "b1", setOf("x")))
+    }
 }

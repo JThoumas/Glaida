@@ -2,12 +2,12 @@ package app.glaida.player
 
 import android.content.ComponentName
 import android.media.AudioManager
-import android.net.Uri
+import android.os.Bundle
+import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import app.glaida.GlaidaApp
 import app.glaida.data.MediaFiles
@@ -108,10 +108,27 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     fun playFolder(files: List<File>, start: Int) {
         val c = controller ?: return
         requeue?.cancel()
-        c.setMediaItems(files.map(::itemFor), start.coerceIn(0, (files.size - 1).coerceAtLeast(0)), 0L)
+        c.setMediaItems(files.map { QueueEditor.itemFor(it.path) }, start.coerceIn(0, (files.size - 1).coerceAtLeast(0)), 0L)
         c.prepare()
         c.play()
         if (mode.value.allFolders) matchQueueToMode()
+    }
+
+    /** Plays [files] after the current song. With nothing queued, they start right away. */
+    fun playNext(files: List<File>) = add(files, next = true)
+
+    /** Plays [files] after everything else in the queue. With nothing queued, they start right away. */
+    fun addToQueue(files: List<File>) = add(files, next = false)
+
+    private fun add(files: List<File>, next: Boolean) {
+        val c = controller ?: return
+        val starts = c.mediaItemCount == 0
+        val args = Bundle().apply { putStringArrayList(QueueCommands.PATHS, ArrayList(files.map { it.path })) }
+        val result = c.sendCustomCommand(if (next) QueueCommands.PLAY_NEXT else QueueCommands.ADD_TO_QUEUE, args)
+        result.addListener({
+            val ok = runCatching { result.get().resultCode == SessionResult.RESULT_SUCCESS }.getOrDefault(false)
+            if (!ok || !starts) Toast.makeText(app, if (ok) queuedText(files.size, next) else "File moved or deleted", Toast.LENGTH_SHORT).show()
+        }, ContextCompat.getMainExecutor(app))
     }
 
     /** Stops playing and empties the queue, which also takes the notification away. */
@@ -147,7 +164,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
                 val folder = currentFolder() ?: return@launch
                 val target = withContext(Dispatchers.IO) { queueFor(folder) }
                 // The song may have changed to one in another folder in the meantime.
-                if (currentFolder() == folder) return@launch apply(target)
+                if (currentFolder() == folder) return@launch change(target)
             }
         }
     }
@@ -160,7 +177,13 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         if (current in paths) c.recover()
     }
 
-    private fun currentFolder(): File? = controller?.currentMediaItem?.let { File(it.mediaId).parentFile }
+    /** The folder the queue was made from, or null when every song in it was added by hand. */
+    private fun currentFolder(): File? {
+        val c = controller?.takeIf { it.mediaItemCount > 0 } ?: return null
+        val items = (0 until c.mediaItemCount).map(c::getMediaItemAt)
+        val added = items.filter(QueueEditor::isAdded).mapTo(hashSetOf()) { it.mediaId }
+        return PlayQueue.folderSong(items.map { it.mediaId }, added, c.currentMediaItemIndex)?.let { File(it).parentFile }
+    }
 
     private suspend fun queueFor(folder: File): List<String> {
         val own = MediaFiles.list(folder).map { it.path }
@@ -171,14 +194,8 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         return PlayQueue.allFolders(if (folder in saved) all else listOf(own) + all)
     }
 
-    private fun apply(target: List<String>) {
-        val c = controller ?: return
-        if (c.mediaItemCount == 0) return
-        val change = PlayQueue.change((0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }, c.currentMediaItemIndex, target)
-        if (change.keep.last < c.mediaItemCount - 1) c.removeMediaItems(change.keep.last + 1, c.mediaItemCount)
-        if (change.keep.first > 0) c.removeMediaItems(0, change.keep.first)
-        if (change.after.isNotEmpty()) c.addMediaItems(change.after.map { itemFor(File(it)) })
-        if (change.before.isNotEmpty()) c.addMediaItems(0, change.before.map { itemFor(File(it)) })
+    private fun change(target: List<String>) {
+        controller?.sendCustomCommand(QueueCommands.CHANGE, Bundle().apply { putStringArrayList(QueueCommands.PATHS, ArrayList(target)) })
     }
 
     private fun publish(p: Player) {
@@ -202,18 +219,10 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
             connected = true,
         )
     }
+}
 
-    /**
-     * The id carries the path (the service turns it back into a URI). Title and artwork come from what's
-     * already cached; anything missing is filled in by the player from the file's own tags.
-     */
-    private fun itemFor(f: File): MediaItem {
-        val info = MediaInfo.peek(f)
-        val meta = MediaMetadata.Builder()
-            .setTitle(info?.title)
-            .setArtist(info?.artist)
-            .setArtworkUri(info?.art?.let(Uri::fromFile))
-            .build()
-        return MediaItem.Builder().setMediaId(f.path).setMediaMetadata(meta).build()
-    }
+/** Says what happened to [count] songs, because the queue itself is nowhere to be seen. */
+internal fun queuedText(count: Int, next: Boolean): String = when {
+    count == 1 -> if (next) "Plays next" else "Added to queue"
+    else -> if (next) "$count songs play next" else "Added $count songs to queue"
 }

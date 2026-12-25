@@ -16,7 +16,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -81,7 +82,8 @@ internal fun Modifier.swipesSongs(swipe: SongSwipe, np: NowPlaying): Modifier {
 /** The current song and its neighbors in a row, moved sideways by [swipe]. Only the current one shows while it's at rest. */
 @Composable
 internal fun SongRow(np: NowPlaying, swipe: SongSwipe, modifier: Modifier, song: @Composable (path: String, current: Boolean) -> Unit) {
-    Box(modifier.clipToBounds().onSizeChanged { swipe.width.intValue = it.width.coerceAtLeast(1) }) {
+    // Not clipToBounds: that was lost when the song changed while the bar wasn't on the screen, and the next song showed.
+    Box(modifier.drawWithContent { clipRect { this@drawWithContent.drawContent() } }.onSizeChanged { swipe.width.intValue = it.width.coerceAtLeast(1) }) {
         val slots = listOf(np.previousPath to -1, np.path to 0, np.nextPath to 1)
         val seen = mutableMapOf<String, Int>()
         slots.sortedBy { it.second != 0 }.forEach { (p, slot) ->

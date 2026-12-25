@@ -1,0 +1,77 @@
+package app.glaida.ui.folders
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.glaida.data.deleteSongs
+import app.glaida.ui.common.ActionButton
+import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.shareFiles
+import app.glaida.ui.player.LocalPlayer
+import kotlinx.coroutines.launch
+import java.io.File
+
+/**
+ * What can be done with the selected [files], at the bottom of a folder. [playing] is the current song, which can't be queued
+ * again. [onDone] ends the selection.
+ */
+@Composable
+internal fun SelectionPanel(files: List<File>, playing: String?, onDone: () -> Unit) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val player = LocalPlayer.current
+    val scope = rememberCoroutineScope()
+    var transfer by remember { mutableStateOf<Transfer?>(null) }
+    var info by remember { mutableStateOf<File?>(null) }
+    var deleting by remember { mutableStateOf<List<File>>(emptyList()) }
+    val queueable = files.filter { it.path != playing }
+
+    // The page's own color, so it doesn't end in a line above the phone's gesture area.
+    Column {
+        HorizontalDivider()
+        Column(Modifier.padding(horizontal = Dimens.Inner, vertical = 4.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                val cell = Modifier.weight(1f)
+                ActionButton("Play next", Icons.AutoMirrored.Rounded.PlaylistPlay, cell, queueable.isNotEmpty()) { player.playNext(queueable); onDone() }
+                ActionButton("Add to queue", Icons.AutoMirrored.Rounded.PlaylistAdd, cell, queueable.isNotEmpty()) { player.addToQueue(queueable); onDone() }
+                ActionButton("Move", Icons.AutoMirrored.Rounded.DriveFileMove, cell) { transfer = Transfer(files, copy = false) }
+                ActionButton("Copy", Icons.Rounded.ContentCopy, cell) { transfer = Transfer(files, copy = true) }
+            }
+            Row(Modifier.fillMaxWidth()) {
+                val cell = Modifier.weight(1f)
+                ActionButton("Share", Icons.Rounded.Share, cell) { scope.launch { shareFiles(ctx, files) } }
+                ActionButton("Song info", Icons.Rounded.Info, cell, files.size == 1) { info = files.singleOrNull() }
+                ActionButton("Delete", Icons.Rounded.Delete, cell) { deleting = files }
+                Spacer(cell)
+            }
+        }
+    }
+
+    transfer?.let { TransferSheet(it, onDismiss = { transfer = null }, onDone = onDone) }
+    info?.let { SongInfoDialog(it) { info = null } }
+    if (deleting.isNotEmpty()) DeleteFilesDialog(
+        deleting, onDismiss = { deleting = emptyList() },
+        onDelete = { app.deleteSongs(deleting); deleting = emptyList(); onDone() },
+    )
+}

@@ -1,0 +1,131 @@
+package app.glaida.player
+
+import android.app.Application
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class QueueEditorTest {
+    private lateinit var player: ExoPlayer
+    private lateinit var editor: QueueEditor
+
+    @Before fun setUp() { player = ExoPlayer.Builder(RuntimeEnvironment.getApplication()).build(); editor = QueueEditor(player) }
+    @After fun tearDown() = player.release()
+
+    private fun songs(vararg names: String) = names.map { MediaItem.Builder().setMediaId("/m/$it").setUri(Uri.fromFile(File("/m/$it"))).build() }
+    private fun name(i: Int) = player.getMediaItemAt(i).mediaId.removePrefix("/m/")
+    private fun queue() = (0 until player.mediaItemCount).map(::name)
+    private fun current() = name(player.currentMediaItemIndex)
+
+    /** What plays from the current song on. */
+    private fun ahead(): List<String> {
+        val t = player.currentTimeline
+        return generateSequence(player.currentMediaItemIndex) { i ->
+            t.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled).takeIf { it != C.INDEX_UNSET }
+        }.map(::name).toList()
+    }
+
+    private fun play(at: Int, vararg names: String) = player.setMediaItems(songs(*names), at, 0L)
+
+    @Test fun `play next goes right behind the current song, in the chosen order`() {
+        play(1, "a", "b", "c")
+        editor.add(songs("x", "y"), next = true)
+        assertEquals(listOf("a", "b", "x", "y", "c"), queue())
+        editor.add(songs("z"), next = true)
+        assertEquals(listOf("b", "z", "x", "y", "c"), ahead())
+    }
+
+    @Test fun `a song that's queued already moves`() {
+        play(1, "a", "b", "c", "d")
+        editor.add(songs("a", "d"), next = true)
+        assertEquals(listOf("b", "a", "d", "c"), queue())
+        editor.add(songs("a"), next = false)
+        assertEquals(listOf("b", "d", "c", "a"), queue())
+        assertEquals("b", current())
+    }
+
+    @Test fun `the current song stays where it is`() {
+        play(0, "a", "b")
+        editor.add(songs("a"), next = true)
+        editor.add(songs("a", "x"), next = false)
+        assertEquals(listOf("a", "b", "x"), queue())
+    }
+
+    @Test fun `with nothing queued, they start playing`() {
+        player.shuffleModeEnabled = true
+        editor.add(songs("x", "y", "z"), next = false)
+        assertEquals(listOf("x", "y", "z"), ahead())
+        assertTrue(player.playWhenReady)
+    }
+
+    @Test fun `with shuffle, next is really next and last is really last`() {
+        player.shuffleModeEnabled = true
+        // A random order could be right by luck.
+        repeat(20) {
+            play(3, "a", "b", "c", "d", "e", "f", "g")
+            editor.add(songs("x", "y"), next = true)
+            assertEquals(listOf("d", "x", "y"), ahead().take(3))
+            editor.add(songs("z"), next = false)
+            assertEquals("z", ahead().last())
+            assertEquals(listOf("d", "x", "y"), ahead().take(3))
+        }
+    }
+
+    @Test fun `play next holds when shuffle is turned on later`() = repeat(20) {
+        player.shuffleModeEnabled = false
+        play(0, "a", "b", "c", "d", "e")
+        editor.add(songs("x"), next = true)
+        player.shuffleModeEnabled = true
+        assertEquals("x", ahead()[1])
+    }
+
+    @Test fun `a new mode keeps songs added by hand`() {
+        play(1, "b1", "b2", "b3")
+        editor.add(songs("x"), next = true)
+        editor.add(songs("y"), next = false)
+        editor.change(songs("a1", "b1", "b2", "b3", "c1"))
+        assertEquals(listOf("a1", "b1", "b2", "x", "b3", "y", "c1"), queue())
+        assertEquals("b2", current())
+        editor.change(songs("b1", "b2", "b3"))
+        assertEquals(listOf("b1", "b2", "x", "b3", "y"), queue())
+        assertTrue(QueueEditor.isAdded(player.getMediaItemAt(2)))
+        assertFalse(QueueEditor.isAdded(player.getMediaItemAt(3)))
+    }
+
+    @Test fun `a new mode keeps the next song next with shuffle`() {
+        player.shuffleModeEnabled = true
+        repeat(20) {
+            play(1, "b1", "b2", "b3")
+            editor.add(songs("x"), next = true)
+            editor.change(songs("a1", "a2", "a3", "b1", "b2", "b3", "c1", "c2"))
+            assertEquals("x", ahead()[1])
+        }
+    }
+
+    @Test fun `moved files keep their place and the position`() {
+        player.shuffleModeEnabled = true
+        player.setMediaItems(songs("a", "b", "c", "d"), 1, 5000L)
+        val before = ahead()
+        editor.moved(mapOf("/m/b" to "/m/new/b", "/m/d" to "/m/new/d", "/m/zzz" to "/m/new/zzz"))
+        assertEquals(listOf("a", "new/b", "c", "new/d"), queue())
+        assertEquals("new/b", current())
+        assertEquals(5000L, player.currentPosition)
+        assertEquals(before.map { if (it == "b" || it == "d") "new/$it" else it }, ahead())
+        assertEquals("/m/new/b", player.currentMediaItem?.localConfiguration?.uri?.path)
+    }
+}

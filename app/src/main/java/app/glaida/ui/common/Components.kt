@@ -164,7 +164,7 @@ fun RowScaffold(
 }
 
 /** This color, or how Material fades it on something that's off. */
-private fun Color.enabledIf(enabled: Boolean) = if (enabled) this else copy(alpha = 0.38f)
+internal fun Color.enabledIf(enabled: Boolean) = if (enabled) this else copy(alpha = 0.38f)
 
 @Composable
 fun SwitchRow(title: String, pref: Pref<Boolean>, summary: String? = null, enabled: Boolean = true) {
@@ -275,6 +275,7 @@ fun PageFrame(
             if (onBack == null) TopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
             else MediumTopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
         },
+        bottomBar = { selection?.panel?.invoke() },
     ) { pad -> CompositionLocalProvider(LocalInnerLists provides inner) { content(pad) } }
 }
 

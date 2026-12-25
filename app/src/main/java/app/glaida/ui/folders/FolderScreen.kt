@@ -1,5 +1,6 @@
 package app.glaida.ui.folders
 
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,20 +9,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,13 +30,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.Storage
-import app.glaida.data.deleteSongs
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
@@ -54,13 +54,14 @@ import app.glaida.ui.sheet.ConfigureSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** The media files in one saved folder (D5). Tapping a file queues the whole folder from there. */
+/** The media files in one saved folder (D5). Tapping a file queues the whole folder from there. [onSelecting] says whether any are selected. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FolderScreen(id: Long, onBack: () -> Unit) {
+fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val app = LocalApp.current
     val player = LocalPlayer.current
     val folders by app.db.destinations().observeAll().collectAsState(null)
@@ -93,10 +94,19 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
     // The folder was removed while open.
     LaunchedEffect(folders, folder) { if (folders != null && folder == null) onBack() }
 
-    LaunchedEffect(Unit) { app.deletedFiles.collect { version++ } }
+    LaunchedEffect(Unit) { merge<Any>(app.deletedFiles, app.movedFiles).collect { version++ } }
     val selection = rememberSelection<String>()
     val paths = remember(files) { files?.map { it.path } }
-    var deleting by remember { mutableStateOf<List<File>>(emptyList()) }
+    val selecting = selection.active
+    DisposableEffect(selecting) { onSelecting(selecting); onDispose { onSelecting(false) } }
+    val rows = rememberLazyListState()
+    // The buttons that come up at the bottom would cover a file that was held there.
+    LaunchedEffect(selecting) {
+        val row = rows.layoutInfo.visibleItemsInfo.firstOrNull { selecting && it.key in selection.keys } ?: return@LaunchedEffect
+        repeat(3) { withFrameNanos {} }
+        val hidden = row.offset + row.size - rows.layoutInfo.viewportEndOffset
+        if (hidden > 0) rows.animateScrollBy(hidden.toFloat())
+    }
 
     PageFrame(
         folder?.name.orEmpty(), onBack,
@@ -107,9 +117,9 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
                 Icon(Icons.AutoMirrored.Rounded.QueueMusic, if (links.isEmpty()) "Link playlist" else "Linked playlists")
             }
         },
-        selection = selection.bar(paths) {
-            IconButton({ deleting = files.orEmpty().filter { it.path in selection } }) { Icon(Icons.Rounded.Delete, "Delete") }
-        },
+        selection = selection.bar(
+            paths, panel = { SelectionPanel(files.orEmpty().filter { it.path in selection }, now.path, onDone = selection::clear) },
+        ),
     ) { pad ->
         PullToRefreshBox(
             isRefreshing = refreshing,
@@ -117,7 +127,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
             modifier = Modifier.padding(pad).fillMaxSize(),
         ) {
             val list = files
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.Gutter)) {
+            LazyColumn(Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(bottom = Dimens.Gutter)) {
                 item {
                     Text(
                         folder?.let { Storage.display(it.path) + (list?.let { l -> "  ·  " + count(l.size, "file") } ?: "") }.orEmpty(),
@@ -140,10 +150,6 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
         }
     }
 
-    if (deleting.isNotEmpty()) DeleteFilesDialog(
-        deleting, onDismiss = { deleting = emptyList() },
-        onDelete = { app.deleteSongs(deleting); selection.clear(); deleting = emptyList() },
-    )
     // Closes once the last one is unlinked, and stays closed when another is linked.
     LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) showLinks = false }
     if (showLinks && links.isNotEmpty()) LinkedPlaylistsSheet(
@@ -151,23 +157,6 @@ fun FolderScreen(id: Long, onBack: () -> Unit) {
     )
     if (askLink) LinkDialog(onDismiss = { askLink = false }, onLink = { askLink = false; linkUrl = it })
     linkUrl?.let { url -> ConfigureSheet(url, onDismiss = { linkUrl = null }, onQueued = { linkUrl = null }, folder = folder) }
-}
-
-@Composable
-private fun DeleteFilesDialog(files: List<File>, onDismiss: () -> Unit, onDelete: () -> Unit) {
-    val one = files.singleOrNull()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (one != null) "Delete “${MediaInfo.peek(one)?.title ?: MediaFiles.baseName(one.name)}”?" else "Delete ${files.size} files?") },
-        text = {
-            Text(
-                if (one != null) "The file is deleted from your device, with its cover and subtitles."
-                else "The files are deleted from your device, with their covers and subtitles.",
-            )
-        },
-        confirmButton = { TextButton(onDelete) { Text("Delete") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-    )
 }
 
 @Composable

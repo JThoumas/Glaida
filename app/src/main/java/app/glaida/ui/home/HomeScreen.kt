@@ -209,7 +209,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
 
             if (st[P.homeRecent] && recent.isNotEmpty()) {
                 SectionHeader("Recently downloaded")
-                recent.take(5).forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(h.destinationId)) } }
+                recent.take(5).forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(folderOf(h, folders)?.id)) } }
             }
             Spacer(Modifier.height(Dimens.Inner))
         }
@@ -221,6 +221,12 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
 }
 
 /** Something downloaded lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
+/** The saved folder a download is in now. Its file can be in a subfolder, or have been moved since. */
+internal fun folderOf(h: HistoryItem, folders: List<Destination>): Destination? {
+    val now = h.filePath?.let { path -> folders.filter { path.startsWith("${it.path}/") }.maxByOrNull { it.path.length } }
+    return now ?: folders.firstOrNull { it.id == h.destinationId }
+}
+
 @Composable
 private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
     val app = LocalApp.current

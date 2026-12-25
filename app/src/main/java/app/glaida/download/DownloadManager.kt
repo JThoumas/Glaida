@@ -113,7 +113,10 @@ class DownloadManager(
         val sites = saved.mapNotNullTo(hashSetOf()) { it.archiveKey?.substringBefore(' ') }
         val others = db.destinations().getAll().mapTo(hashSetOf()) { it.path }
         // Songs and videos, because the link may have saved the other kind before.
-        val files = ExistingSongs.dirsEver(File(o.destinationPath), info.title, sites, o.playlistSubfolder, others).flatMap(MediaFiles::list)
+        val files = ExistingSongs.withMoved(
+            ExistingSongs.dirsEver(File(o.destinationPath), info.title, sites, o.playlistSubfolder, others).flatMap(MediaFiles::list),
+            db.history().forDestination(o.destinationId).map { it.filePath },
+        )
         // The names are mostly enough. Reading the tags of a big folder takes a while.
         val unnamed = ExistingSongs.missing(saved, info.entries, files.map { ExistingSongs.SavedFile(it, null, null, 0) })
         return if (unnamed.isEmpty()) unnamed else ExistingSongs.missing(unnamed, info.entries, files.map { savedFile(it) })

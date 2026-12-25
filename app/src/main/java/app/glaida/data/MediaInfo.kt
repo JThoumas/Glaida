@@ -53,9 +53,30 @@ object MediaInfo {
     }
 
     /** Names cached data about [f]; a changed file gets another one. */
-    internal fun key(f: File): String {
-        val raw = "${f.path}|${f.length()}|${f.lastModified()}"
+    internal fun key(f: File): String = key(f.path, f)
+
+    /** The one [f] had at [path]. */
+    private fun key(path: String, f: File): String {
+        val raw = "$path|${f.length()}|${f.lastModified()}"
         return MessageDigest.getInstance("SHA-1").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }.take(20)
+    }
+
+    /**
+     * Keeps what's cached about a file that was moved, so the player doesn't lose its cover for a moment. The old copies
+     * stay, because the queue still points at the picture.
+     */
+    fun moved(ctx: Context, from: File, to: File) {
+        val old = key(from.path, to)
+        val new = key(to)
+        for (name in listOf("artwork", "waveform")) {
+            File(ctx.cacheDir, name).listFiles { f -> f.name.startsWith(old) }.orEmpty()
+                .forEach { f -> runCatching { f.copyTo(File(f.parentFile, new + f.name.removePrefix(old)), overwrite = true) } }
+        }
+        val info = memory[from.path]?.takeIf { (key) -> key == old }?.second ?: return
+        // Without a title in the file it's the file's name, which can have changed.
+        val title = if (info.title == MediaFiles.baseName(from.name)) MediaFiles.baseName(to.name) else info.title
+        memory[to.path] = new to info.copy(title = title)
+        Covers.moved(from.path, to.path, old, new)
     }
 
     private fun read(ctx: Context, file: File, key: String): Info {

@@ -39,6 +39,9 @@ class GlaidaApp : Application() {
     /** The paths of files that were just deleted, for the play queue and the lists that show them. */
     val deletedFiles = MutableSharedFlow<Set<String>>()
 
+    /** The old and new paths of files that were just moved. Empty after a copy, when only the lists have to look again. */
+    val movedFiles = MutableSharedFlow<Map<String, String>>()
+
     override fun onCreate() {
         super.onCreate()
         settings = SettingsRepository(this)

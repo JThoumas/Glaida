@@ -1,0 +1,127 @@
+package app.glaida.ui.player
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.glaida.data.MediaFiles
+import app.glaida.data.deleteSongs
+import app.glaida.ui.common.ActionButton
+import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.formatDuration
+import app.glaida.ui.common.shareFiles
+import app.glaida.ui.folders.DeleteFilesDialog
+import app.glaida.ui.folders.SongInfoDialog
+import app.glaida.ui.folders.Transfer
+import app.glaida.ui.folders.TransferSheet
+import kotlinx.coroutines.launch
+import java.io.File
+
+private enum class Step { Menu, Move, Copy, Info, Delete }
+
+/** What the three dots in the player offer for the song at [path], which stays the same if the next song starts meanwhile. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> Unit) {
+    val app = LocalApp.current
+    val ctx = LocalContext.current
+    val player = LocalPlayer.current
+    val scope = rememberCoroutineScope()
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val file = remember(path) { File(path) }
+    val folders by app.db.destinations().observeAll().collectAsState(emptyList())
+    val folder = folders.firstOrNull { it.path == file.parent }
+    var step by remember { mutableStateOf(Step.Menu) }
+
+    /** Lets the menu slide away before [then]. */
+    fun leave(then: () -> Unit) { scope.launch { sheet.hide() }.invokeOnCompletion { if (it == null) then() } }
+
+    when (step) {
+        Step.Menu -> ModalBottomSheet(onDismiss, sheetState = sheet) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Dimens.Inner)) {
+                Header(path)
+                Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.Inner, vertical = Dimens.Inner)) {
+                    val cell = Modifier.weight(1f)
+                    ActionButton("Move to folder", Icons.AutoMirrored.Rounded.DriveFileMove, cell) { leave { step = Step.Move } }
+                    ActionButton("Copy to folder", Icons.Rounded.ContentCopy, cell) { leave { step = Step.Copy } }
+                    ActionButton("Share", Icons.Rounded.Share, cell) { leave { scope.launch { shareFiles(ctx, listOf(file)); onDismiss() } } }
+                }
+                HorizontalDivider()
+                if (folder != null) MenuRow("Go to folder", Icons.Rounded.FolderOpen) { leave { onDismiss(); onFolder(folder.id) } }
+                MenuRow("Song info", Icons.Rounded.Info) { leave { step = Step.Info } }
+                MenuRow("Delete", Icons.Rounded.Delete) { leave { step = Step.Delete } }
+                MenuRow("Close player", Icons.Rounded.Close) { leave { onDismiss(); player.close() } }
+            }
+        }
+        Step.Move, Step.Copy -> TransferSheet(remember { Transfer(listOf(file), copy = step == Step.Copy) }, onDismiss)
+        Step.Info -> SongInfoDialog(file, onDismiss)
+        Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
+    }
+}
+
+@Composable
+private fun Header(path: String) {
+    val info = rememberInfo(path)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset).padding(bottom = Dimens.Inner),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
+    ) {
+        Artwork(path, 56.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                info?.title ?: MediaFiles.baseName(File(path).name),
+                style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            val about = listOfNotNull(info?.artist, info?.durationMs?.takeIf { it > 0 }?.let { formatDuration(it / 1000) })
+            if (about.isNotEmpty()) Text(
+                about.joinToString("  ·  "), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(text: String, icon: ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = Dimens.RowInset, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.RowInset),
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
