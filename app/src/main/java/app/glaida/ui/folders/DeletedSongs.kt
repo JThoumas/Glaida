@@ -57,7 +57,8 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
         enabled = enabled && !looking, contentPadding = PaddingValues(0.dp),
     ) { Text(if (looking) "Looking for deleted ${noun}s…" else "Download deleted ${noun}s") }
 
-    val message = problem ?: "Everything from “${link.title}” is still in the folder.".takeIf { found?.isEmpty() == true }
+    val message = problem ?: "“${link.title}” has no deleted ${noun}s to choose from. Those from a canceled or failed download come with the next sync."
+        .takeIf { found?.isEmpty() == true }
     if (message != null) AlertDialog(
         onDismissRequest = { problem = null; found = null },
         title = { Text(if (problem != null) "Couldn't look for deleted ${noun}s" else "No deleted ${noun}s") },
