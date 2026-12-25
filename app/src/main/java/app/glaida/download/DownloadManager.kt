@@ -19,6 +19,7 @@ import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -48,10 +49,14 @@ class DownloadManager(
     private val ctx: Context,
     private val settings: SettingsRepository,
     private val db: AppDatabase,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val semaphore = Semaphore(2)
     private val jobs = ConcurrentHashMap<String, Job>()
+
+    /** The jobs that use the archive of a linked playlist, by its id. A canceled one uses it until it has stopped. */
+    private val syncJobs = ConcurrentHashMap<Long, List<Job>>()
 
     private val _tasks = MutableStateFlow<List<TaskState>>(emptyList())
     val tasks: StateFlow<List<TaskState>> = _tasks
@@ -107,7 +112,7 @@ class DownloadManager(
         val sites = saved.mapNotNullTo(hashSetOf()) { it.archiveKey?.substringBefore(' ') }
         val others = db.destinations().getAll().mapTo(hashSetOf()) { it.path }
         // Songs and videos, because the link may have saved the other kind before.
-        val files = ExistingSongs.dirsEver(File(o.destinationPath), sites, o.playlistSubfolder, others).flatMap(MediaFiles::list)
+        val files = ExistingSongs.dirsEver(File(o.destinationPath), info.title, sites, o.playlistSubfolder, others).flatMap(MediaFiles::list)
         // The names are mostly enough. Reading the tags of a big folder takes a while.
         val unnamed = ExistingSongs.missing(saved, info.entries, files.map { ExistingSongs.SavedFile(it, null, null, 0) })
         return if (unnamed.isEmpty()) unnamed else ExistingSongs.missing(unnamed, info.entries, files.map { savedFile(it) })
@@ -127,20 +132,11 @@ class DownloadManager(
         }
     }
 
-    /** Syncs [link] and downloads the songs with these archive [keys] again. Does nothing while a sync of it is queued or running. */
-    suspend fun restore(link: LinkedPlaylist, keys: Set<String>) = withContext(NonCancellable + Dispatchers.IO) {
-        val stopping = _tasks.value.filter { it.isSyncOf(link.id) }.mapNotNull { jobs[it.id] }
-        // In the list first, so no other sync can start and use the archive in the meantime.
-        val (task, earlier) = addSync(link) ?: return@withContext
-        // A canceled sync may still be writing to it.
-        stopping.joinAll()
-        val archive = Files.playlistArchive(ctx, link.id)
-        if (archive.exists()) {
-            val new = File(archive.path + ".new")
-            new.writeText(PlaylistSync.forget(archive.readText(), keys))
-            if (!new.renameTo(archive)) new.delete()
-        }
-        if (_tasks.value.any { it.id == task.id && it.active }) begin(task, replaces = earlier)
+    /** Syncs [link] and downloads the songs with these archive [keys] again. False if a sync of it is queued or running already. */
+    fun restore(link: LinkedPlaylist, keys: Set<String>): Boolean {
+        val (task, earlier) = addSync(link, again = keys) ?: return false
+        begin(task, replaces = earlier)
+        return true
     }
 
     /**
@@ -163,10 +159,12 @@ class DownloadManager(
     }
 
     /** Puts a sync of [link] in the list, and returns it with the ids of those it replaces. Null while one is queued or running. */
-    private fun addSync(link: LinkedPlaylist, thumbnail: String? = null, existing: Int = 0): Pair<TaskState, List<String>>? {
+    private fun addSync(
+        link: LinkedPlaylist, thumbnail: String? = null, existing: Int = 0, again: Set<String> = emptySet(),
+    ): Pair<TaskState, List<String>>? {
         val options = DownloadOptions.fromJson(link.options)
         val task = TaskState(
-            url = link.url, title = link.title, thumbnail = thumbnail, isPlaylist = true, playlistId = link.id, existing = existing,
+            url = link.url, title = link.title, thumbnail = thumbnail, isPlaylist = true, playlistId = link.id, existing = existing, again = again,
             // Unreadable options are reported by run(), as a failed task the user can see.
             options = options ?: UNREADABLE_OPTIONS.copy(destinationId = link.destinationId),
         )
@@ -180,15 +178,18 @@ class DownloadManager(
 
     /** Stops syncing [link] and forgets what it downloaded. The files stay. */
     suspend fun unlink(link: LinkedPlaylist) {
-        dropSyncs { it == link.id }
+        dropSyncs(listOf(link.id))
         db.playlists().delete(link.id)
+        // One that's still stopping could write the archive again.
+        syncsStopped(listOf(link.id))
         Files.playlistArchive(ctx, link.id).delete()
     }
 
     /** Removes a saved folder with its playlist links. The files stay. */
     suspend fun removeFolder(d: Destination) {
         val links = db.playlists().forDestination(d.id).map { it.id }
-        dropSyncs { it in links }
+        dropSyncs(links)
+        syncsStopped(links)
         Folders.remove(db, settings, d) { Files.playlistArchive(ctx, it) }
     }
 
@@ -200,11 +201,13 @@ class DownloadManager(
         withTimeoutOrNull(10_000) { running.joinAll() }
     }
 
-    private fun dropSyncs(match: (Long) -> Boolean) {
-        val syncs = _tasks.value.filter { it.playlistId?.let(match) == true }
+    private fun dropSyncs(playlists: List<Long>) {
+        val syncs = _tasks.value.filter { it.playlistId in playlists }
         syncs.filter { it.active }.forEach { cancel(it.id) }
         syncs.forEach { dismiss(it.id) }
     }
+
+    private suspend fun syncsStopped(playlists: List<Long>) = withTimeoutOrNull(10_000) { playlists.flatMap { syncJobs[it].orEmpty() }.joinAll() }
 
     fun retry(id: String) {
         // A second tap finds it active already.
@@ -258,11 +261,16 @@ class DownloadManager(
     }
 
     private fun launch(task: TaskState) {
-        val earlier = jobs[task.id]
+        val earlier = task.playlistId?.let { syncJobs[it].orEmpty() } ?: listOfNotNull(jobs[task.id])
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                // A canceled try may still be stopping.
-                earlier?.join()
+                // A canceled try, or a canceled sync of the same playlist, may still be stopping.
+                earlier.joinAll()
+                if (task.playlistId != null && task.again.isNotEmpty()) {
+                    PlaylistSync.forget(Files.playlistArchive(ctx, task.playlistId), task.again)
+                    // Done with, so a retry doesn't download those that it got.
+                    patch(task.id) { it.copy(again = emptySet()) }
+                }
                 semaphore.withPermit { run(task) }
             } catch (e: Throwable) {
                 // Once a retry has taken over, what's shown is about that one.
@@ -272,6 +280,7 @@ class DownloadManager(
         }
         // Before it starts, because it looks itself up here.
         jobs[task.id] = job
+        if (task.playlistId != null) syncJobs[task.playlistId] = earlier.filterNot { it.isCompleted } + job
         job.start()
     }
 

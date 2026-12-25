@@ -104,6 +104,8 @@ data class TaskState(
     val playlistId: Long? = null,
     /** How many of its songs the folder already had when the playlist was linked. */
     val existing: Int = 0,
+    /** Archive keys of deleted songs that this sync still has to take out of the archive, so it downloads them again. */
+    val again: Set<String> = emptySet(),
     val status: TaskStatus = TaskStatus.Queued,
     /** 0 to 100, for the whole playlist if it is one. */
     val progress: Float = 0f,

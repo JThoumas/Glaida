@@ -147,12 +147,15 @@ object ExistingSongs {
     }
 
     /**
-     * Where they may be if the settings or the name of the playlist were different before. Leaves out the [others], which
-     * are folders saved in Glaida on their own.
+     * Where they may be if the settings or the name of the [playlist] were different before. Without [subfolder], only a
+     * subfolder with its name now is known to be its own. Leaves out the [others], which are folders saved in Glaida on
+     * their own.
      */
-    fun dirsEver(root: File, sites: Set<String>, subfolder: Boolean, others: Set<String>): List<File> {
+    fun dirsEver(root: File, playlist: String, sites: Set<String>, subfolder: Boolean, others: Set<String>): List<File> {
         val bases = listOf(root) + root.folders().filter { it.name.lowercase() in sites }
-        return (if (subfolder) bases + bases.flatMap { it.folders() } else bases).distinct().filter { it == root || it.path !in others }
+        val name = clean(playlist)
+        val own = bases.flatMap { it.folders() }.filter { subfolder || (name.isNotEmpty() && clean(it.name) == name) }
+        return (bases + own).distinct().filter { it == root || it.path !in others }
     }
 
     private fun File.folders() = listFiles()?.filter { it.isDirectory }.orEmpty()

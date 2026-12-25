@@ -1,5 +1,8 @@
 package app.glaida.download
 
+import java.io.File
+import java.io.IOException
+
 /** Decides what a sync of a linked playlist has to do, and what to tell the user afterwards. */
 object PlaylistSync {
     /** The line yt-dlp writes to an archive file, such as "youtube BaW_jenozKc". */
@@ -39,6 +42,19 @@ object PlaylistSync {
 
     /** The text of an archive without [keys], so that the next sync downloads those again. */
     fun forget(archive: String, keys: Set<String>): String = (parseArchive(archive) - keys).joinToString("") { "$it\n" }
+
+    /** Does the same in the file. Either all of it changes or, if this throws, nothing. */
+    fun forget(archive: File, keys: Set<String>) {
+        if (!archive.exists()) return
+        val new = File(archive.path + ".new")
+        try {
+            new.writeText(forget(archive.readText(), keys))
+            if (!new.renameTo(archive)) throw IOException("Couldn't replace $archive")
+        } catch (e: IOException) {
+            new.delete()
+            throw IOException("Couldn't prepare the deleted songs for downloading. Check that your phone has free storage and try again.", e)
+        }
+    }
 
     /** What a sync says at the end. [existing] songs were there before the first one, and [deleted] ones aren't there any more. */
     fun line(result: Outcome, existing: Int, deleted: Int): String = listOfNotNull(

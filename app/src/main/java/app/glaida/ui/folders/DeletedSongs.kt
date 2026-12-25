@@ -1,5 +1,6 @@
 package app.glaida.ui.folders
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,8 +66,11 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
     ) else found?.let { songs ->
         DeletedSongsDialog(
             songs, noun, onDismiss = { found = null },
-            // Not this row's scope, which ends when the sheet is closed.
-            onDownload = { keys -> found = null; app.appScope.launch { app.downloads.restore(link, keys) } },
+            // If it can't start, the choice stays open for another try.
+            onDownload = { keys ->
+                if (app.downloads.restore(link, keys)) found = null
+                else Toast.makeText(app, "This playlist is syncing. Try again when it's done.", Toast.LENGTH_LONG).show()
+            },
         )
     }
 }

@@ -2,11 +2,14 @@ package app.glaida.download
 
 import app.glaida.download.ExistingSongs.SavedFile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class DeletedSongsTest {
     @get:Rule val temp = TemporaryFolder()
@@ -65,8 +68,11 @@ class DeletedSongsTest {
         val root = temp.root
         val dirs = listOf("Old name", "Podcasts", "youtube", "youtube/Older name").map { File(root, it).apply { mkdirs() } }
         val others = setOf(dirs[1].path, root.path)
-        assertEquals(setOf(root, dirs[0], dirs[2], dirs[3]), ExistingSongs.dirsEver(root, setOf("youtube"), true, others).toSet())
-        assertEquals(setOf(root, dirs[2]), ExistingSongs.dirsEver(root, setOf("youtube"), false, others).toSet())
+        assertEquals(setOf(root, dirs[0], dirs[2], dirs[3]), ExistingSongs.dirsEver(root, "New name", setOf("youtube"), true, others).toSet())
+        assertEquals(setOf(root, dirs[2]), ExistingSongs.dirsEver(root, "New name", setOf("youtube"), false, others).toSet())
+        // From before the subfolder was turned off.
+        assertEquals(setOf(root, dirs[0], dirs[2]), ExistingSongs.dirsEver(root, "Old Name", setOf("youtube"), false, others).toSet())
+        assertEquals(setOf(root, dirs[2]), ExistingSongs.dirsEver(root, "Podcasts", setOf("youtube"), false, others).toSet())
     }
 
     // --- downloading them again ---
@@ -76,6 +82,21 @@ class DeletedSongsTest {
         assertEquals("youtube red\n", left)
         assertTrue(blue in PlaylistSync.plan(playlist, PlaylistSync.parseArchive(left)).new)
         assertEquals("", PlaylistSync.forget("youtube red\n", setOf("youtube red")))
+    }
+
+    @Test fun `the archive file changes completely or not at all`() {
+        val file = temp.newFile("1.txt").apply { writeText("youtube red\nyoutube blue\n") }
+        PlaylistSync.forget(file, setOf("youtube blue"))
+        assertEquals("youtube red\n", file.readText())
+        assertEquals(listOf("1.txt"), temp.root.list()?.toList())
+        // Something in the way of the new file.
+        File(temp.root, "1.txt.new/x").mkdirs()
+        assertThrows(IOException::class.java) { PlaylistSync.forget(file, setOf("youtube red")) }
+        assertEquals("youtube red\n", file.readText())
+        // A playlist that was never synced has none, and gets none.
+        val none = File(temp.root, "2.txt")
+        PlaylistSync.forget(none, setOf("youtube red"))
+        assertFalse(none.exists())
     }
 
     // --- what a sync says ---
