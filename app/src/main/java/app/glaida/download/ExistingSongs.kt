@@ -48,6 +48,19 @@ object ExistingSongs {
         return Matches(sure.map { it.key }, near.map { Near(it.song, it.file) })
     }
 
+    /**
+     * Which of the [saved] songs have no file any more. [playlist] is all of its songs, because a file that belongs to one
+     * doesn't count for another. When in doubt, a song is there: a similar file is enough, and so is one of the same name,
+     * however long it is. That's also why a song with the title of one that's there never counts: both would be one file.
+     */
+    fun missing(saved: List<PlaylistEntry>, playlist: List<PlaylistEntry>, files: List<SavedFile>): List<PlaylistEntry> {
+        val found = match(playlist, files)
+        val there = found.sure.toSet() + found.near.mapNotNull { it.song.archiveKey }
+        val taken = files.flatMapTo(hashSetOf("")) { names(it) }
+        playlist.filter { it.archiveKey in there }.mapTo(taken) { clean(it.title) }
+        return saved.filter { it.archiveKey !in there && clean(it.title) !in taken }
+    }
+
     private fun kind(key: String, name: String, file: SavedFile, names: Set<String>, apart: Long?): Int? = when {
         hasId(file.file.name, key) -> BY_ID
         name.isEmpty() -> null
@@ -127,10 +140,23 @@ object ExistingSongs {
      * and [bySite] are the options that make those, and [sites] are the sites its songs come from.
      */
     fun dirs(root: File, playlist: String, sites: Set<String>, subfolder: Boolean, bySite: Boolean): List<File> {
-        fun File.folders() = listFiles()?.filter { it.isDirectory }.orEmpty()
         val bases = listOf(root) + if (bySite) root.folders().filter { it.name.lowercase() in sites } else emptyList()
         // yt-dlp replaces characters that a folder name can't have.
         val name = clean(playlist)
         return bases + if (subfolder && name.isNotEmpty()) bases.flatMap { it.folders() }.filter { clean(it.name) == name } else emptyList()
     }
+
+    /**
+     * Where they may be if the settings or the name of the [playlist] were different before. Without [subfolder], only a
+     * subfolder with its name now is known to be its own. Leaves out the [others], which are folders saved in Glaida on
+     * their own.
+     */
+    fun dirsEver(root: File, playlist: String, sites: Set<String>, subfolder: Boolean, others: Set<String>): List<File> {
+        val bases = listOf(root) + root.folders().filter { it.name.lowercase() in sites }
+        val name = clean(playlist)
+        val own = bases.flatMap { it.folders() }.filter { subfolder || (name.isNotEmpty() && clean(it.name) == name) }
+        return (bases + own).distinct().filter { it == root || it.path !in others }
+    }
+
+    private fun File.folders() = listFiles()?.filter { it.isDirectory }.orEmpty()
 }

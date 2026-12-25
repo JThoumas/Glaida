@@ -1,5 +1,8 @@
 package app.glaida.download
 
+import java.io.File
+import java.io.IOException
+
 /** Decides what a sync of a linked playlist has to do, and what to tell the user afterwards. */
 object PlaylistSync {
     /** The line yt-dlp writes to an archive file, such as "youtube BaW_jenozKc". */
@@ -29,6 +32,36 @@ object PlaylistSync {
         val (gone, new) = missing.partition(::isHidden)
         return Plan(new, gone.size)
     }
+
+    /**
+     * The songs that were downloaded, or already there, and that can be told apart from others by their title. Private
+     * and deleted videos can't be downloaded again anyway.
+     */
+    fun saved(entries: List<PlaylistEntry>, archive: Set<String>): List<PlaylistEntry> =
+        entries.filter { it.archiveKey in archive && !isHidden(it) && !it.isUntitled }.distinctBy { it.archiveKey }
+
+    /** The text of an archive without [keys], so that the next sync downloads those again. */
+    fun forget(archive: String, keys: Set<String>): String = (parseArchive(archive) - keys).joinToString("") { "$it\n" }
+
+    /** Does the same in the file. Either all of it changes or, if this throws, nothing. */
+    fun forget(archive: File, keys: Set<String>) {
+        if (!archive.exists()) return
+        val new = File(archive.path + ".new")
+        try {
+            new.writeText(forget(archive.readText(), keys))
+            if (!new.renameTo(archive)) throw IOException("Couldn't replace $archive")
+        } catch (e: IOException) {
+            new.delete()
+            throw IOException("Couldn't prepare the deleted songs for downloading. Check that your phone has free storage and try again.", e)
+        }
+    }
+
+    /** What a sync says at the end. [existing] songs were there before the first one, and [deleted] ones aren't there any more. */
+    fun line(result: Outcome, existing: Int, deleted: Int): String = listOfNotNull(
+        result.text,
+        existing.takeIf { it > 0 }?.let { "$it already in the folder" },
+        deleted.takeIf { it > 0 }?.let { "$it deleted" },
+    ).joinToString(" · ")
 
     /** The playlist itself marks it as private or deleted. */
     internal fun isHidden(e: PlaylistEntry) = e.title == "[Private video]" || e.title == "[Deleted video]"

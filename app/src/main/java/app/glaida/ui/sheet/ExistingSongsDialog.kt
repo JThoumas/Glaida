@@ -48,7 +48,9 @@ fun ExistingSongsDialog(found: ExistingSongs.Matches, folder: String, onDismiss:
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(found.near, key = { it.song.index }) { n ->
                         val key = n.song.archiveKey ?: return@items
-                        NearRow(n, key in same) { same = if (it) same + key else same - key }
+                        CheckRow(
+                            withLength(n.song.title, n.song.durationSec), "File: " + withLength(n.file.file.name, n.file.durationMs / 1000), key in same,
+                        ) { same = if (it) same + key else same - key }
                     }
                 }
             }
@@ -58,8 +60,9 @@ fun ExistingSongsDialog(found: ExistingSongs.Matches, folder: String, onDismiss:
     )
 }
 
+/** A song in a list to choose from. */
 @Composable
-private fun NearRow(n: ExistingSongs.Near, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun CheckRow(title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
@@ -67,15 +70,12 @@ private fun NearRow(n: ExistingSongs.Near, checked: Boolean, onChange: (Boolean)
         Checkbox(checked, null)
         Column(Modifier.weight(1f)) {
             Text(
-                withLength(n.song.title, n.song.durationSec), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                title, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
             )
-            Text(
-                "File: " + withLength(n.file.file.name, n.file.durationMs / 1000), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            detail?.let { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
 
-private fun withLength(name: String, sec: Long) = listOf(name, formatDuration(sec)).filter { it.isNotBlank() }.joinToString("  ·  ")
+internal fun withLength(name: String, sec: Long) = listOf(name, formatDuration(sec)).filter { it.isNotBlank() }.joinToString("  ·  ")
