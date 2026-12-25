@@ -3,6 +3,9 @@ package app.glaida.ui.common
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -30,9 +33,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,9 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,9 +68,12 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
     val hasList = t.isPlaylist && t.items.isNotEmpty()
     val label = if (unfolded) "Hide the list" else "Show the list"
     val toggle = { unfolded = !unfolded }
+    val touch = remember { MutableInteractionSource() }
     ContentCard(
-        if (hasList && onOpen == null) Modifier.semantics { onClick(label, null) } else Modifier,
-        onClick = onOpen ?: toggle.takeIf { hasList },
+        // The touch effect is only on the arrow: over the whole card, it would grow along with the card.
+        if (hasList && onOpen == null) Modifier.clip(MaterialTheme.shapes.extraLarge).clickable(touch, null, onClickLabel = label, onClick = toggle)
+        else Modifier,
+        onClick = onOpen,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             AsyncImage(
@@ -86,7 +94,7 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 if (t.status == TaskStatus.Failed || t.status == TaskStatus.Canceled) {
                     IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, "Retry") }
                 }
-                IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Close, "Dismiss") }
+                IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Check, "Dismiss", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         if (t.active) LinearProgressIndicator(t)
@@ -110,7 +118,10 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 maxLines = if (t.active) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
             )
             // As far from the edge as the buttons above it.
-            if (hasList) Icon(if (unfolded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.padding(end = 12.dp))
+            if (hasList) Icon(
+                if (unfolded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null,
+                Modifier.padding(end = 12.dp).indication(touch, ripple(bounded = false, radius = 20.dp)),
+            )
         }
         AnimatedVisibility(unfolded && hasList) { ItemList(t.items) }
     }
@@ -122,12 +133,12 @@ private fun LinearProgressIndicator(t: TaskState) {
     else LinearProgressIndicator(progress = { t.progress / 100f }, modifier = Modifier.fillMaxWidth())
 }
 
-/** Its own scrolling area, so a playlist of hundreds stays smooth. Opens at the song being downloaded. */
+/** Its own scrolling area, so a playlist of hundreds stays smooth. Opens at the song being downloaded. Keeps its taps from the card. */
 @Composable
 private fun ItemList(items: List<TaskItem>) {
     val at = items.indexOfFirst { it.status == ItemStatus.Downloading }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (at - 1).coerceAtLeast(0))
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp), state) {
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).scrollsAlone(state).pointerInput(Unit) { detectTapGestures {} }, state) {
         items(items) { ItemRow(it) }
     }
 }
