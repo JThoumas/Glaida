@@ -1,6 +1,7 @@
 package app.glaida
 
 import android.app.Application
+import android.util.Log
 import app.glaida.data.P
 import app.glaida.data.SettingsRepository
 import app.glaida.data.db.AppDatabase
@@ -8,6 +9,7 @@ import app.glaida.download.DownloadManager
 import app.glaida.download.Notifications
 import app.glaida.download.configureOpenSsl
 import app.glaida.update.AppUpdater
+import app.glaida.update.YtDlpEngine
 import app.glaida.update.YtDlpUpdater
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
@@ -52,8 +54,11 @@ class GlaidaApp : Application() {
                 YoutubeDL.getInstance().init(this@GlaidaApp)
                 FFmpeg.getInstance().init(this@GlaidaApp)
                 Aria2c.getInstance().init(this@GlaidaApp)
-            }.onSuccess { ready.value = true }
-                .onFailure { initError.value = it.message ?: "Couldn't start the download engine" }
+            }.onSuccess {
+                ready.value = true
+                // A download can start meanwhile. Without this it only takes longer.
+                runCatching { YtDlpEngine.precompile(this@GlaidaApp) }.onFailure { Log.w("GlaidaApp", "yt-dlp stays as it is", it) }
+            }.onFailure { initError.value = it.message ?: "Couldn't start the download engine" }
         }
 
         appScope.launch {

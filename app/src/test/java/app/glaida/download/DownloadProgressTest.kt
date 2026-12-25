@@ -14,8 +14,8 @@ class DownloadProgressTest {
     private val mb = 1024 * 1024L
 
     private fun ProgressTracker.feed(vararg lines: String) = lines.forEach { assertTrue(it, accept(it)) }
-    private fun started(id: String, bytes: Long? = null, format: String = "251", index: Int? = null, count: Int? = null, title: String = "Song $id", list: String = "") =
-        "@glaida-item|${index ?: ""}|${count ?: ""}|Youtube|$id|${bytes ?: ""}|$format|$list\t$title"
+    private fun started(id: String, bytes: Long? = null, format: String = "251", index: Int? = null, count: Int? = null, title: String = "Song $id", list: String = "", cover: String = "") =
+        "@glaida-item|${index ?: ""}|${count ?: ""}|Youtube|$id|${bytes ?: ""}|$format|$list\t$cover\t$title"
     private fun bytes(id: String, done: Long, total: Long?, speed: Double? = null, status: String = "downloading") =
         "@glaida-dl|$id|$status|$done|${total ?: ""}|${speed ?: ""}|"
 
@@ -105,7 +105,7 @@ class DownloadProgressTest {
 
     @Test fun `other output is left alone`() {
         val t = tracker()
-        listOf("", "/storage/emulated/0/Music/a.mp3", "[download] 100% of 246KiB in 00:00:00", "WARNING: x", "@glaida-dl|a|b").forEach {
+        listOf("", "/storage/emulated/0/Music/a.mp3", "WARNING: x", "@glaida-dl|a|b").forEach {
             assertFalse(it, t.accept(it))
         }
         assertNull(ProgressEvent.parse("ERROR: [youtube] a: Video unavailable"))
@@ -209,5 +209,46 @@ class DownloadProgressTest {
         assertEquals(emptyList<TaskItem>(), taskItems(entries(9), "99999999999"))
         assertEquals(emptyList<TaskItem>(), taskItems(entries(9), "1-99999999999"))
         assertEquals(emptyList<TaskItem>(), taskItems(entries(2) + PlaylistEntry(3, "Videos", 0, null), null))
+    }
+
+    // --- before the download ---
+
+    @Test fun `it says what it does before the download`() {
+        val t = tracker()
+        assertEquals("Starting…", t.view().text)
+        t.feed("[youtube] Extracting URL: https://www.youtube.com/watch?v=jNQXAC9IVRw")
+        assertEquals("Reading the page…", t.view().text)
+        assertTrue(t.view().indeterminate)
+        t.feed("[youtube] [jsc:quickjs] Solving JS challenges using quickjs")
+        assertEquals("Preparing the download…", t.view().text)
+        t.feed("[youtube] jNQXAC9IVRw: Downloading m3u8 information", "[info] jNQXAC9IVRw: Downloading 1 format(s): 140")
+        assertEquals("it doesn't go back", "Preparing the download…", t.view().text)
+        t.feed(started("a"))
+        assertEquals("Downloading…", t.view().text)
+    }
+
+    @Test fun `messages during the download change nothing`() {
+        val t = tracker()
+        t.feed(started("a", 12 * mb), bytes("a", 6 * mb, 12 * mb))
+        val before = t.view()
+        t.feed("[download] Destination: /x/y.m4a", "[download] 100% of 246KiB in 00:00:00", "[youtube] b: Downloading webpage")
+        assertEquals(before, t.view())
+        assertTrue("so it needn't be drawn", t.onlyNumbers)
+    }
+
+    @Test fun `errors and other text are no messages`() {
+        val t = tracker()
+        assertFalse(t.accept("ERROR: [youtube] BaW_jenozKc: Private video"))
+        assertFalse(t.accept("WARNING: [youtube] something"))
+        assertEquals("Starting…", t.view().text)
+    }
+
+    @Test fun `the cover comes with the title`() {
+        val t = tracker()
+        assertNull(t.view().thumbnail)
+        t.feed(started("a", title = "One\tTwo", cover = "https://i.ytimg.com/a.jpg"))
+        assertEquals("https://i.ytimg.com/a.jpg", t.view().thumbnail)
+        assertEquals("One\tTwo", t.view().title)
+        assertNull(tracker().apply { feed(started("a")) }.view().thumbnail)
     }
 }

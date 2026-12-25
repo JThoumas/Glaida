@@ -75,4 +75,13 @@ class EngineFileTest {
         assertEquals("old", current.readText())
         assertTrue(current.exists())
     }
+
+    @Test fun `it tells whether an update is waiting`() {
+        engine.use {
+            assertFalse(engine.isUpdateWaiting)
+            engine.replaceWith(downloaded())
+            assertTrue(engine.isUpdateWaiting)
+        }
+        assertFalse(engine.isUpdateWaiting)
+    }
 }

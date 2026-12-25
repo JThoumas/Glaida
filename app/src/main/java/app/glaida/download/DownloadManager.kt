@@ -78,6 +78,7 @@ class DownloadManager(
             thumbnail = info?.thumbnail,
             options = options,
             isPlaylist = info?.isPlaylist == true,
+            lookedUp = info != null,
             items = items,
             itemsKnown = items.isNotEmpty(),
         )
@@ -364,12 +365,12 @@ class DownloadManager(
         // A playlist subfolder only makes sense for playlists, so find out if this URL is one.
         var isPlaylist = task.isPlaylist
         var items = plan?.let { taskItems(it.new, o.playlistItems) } ?: if (task.itemsKnown) task.items.map(TaskItem::reset) else emptyList()
-        if (!isPlaylist && o.type != "command" && o.downloadPlaylist &&
-            (o.playlistSubfolder || s[P.playlistIndexPrefix])
-        ) {
-            val info = runCatching { InfoFetcher.fetch(ctx, task.url, s) }.getOrNull()
+        if (needsLookup(task, o, s[P.playlistIndexPrefix])) {
+            patch(task.id) { it.copy(line = "Reading the page…") }
+            val info = runCatching { InfoFetcher.fetch(ctx, task.url, s, task.id) }.getOrNull()
             isPlaylist = info?.isPlaylist == true
             items = itemsOf(info, o)
+            if (info != null) patch(task.id) { it.titled(info.title, info.thumbnail) }
         }
         patch(task.id) { it.copy(items = items, itemsKnown = items.isNotEmpty()) }
 
@@ -421,7 +422,8 @@ class DownloadManager(
                     show(everything = !tracker.onlyNumbers) { it.showing(tracker.view()) }
                 }
             }
-            out = resp.out
+            // What yt-dlp says about itself is for the tracker.
+            out = if (tracker == null) resp.out else resp.out.lineSequence().filterNot { it.startsWith("[") }.joinToString("\n")
         } catch (e: YoutubeDL.CanceledException) {
             throw e
         } catch (e: CancellationException) {
@@ -461,9 +463,8 @@ class DownloadManager(
         }
 
         scanForMedia(produced)
-        // yt-dlp may have told the title, if this started from a bare link.
-        val done = _tasks.value.firstOrNull { it.id == task.id }
-        if (!s[P.privateMode]) record(task.copy(title = done?.title ?: task.title), o, produced)
+        // yt-dlp may have told the title and the cover, and that it's a playlist, if this started from a bare link.
+        if (!s[P.privateMode]) record(_tasks.value.firstOrNull { it.id == task.id } ?: task, o, produced)
         end(task.id) {
             it.copy(status = TaskStatus.Done, progress = 100f, files = produced, line = savedText(produced.size, it.items, failure != null))
         }
@@ -518,8 +519,11 @@ class DownloadManager(
 
 private fun TaskState.showing(v: ProgressView) = copy(
     progress = v.percent, indeterminate = v.indeterminate, line = v.text, items = v.items, isPlaylist = isPlaylist || v.isPlaylist,
-    title = if (title == url) v.title ?: title else title,
-)
+).titled(v.title, v.thumbnail)
+
+/** With a title and a cover, unless it has them already. It starts with its link as the title. */
+private fun TaskState.titled(title: String?, thumbnail: String?) =
+    copy(title = if (this.title == url) title ?: url else this.title, thumbnail = this.thumbnail ?: thumbnail)
 
 /** Nothing more happens to it, so nor do songs that were still to come. */
 private fun TaskState.ended(status: TaskStatus, line: String) = copy(
