@@ -44,6 +44,10 @@ data class LinkedPlaylist(
     val lastSyncedAt: Long? = null,
 )
 
+/** When a file was last played in Glaida, also one it didn't download. */
+@Entity(tableName = "plays")
+data class Play(@PrimaryKey val path: String, val playedAt: Long)
+
 @Entity(tableName = "command_templates")
 data class CommandTemplate(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Destination::class, HistoryItem::class, CommandTemplate::class, LinkedPlaylist::class],
-    version = 3,
+    entities = [Destination::class, HistoryItem::class, CommandTemplate::class, LinkedPlaylist::class, Play::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -17,12 +17,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun history(): HistoryDao
     abstract fun commands(): CommandDao
     abstract fun playlists(): LinkedPlaylistDao
+    abstract fun plays(): PlayDao
 
     companion object {
         const val NAME = "glaida.db"
 
         /** Every migration, in order. Never fall back to wiping the user's folders and history. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
@@ -66,5 +67,12 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_linked_playlists_destinationId_url` " +
                 "ON `linked_playlists` (`destinationId`, `url`)"
         )
+    }
+}
+
+/** v4: when files were played. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `plays` (`path` TEXT NOT NULL, `playedAt` INTEGER NOT NULL, PRIMARY KEY(`path`))")
     }
 }

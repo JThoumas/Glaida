@@ -26,7 +26,7 @@ Glaida has no ads, accounts or analytics, and its developer receives no data fro
 - SponsorBlock, only if you turn it on
 
 If you sign in to a site, its cookies are stored in the app's private storage and used for lookups and downloads.
-They are left out of Android backups. Settings and download history can be part of those backups.
+They are left out of Android backups. Settings, download history and the list of songs you played can be part of those backups.
 
 ## Build
 

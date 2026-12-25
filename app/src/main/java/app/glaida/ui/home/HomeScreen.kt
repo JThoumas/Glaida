@@ -57,11 +57,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.R
-import app.glaida.data.MediaFiles
 import app.glaida.data.P
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
+import app.glaida.data.deleteSongs
 import app.glaida.download.DownloadOptions
 import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ContentCard
@@ -76,12 +76,10 @@ import app.glaida.ui.folders.SyncButton
 import app.glaida.ui.folders.folderSyncStatus
 import app.glaida.ui.history.DeleteDialog
 import app.glaida.ui.player.Artwork
-import app.glaida.ui.player.LocalPlayer
+import app.glaida.ui.player.rememberPlayFile
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
 
@@ -225,20 +223,11 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
 /** Something downloaded lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
 @Composable
 private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
-    val ctx = LocalContext.current
-    val player = LocalPlayer.current
-    val scope = rememberCoroutineScope()
+    val app = LocalApp.current
+    val play = rememberPlayFile()
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    fun play() {
-        scope.launch {
-            val file = h.filePath?.let(::File)
-            val files = withContext(Dispatchers.IO) { file?.parentFile?.let(MediaFiles::list).orEmpty() }
-            val at = files.indexOf(file)
-            if (at >= 0) player.playFolder(files, at) else Toast.makeText(ctx, "File moved or deleted", Toast.LENGTH_SHORT).show()
-        }
-    }
-    ContentCard(onClick = ::play) {
+    ContentCard(onClick = { play(h.filePath) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             Artwork(
                 h.filePath, 48.dp, fallback = if (h.isAudio) Icons.Rounded.MusicNote else Icons.Rounded.Movie, fallbackUrl = h.thumbnail,
@@ -259,7 +248,12 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
             }
         }
     }
-    if (deleting) DeleteDialog(listOf(h), onDismiss = { deleting = false })
+    if (deleting) DeleteDialog(
+        1, h.title, onDismiss = { deleting = false },
+        // Not this card's scope, which ends when it goes away and could stop the work halfway.
+        onForget = { app.appScope.launch { app.db.history().deleteAll(listOf(h.id)) } },
+        onDelete = { app.deleteSongs(listOfNotNull(h.filePath?.let(::File)), listOf(h)) },
+    )
 }
 
 /** Download without the sheet, using remembered folders and the saved defaults. */

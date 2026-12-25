@@ -63,7 +63,11 @@ object Folders {
     /** Points history entries at the files' new places after [FolderMove.run]. */
     suspend fun relinkHistory(db: AppDatabase, moved: List<FolderMove.Move>) {
         val dao = db.history()
-        moved.forEach { m -> if (m.isDir) dao.updateDir(m.from, m.to) else dao.updatePath(m.from, m.to) }
+        val plays = db.plays()
+        moved.forEach { m ->
+            if (m.isDir) { dao.updateDir(m.from, m.to); plays.updateDir(m.from, m.to) }
+            else { dao.updatePath(m.from, m.to); plays.updatePath(m.from, m.to) }
+        }
     }
 
     /**
