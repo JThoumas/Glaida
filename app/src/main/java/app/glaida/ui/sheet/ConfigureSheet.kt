@@ -136,7 +136,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var vFormat by remember { mutableStateOf<String?>(null) }
     var aFormat by remember { mutableStateOf<String?>(null) }
     var command by remember { mutableStateOf("") }
-    var advanced by remember { mutableStateOf(false) }
+    var advanced by remember { mutableStateOf(st[P.sheetAdvanced]) }
     var addFolder by remember { mutableStateOf(false) }
     // Before a playlist is linked, the folder is checked for songs it already has. Unclear ones are asked about.
     var checking by remember { mutableStateOf(false) }
@@ -266,7 +266,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
             // --- advanced
             if (type != "command") {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { advanced = !advanced }.padding(vertical = 8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { advanced = !advanced; st.set(P.sheetAdvanced, advanced) }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Advanced", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -327,6 +327,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     )
                     st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)
+                    app.appScope.launch { app.settings.remember(opts) }
                     val link = linkable && keepLinked
                     if (link) scope.launch {
                         checking = true

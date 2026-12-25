@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.glaida.download.DownloadOptions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -142,6 +143,7 @@ object P {
 
     // Remembered choices
     val foldersGrid = bool("folders_grid", false)
+    val sheetAdvanced = bool("sheet_advanced", false)        // "Advanced" is open in the download sheet
     val lastAudioDestination = long("last_audio_destination", -1L)
     val lastVideoDestination = long("last_video_destination", -1L)
     val lastCommandDestination = long("last_command_destination", -1L)
@@ -161,9 +163,28 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { it[pref.key] = value }
     }
 
+    /** Makes the choices for a download the defaults, for the next one and in Settings. */
+    suspend fun remember(options: DownloadOptions) { context.dataStore.edit { it.remember(options) } }
+
     /** Sets every pref in [prefs] that currently holds [id] back to its default. */
     suspend fun clearIfEquals(id: Long, vararg prefs: Pref<Long>) {
         context.dataStore.edit { e -> prefs.forEach { p -> if (e[p.key] == id) e.remove(p.key) } }
+    }
+}
+
+/** Only what the sheet offers for this type, and nothing that's about this one link, such as a clip or a part of a playlist. */
+internal fun MutablePreferences.remember(o: DownloadOptions) {
+    if (o.type == "command") return
+    this[P.saveThumbnail.key] = o.saveThumbnail
+    this[P.embedThumbnail.key] = o.embedThumbnail
+    this[P.sponsorBlock.key] = o.sponsorBlock
+    if (o.type == "video") {
+        this[P.subtitles.key] = o.subtitles
+        this[P.videoQuality.key] = o.videoQuality
+    } else {
+        this[P.audioFormat.key] = o.audioFormat
+        this[P.audioConvert.key] = o.audioConvert
+        this[P.audioQuality.key] = o.audioQuality
     }
 }
 

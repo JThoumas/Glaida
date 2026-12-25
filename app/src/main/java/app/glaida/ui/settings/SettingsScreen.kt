@@ -308,7 +308,7 @@ private fun SubtitlesPage() {
     val st = LocalSettingsState.current
     GroupCard {
         // The rest stays usable while this is off, because subtitles can still be turned on for a single download.
-        SwitchRow("Download subtitles", P.subtitles, "You can change this for each download")
+        SwitchRow("Download subtitles", P.subtitles, "Follows your last choice when you download a video")
         SwitchRow("Embed in video", P.embedSubtitles)
         SwitchRow("Keep the subtitle file too", P.keepSubtitles, enabled = st[P.embedSubtitles])
         TextPrefRow("Languages", P.subLangs, hint = "en.*,.*-orig")
