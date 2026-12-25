@@ -2,6 +2,7 @@ package app.glaida.ui.common
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,12 +52,21 @@ import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
 import coil.compose.AsyncImage
 
-/** A download with its progress and, for a playlist, its songs behind the arrow. [onOpen] opens its folder. */
+/**
+ * A download with its progress and, for a playlist, a list of its songs. [onOpen] opens its folder. Then only the lower row
+ * shows and hides the list; without it, the whole card does.
+ */
 @Composable
 fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
     val app = LocalApp.current
     var unfolded by rememberSaveable(t.id) { mutableStateOf(false) }
-    ContentCard(onClick = onOpen) {
+    val hasList = t.isPlaylist && t.items.isNotEmpty()
+    val label = if (unfolded) "Hide the list" else "Show the list"
+    val toggle = { unfolded = !unfolded }
+    ContentCard(
+        if (hasList && onOpen == null) Modifier.semantics { onClick(label, null) } else Modifier,
+        onClick = onOpen ?: toggle.takeIf { hasList },
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             AsyncImage(
                 t.thumbnail, null,
@@ -79,7 +90,12 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
             }
         }
         if (t.active) LinearProgressIndicator(t)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            if (!hasList) Modifier
+            else (if (onOpen == null) Modifier else Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = label, onClick = toggle))
+                .fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             val failed = t.status == TaskStatus.Failed
             when (t.status) {
                 TaskStatus.Failed -> StatusIcon(Icons.Rounded.ErrorOutline, null, MaterialTheme.colorScheme.error)
@@ -93,11 +109,10 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (t.active) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
             )
-            if (t.isPlaylist && t.items.isNotEmpty()) IconButton({ unfolded = !unfolded }) {
-                if (unfolded) Icon(Icons.Rounded.ExpandLess, "Hide the list") else Icon(Icons.Rounded.ExpandMore, "Show the list")
-            }
+            // As far from the edge as the buttons above it.
+            if (hasList) Icon(if (unfolded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.padding(end = 12.dp))
         }
-        AnimatedVisibility(unfolded && t.items.isNotEmpty()) { ItemList(t.items) }
+        AnimatedVisibility(unfolded && hasList) { ItemList(t.items) }
     }
 }
 
