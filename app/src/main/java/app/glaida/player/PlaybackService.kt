@@ -16,6 +16,7 @@ import app.glaida.GlaidaApp
 import app.glaida.MainActivity
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
+import app.glaida.data.db.Play
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.MainScope
@@ -58,6 +59,19 @@ class PlaybackService : MediaSessionService() {
                 player.pauseAtEndOfMediaItems = it.stopAfterSong
             }
         }
+
+        // Here and not in the UI, so songs that start in the background count too.
+        val app = application as GlaidaApp
+        val counter = PlayCounter(scope) { path ->
+            if (!app.settings.snapshot()[P.privateMode]) app.db.plays().save(Play(path, System.currentTimeMillis()))
+        }
+        player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) {
+                    counter.update(player.currentMediaItem?.mediaId, player.isPlaying)
+                }
+            }
+        })
 
         val open = PendingIntent.getActivity(
             this, 0,

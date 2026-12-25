@@ -3,6 +3,7 @@ package app.glaida.data.db
 import android.app.Application
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -76,7 +77,7 @@ class MigrationTest {
         }
 
         val db = openWithRoom().openHelper.writableDatabase
-        assertEquals(3, db.version)
+        assertEquals(4, db.version)
         db.query("SELECT id FROM destinations ORDER BY id").use { c ->
             assertEquals(listOf(1L, 3L, 4L), buildList { while (c.moveToNext()) add(c.getLong(0)) })
         }
@@ -118,6 +119,25 @@ class MigrationTest {
             assertEquals(emptyList<LinkedPlaylist>(), db.playlists().forDestination(4))
             val link = db.playlists().save(4, "u", "t", "{}")
             assertEquals(link, db.playlists().get(link.id))
+        }
+    }
+
+    @Test fun `3 to 4 keeps links and history and adds an empty table for plays`() {
+        createFromSchema(3) {
+            execSQL("INSERT INTO destinations (id, name, path, kind, playlistSubfolder, sortOrder) VALUES (4, 'Music', '/s/Music', 'audio', 1, 2)")
+            execSQL(
+                "INSERT INTO history (id, title, url, filePath, destinationName, isAudio, sizeBytes, createdAt, destinationId) " +
+                    "VALUES (9, 't', 'u', '/s/Music/a.mp3', 'Music', 1, 5, 6, 4)"
+            )
+            execSQL("INSERT INTO linked_playlists (id, destinationId, url, title, options, lastSyncedAt) VALUES (7, 4, 'u', 't', '{}', 8)")
+        }
+        val db = openWithRoom()
+        runBlocking {
+            assertEquals(listOf(9L), db.history().forDestination(4).map { it.id })
+            assertEquals(LinkedPlaylist(7, 4, "u", "t", "{}", 8), db.playlists().get(7))
+            assertEquals(emptyList<Play>(), db.plays().observeAll().first())
+            db.plays().save(Play("/s/Music/a.mp3", 1))
+            assertEquals(1, db.plays().observeAll().first().size)
         }
     }
 }

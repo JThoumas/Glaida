@@ -160,6 +160,32 @@ interface HistoryDao {
 }
 
 @Dao
+interface PlayDao {
+    @Query("SELECT * FROM plays ORDER BY playedAt DESC")
+    fun observeAll(): Flow<List<Play>>
+
+    /** A file has one entry, with the last time. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(play: Play)
+
+    @Query("UPDATE OR REPLACE plays SET path = :newPath WHERE path = :oldPath")
+    suspend fun updatePath(oldPath: String, newPath: String)
+
+    /** As in [HistoryDao.updateDir]. */
+    @Query(
+        "UPDATE OR REPLACE plays SET path = :newDir || substr(path, length(:oldDir) + 1) " +
+            "WHERE substr(path, 1, length(:oldDir) + 1) = :oldDir || '/'"
+    )
+    suspend fun updateDir(oldDir: String, newDir: String)
+
+    @Query("DELETE FROM plays WHERE path IN (:paths)")
+    suspend fun deletePaths(paths: List<String>)
+
+    @Transaction
+    suspend fun deleteFiles(paths: Collection<String>) = paths.chunked(900).forEach { deletePaths(it) }
+}
+
+@Dao
 interface CommandDao {
     @Query("SELECT * FROM command_templates ORDER BY id")
     fun observeAll(): Flow<List<CommandTemplate>>

@@ -21,6 +21,7 @@ fun GlaidaApp.deleteSongs(files: Collection<File>, entries: List<HistoryItem> = 
     // First, so the queue and the lists let go of the files even if the history can't be changed.
     deletedFiles.emit(gone)
     db.history().deleteFiles(gone)
+    db.plays().deleteFiles(gone)
     db.history().deleteAll(entries.filter { e -> e.filePath.let { it == null || File(it).path in gone } }.map { it.id })
     if (gone.isNotEmpty()) MediaScannerConnection.scanFile(this@deleteSongs, gone.toTypedArray(), null, null)
     if (result.failed > 0) withContext(Dispatchers.Main) {
