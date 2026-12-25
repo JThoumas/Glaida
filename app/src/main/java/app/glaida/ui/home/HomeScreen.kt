@@ -188,7 +188,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
             }
 
             val linked = folders.map { f -> f to links.filter { it.destinationId == f.id } }.filter { it.second.isNotEmpty() }
-            if (linked.isNotEmpty()) {
+            if (st[P.homeLinkedPlaylists] && linked.isNotEmpty()) {
                 SectionHeader("Linked playlists") {
                     if (linked.size > 1) TextButton({ links.forEach { app.downloads.sync(it) } }) { Text("Sync all") }
                 }
