@@ -141,8 +141,11 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     // Before a playlist is linked, the folder is checked for songs it already has. Unclear ones are asked about.
     var checking by remember { mutableStateOf(false) }
     var ask by remember { mutableStateOf<Pair<DownloadOptions, ExistingSongs.Matches>?>(null) }
+    // Not this sheet's scope, which ends when it closes.
+    fun rememberOptions(o: DownloadOptions) { app.appScope.launch { app.settings.remember(o) } }
     suspend fun startLinked(o: DownloadOptions, existing: List<String>) {
         onStarted()
+        rememberOptions(o)
         app.downloads.linkAndSync(info!!, o, existing)
         sheetState.hide(); onQueued()
     }
@@ -327,7 +330,6 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     )
                     st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)
-                    app.appScope.launch { app.settings.remember(opts) }
                     val link = linkable && keepLinked
                     if (link) scope.launch {
                         checking = true
@@ -336,6 +338,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                         if (found.near.isEmpty()) startLinked(opts, found.sure) else ask = opts to found
                     } else {
                         onStarted()
+                        rememberOptions(opts)
                         app.downloads.enqueue(url, info, opts)
                         scope.launch { sheetState.hide(); onQueued() }
                     }

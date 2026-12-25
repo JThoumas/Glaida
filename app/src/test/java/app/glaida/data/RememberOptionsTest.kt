@@ -15,25 +15,32 @@ class RememberOptionsTest {
         playlistItems = "1-3", clipStart = "0:30", clipEnd = "1:00", formatId = "251",
     )
 
-    private fun after(type: String) = Settings(mutablePreferencesOf().apply { remember(options(type)) })
+    /** Everything was chosen before, and differently. */
+    private fun before() = mutablePreferencesOf().apply {
+        this[P.saveThumbnail.key] = false; this[P.embedThumbnail.key] = true; this[P.sponsorBlock.key] = false
+        this[P.subtitles.key] = false; this[P.videoQuality.key] = "1080"; this[P.playlist.key] = true
+        this[P.audioFormat.key] = "m4a"; this[P.audioConvert.key] = "m4a"; this[P.audioQuality.key] = "256"
+    }
+
+    private fun after(type: String) = Settings(before().apply { remember(options(type)) })
 
     @Test fun `an audio download leaves the video choices alone`() {
         val s = after("audio")
         assertEquals(listOf("opus", "mp3", "320"), listOf(s[P.audioFormat], s[P.audioConvert], s[P.audioQuality]))
         assertTrue(s[P.saveThumbnail]); assertFalse(s[P.embedThumbnail]); assertTrue(s[P.sponsorBlock])
         // The sheet doesn't show these for audio.
-        assertFalse(P.subtitles.key in s.raw)
-        assertFalse(P.videoQuality.key in s.raw)
+        assertFalse(s[P.subtitles])
+        assertEquals("1080", s[P.videoQuality])
     }
 
     @Test fun `a video download leaves the audio choices alone`() {
         val s = after("video")
         assertEquals("720", s[P.videoQuality])
         assertTrue(s[P.subtitles]); assertTrue(s[P.saveThumbnail])
-        listOf(P.audioFormat, P.audioConvert, P.audioQuality).forEach { assertFalse(it.key in s.raw) }
+        assertEquals(listOf("m4a", "m4a", "256"), listOf(s[P.audioFormat], s[P.audioConvert], s[P.audioQuality]))
     }
 
-    @Test fun `a command remembers nothing`() = assertTrue(after("command").raw.asMap().isEmpty())
+    @Test fun `a command remembers nothing`() = assertEquals(before().asMap(), after("command").raw.asMap())
 
     @Test fun `a part of a playlist doesn't turn playlists off`() {
         listOf("audio", "video").forEach { assertTrue(after(it)[P.playlist]) }
