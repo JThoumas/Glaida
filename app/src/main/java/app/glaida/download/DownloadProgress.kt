@@ -8,7 +8,7 @@ internal sealed interface ProgressEvent {
     /** yt-dlp starts on a video. [index] and [count] are null outside a playlist. [parts] is 2 for separate video and sound. */
     data class Item(
         val index: Int?, val count: Int?, val key: String, val id: String,
-        val bytes: Long?, val parts: Int, val listTitle: String?, val title: String,
+        val bytes: Long?, val parts: Int, val listTitle: String?, val thumbnail: String?, val title: String,
     ) : ProgressEvent
 
     /** How far one part is. [id] is null for aria2c, which doesn't know which video it works for. */
@@ -24,12 +24,13 @@ internal sealed interface ProgressEvent {
 
         /**
          * Makes yt-dlp print the lines [parse] reads. The text after "|" in a field is what it prints for an unknown value.
-         * There's a tab between the two titles, because "|" is common in them.
+         * There are tabs around the titles, because "|" is common in them.
          */
         fun request(r: YoutubeDLRequest) {
+            r.addOption("--no-quiet") // --print alone would hide what it's doing
             r.addOption(
                 "--print",
-                "before_dl:$ITEM%(playlist_index|)s|%(n_entries|)s|%(extractor_key)s|%(id)s|%(filesize,filesize_approx|)s|%(format_id|)s|%(playlist_title|)s\t%(title)s",
+                "before_dl:$ITEM%(playlist_index|)s|%(n_entries|)s|%(extractor_key)s|%(id)s|%(filesize,filesize_approx|)s|%(format_id|)s|%(playlist_title|)s\t%(thumbnail|)s\t%(title)s",
             )
             r.addOption(
                 "--progress-template",
@@ -49,11 +50,11 @@ internal sealed interface ProgressEvent {
         }
 
         private fun item(f: List<String>): Item? {
-            if (f.size < 7 || '\t' !in f[6]) return null
-            val (listTitle, title) = f[6].split('\t', limit = 2)
+            val (listTitle, thumbnail, title) = f.getOrNull(6)?.split('\t', limit = 3)?.takeIf { it.size == 3 } ?: return null
             return Item(
                 index = f[0].toIntOrNull(), count = f[1].toIntOrNull(), key = PlaylistSync.archiveKey(f[2], f[3]), id = f[3],
-                bytes = number(f[4]), parts = f[5].count { it == '+' } + 1, listTitle = listTitle.ifBlank { null }, title = title,
+                bytes = number(f[4]), parts = f[5].count { it == '+' } + 1, listTitle = listTitle.ifBlank { null },
+                thumbnail = thumbnail.ifBlank { null }, title = title,
             )
         }
 
@@ -88,10 +89,10 @@ internal sealed interface ProgressEvent {
 
 private const val KB = 1024.0
 
-/** What a download shows. [percent] is 0 to 100; [title] is null until yt-dlp has said it. */
+/** What a download shows. [percent] is 0 to 100; [title] and [thumbnail] are null until yt-dlp has said them. */
 internal data class ProgressView(
     val percent: Float, val indeterminate: Boolean, val text: String,
-    val items: List<TaskItem>, val title: String?, val isPlaylist: Boolean,
+    val items: List<TaskItem>, val title: String?, val thumbnail: String?, val isPlaylist: Boolean,
 )
 
 /**
@@ -118,7 +119,10 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
     private var fraction = 0f
     private var step: String? = null
 
-    /** The last line only moved the numbers along, so it can go unseen. */
+    /** What it does before the first song starts. */
+    private var stage = Stage.Starting
+
+    /** The last line changed nothing but the numbers, so it can go unseen. */
     var onlyNumbers = false; private set
 
     /** Whether [line] was progress. */
@@ -126,7 +130,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
         val e = ProgressEvent.parse(line)
         onlyNumbers = e is ProgressEvent.Bytes && !e.finished
         when (e) {
-            null -> return false
+            null -> return message(line)
             is ProgressEvent.Item -> start(e)
             is ProgressEvent.Bytes -> if (current >= 0 && (e.id == null || e.id == event?.id)) load(e)
             is ProgressEvent.Step -> if (current >= 0 && e.id == event?.id && e.name != "ThumbnailsConvertor") {
@@ -134,6 +138,16 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
                 fraction = 1f
             }
         }
+        return true
+    }
+
+    /** What yt-dlp says about itself, such as "[youtube] jNQXAC9IVRw: Downloading webpage". False for errors and other text. */
+    private fun message(line: String): Boolean {
+        if (!line.startsWith("[")) return false
+        val now = if ("[jsc:" in line) Stage.Preparing else Stage.Reading
+        val isNew = event == null && now > stage
+        if (isNew) stage = now
+        onlyNumbers = !isNew
         return true
     }
 
@@ -220,11 +234,11 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
         val title = if (isPlaylist) e?.listTitle else e?.title
         if (!isPlaylist) {
             val text = when {
-                e == null -> "Starting…"
+                e == null -> stage.text
                 step != null || partsDone >= e.parts -> step ?: "Saving…"
                 else -> listOfNotNull("${(fraction * 100).toInt()}%".takeIf { fraction > 0 }, sizes(), speed(), left()).joinToString(" · ").ifEmpty { "Downloading…" }
             }
-            return ProgressView(fraction * 100, fraction <= 0 || fraction >= 1, text, items, title, false)
+            return ProgressView(fraction * 100, fraction <= 0 || fraction >= 1, text, items, title, e?.thumbnail, false)
         }
         val total = maxOf(items.size, if (known) 0 else e?.count ?: 0)
         val text = listOfNotNull(
@@ -232,7 +246,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
             step.takeIf { current >= 0 }, speed(), playlistLeft(total),
         ).joinToString(" · ")
         val done = passed + if (current >= 0) fraction else 0f
-        return ProgressView(done / total * 100, done <= 0, text, items, title, true)
+        return ProgressView(done / total * 100, done <= 0, text, items, title, e?.thumbnail, true)
     }
 
     private fun sizes(): String? {
@@ -269,6 +283,12 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
 
     private fun clockTime(sec: Long): String =
         if (sec >= 3600) "%d:%02d:%02d".format(Locale.ROOT, sec / 3600, sec % 3600 / 60, sec % 60) else "%d:%02d".format(Locale.ROOT, sec / 60, sec % 60)
+}
+
+private enum class Stage(val text: String) {
+    Starting("Starting…"), Reading("Reading the page…"),
+    /** Works out YouTube's player script, which takes long when the script is new. */
+    Preparing("Preparing the download…"),
 }
 
 private object Sizes {

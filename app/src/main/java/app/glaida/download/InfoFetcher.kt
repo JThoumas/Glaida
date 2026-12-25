@@ -18,9 +18,29 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
+import java.net.URI
 
 /** A text that is only an email address. archive.org names the uploader by theirs. Read by Kotlin and by yt-dlp (Python). */
 internal const val EMAIL_PATTERN = """[^@\s]+@[^@\s]+\.[^@\s]+"""
+
+private val YOUTUBE_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com")
+
+/** Whether [url] can only be one video, and no playlist. False when that can't be told from the link. */
+internal fun isSingleVideo(url: String): Boolean {
+    val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false
+    val params = uri.rawQuery.orEmpty().split('&').map { it.substringBefore('=') }
+    if ("list" in params) return false
+    val path = uri.path.orEmpty().trim('/').split('/')
+    return when (uri.host?.lowercase()) {
+        "youtu.be" -> path.size == 1 && path[0].isNotEmpty()
+        in YOUTUBE_HOSTS -> (path == listOf("watch") && "v" in params) || (path.size == 2 && path[0] == "shorts")
+        else -> false
+    }
+}
+
+/** Whether yt-dlp has to say if the link of [t] is a playlist before the download, because the names of the files depend on it. */
+internal fun needsLookup(t: TaskState, o: DownloadOptions, indexPrefix: Boolean): Boolean =
+    o.type != "command" && o.downloadPlaylist && (o.playlistSubfolder || indexPrefix) && !t.isPlaylist && !t.lookedUp && !isSingleVideo(t.url)
 
 object InfoFetcher {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }

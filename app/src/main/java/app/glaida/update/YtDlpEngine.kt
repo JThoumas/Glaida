@@ -2,6 +2,7 @@ package app.glaida.update
 
 import android.content.Context
 import android.content.ContextWrapper
+import app.glaida.BuildConfig
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import com.yausername.youtubedl_android.YoutubeDLResponse
@@ -14,9 +15,17 @@ import java.io.IOException
  */
 object YtDlpEngine {
     @Volatile private var file: EngineFile? = null
+    @Volatile private var cache: EngineCache? = null
+
+    /** Held while a new yt-dlp file is made, so that an older version can't take the place of a newer one. */
+    private val making = Any()
 
     private fun file(ctx: Context): EngineFile = file ?: synchronized(this) {
         file ?: EngineFile(installed(ctx.noBackupFilesDir), File(ctx.noBackupFilesDir, "yt-dlp.new")).also { file = it }
+    }
+
+    private fun cache(ctx: Context): EngineCache = cache ?: synchronized(this) {
+        cache ?: EngineCache(ctx.cacheDir, File(ctx.noBackupFilesDir, "yt-dlp-plugins")).also { cache = it }
     }
 
     /** Where youtubedl-android keeps yt-dlp, inside [dir]. */
@@ -26,14 +35,45 @@ object YtDlpEngine {
     fun execute(
         ctx: Context, request: YoutubeDLRequest, processId: String? = null, redirectErrorStream: Boolean = false,
         callback: ((Float, Long, String) -> Unit)? = null,
-    ): YoutubeDLResponse = file(ctx).use { YoutubeDL.getInstance().execute(request, processId, redirectErrorStream, callback) }
+    ): YoutubeDLResponse {
+        val cache = cache(ctx)
+        cache.addTo(request)
+        try {
+            return file(ctx).use { YoutubeDL.getInstance().execute(request, processId, redirectErrorStream, callback) }
+        } finally {
+            cache.clean()
+        }
+    }
+
+    /** Compiles the installed yt-dlp unless that's done already, so that every run starts faster. Runs can go on meanwhile. */
+    fun precompile(ctx: Context) = synchronized(making) {
+        val file = file(ctx)
+        val installed = installed(ctx.noBackupFilesDir)
+        // An update that waits is newer than the installed file, and compiled already.
+        if (!file.isUpdateWaiting && !precompiler(ctx).isDone(installed)) compiled(ctx, installed)?.let(file::replaceWith)
+    }
+
+    /** A compiled copy of [source], or null if that didn't work. */
+    private fun compiled(ctx: Context, source: File): File? =
+        File(ctx.noBackupFilesDir, "yt-dlp.compiled").takeIf { precompiler(ctx).compile(source, it) }
+
+    /** With the same Python as youtubedl-android, which can only run yt-dlp itself. */
+    private fun precompiler(ctx: Context): Precompiler {
+        val home = File(ctx.noBackupFilesDir, "${YoutubeDL.baseName}/packages/python/usr")
+        val env = mapOf("LD_LIBRARY_PATH" to "$home/lib", "PYTHONHOME" to "$home", "HOME" to "$home", "TMPDIR" to ctx.cacheDir.path)
+        return Precompiler("${ctx.applicationInfo.nativeLibraryDir}/libpython.so", env, "${BuildConfig.VERSION_CODE}")
+    }
 
     /** Downloads a newer yt-dlp if there is one. It's used from the next run that starts while no other is going on. */
-    fun update(ctx: Context, channel: YoutubeDL.UpdateChannel): YoutubeDL.UpdateStatus? {
+    fun update(ctx: Context, channel: YoutubeDL.UpdateChannel): YoutubeDL.UpdateStatus? = synchronized(making) {
         val staging = File(ctx.noBackupFilesDir, "yt-dlp-update")
         val status = YoutubeDL.getInstance().updateYoutubeDL(StagingContext(ctx, staging), channel)
-        if (status == YoutubeDL.UpdateStatus.DONE) file(ctx).replaceWith(installed(staging))
-        return status
+        if (status == YoutubeDL.UpdateStatus.DONE) {
+            val new = installed(staging)
+            file(ctx).replaceWith(compiled(ctx, new) ?: new)
+            new.delete()
+        }
+        status
     }
 
     /** youtubedl-android deletes the installed yt-dlp and then copies the new one in its place. This has it do that in [dir]. */
@@ -45,6 +85,8 @@ object YtDlpEngine {
 /** The file [current], which must not change while something uses it. A new version is kept as [waiting] until then. */
 internal class EngineFile(private val current: File, private val waiting: File) {
     private var users = 0
+
+    val isUpdateWaiting get() = waiting.exists()
 
     fun <T> use(block: () -> T): T {
         synchronized(this) { if (users == 0) install(); users++ }

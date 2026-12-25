@@ -100,6 +100,8 @@ data class TaskState(
     val thumbnail: String?,
     val options: DownloadOptions,
     val isPlaylist: Boolean = false,
+    /** yt-dlp has read the link already, so [isPlaylist] is certain. */
+    val lookedUp: Boolean = false,
     /** Set when this is a sync of a linked playlist. */
     val playlistId: Long? = null,
     /** How many of its songs the folder already had when the playlist was linked. */
