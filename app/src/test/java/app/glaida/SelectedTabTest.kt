@@ -25,6 +25,7 @@ class SelectedTabTest {
 
     @Test fun `nothing changes until the user changes it`() {
         assertTrue(P.homeLinkedPlaylists.default)
+        assertTrue(P.homeRecent.default)
         assertFalse(P.folderNavBar.default)
     }
 }

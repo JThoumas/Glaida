@@ -51,6 +51,7 @@ object P {
 
     // Home & navigation
     val homeLinkedPlaylists = bool("home_linked_playlists", true)
+    val homeRecent = bool("home_recent", true)
     val folderNavBar = bool("folder_nav_bar", false)
 
     // Thumbnail / metadata

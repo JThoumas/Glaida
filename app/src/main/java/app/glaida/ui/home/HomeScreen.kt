@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import app.glaida.R
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
+import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.download.DownloadOptions
@@ -208,8 +209,8 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 tasks.reversed().forEach { t -> key(t.id) { TaskCard(t, onOpen = opener(t.options.destinationId)) } }
             }
 
-            if (recent.isNotEmpty()) {
-                SectionHeader("Recently saved")
+            if (st[P.homeRecent] && recent.isNotEmpty()) {
+                SectionHeader("Recently downloaded")
                 recent.take(5).forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(h.destinationId)) } }
             }
             Spacer(Modifier.height(Dimens.Inner))
@@ -221,7 +222,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     }
 }
 
-/** Something saved lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
+/** Something downloaded lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
 @Composable
 private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
     val ctx = LocalContext.current
@@ -244,7 +245,10 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
             )
             Column(Modifier.weight(1f)) {
                 Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                Text("Saved to ${h.destinationName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    h.filePath?.let { File(it).parent }?.let(Storage::display) ?: h.destinationName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             IconButton({ menu = true }) {
                 Icon(Icons.Rounded.MoreVert, "Options")
