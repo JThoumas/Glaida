@@ -150,6 +150,7 @@ private fun GeneralPage() {
     }
     GroupCard("Home & navigation") {
         SwitchRow("Linked playlists on Home", P.homeLinkedPlaylists, "Show the folders that have linked playlists, with a Sync button")
+        SwitchRow("Recently downloaded on Home", P.homeRecent, "Show the last songs and videos you downloaded")
         SwitchRow("Navigation bar in folders", P.folderNavBar, "Also show Home, Folders, History and Settings inside a folder")
     }
     GroupCard("Avoid duplicates") {

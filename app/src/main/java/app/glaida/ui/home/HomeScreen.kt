@@ -209,8 +209,8 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 tasks.reversed().forEach { t -> key(t.id) { TaskCard(t, onOpen = opener(t.options.destinationId)) } }
             }
 
-            if (recent.isNotEmpty()) {
-                SectionHeader("Recently saved")
+            if (st[P.homeRecent] && recent.isNotEmpty()) {
+                SectionHeader("Recently downloaded")
                 recent.take(5).forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(h.destinationId)) } }
             }
             Spacer(Modifier.height(Dimens.Inner))
@@ -222,7 +222,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     }
 }
 
-/** Something saved lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
+/** Something downloaded lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
 @Composable
 private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
     val ctx = LocalContext.current
