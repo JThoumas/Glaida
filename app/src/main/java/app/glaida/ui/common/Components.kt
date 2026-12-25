@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,6 +41,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,9 +50,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.glaida.GlaidaApp
 import app.glaida.data.Pref
@@ -250,7 +257,10 @@ fun PageFrame(
     title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}, selection: SelectionBar? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scroll = if (onBack == null) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val inner = remember { InnerLists() }
+    val canScroll = remember(inner) { { !inner.scrolling } }
+    val scroll = if (onBack == null) TopAppBarDefaults.pinnedScrollBehavior(canScroll = canScroll)
+    else TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = canScroll)
     val text = @Composable { Text(selection?.let { "${it.count} selected" } ?: title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val navigation = @Composable {
         if (selection != null) IconButton(selection.onClose) { Icon(Icons.Rounded.Close, "Stop selecting") }
@@ -265,8 +275,39 @@ fun PageFrame(
             if (onBack == null) TopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
             else MediumTopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
         },
-        content = content,
-    )
+    ) { pad -> CompositionLocalProvider(LocalInnerLists provides inner) { content(pad) } }
+}
+
+/** The lists on a page that scroll by themselves. The page's title bar doesn't collapse while one of them moves. */
+private class InnerLists {
+    private val lists = mutableSetOf<LazyListState>()
+    val scrolling get() = lists.any { it.isScrollInProgress && it.overflows }
+
+    fun add(list: LazyListState) { lists += list }
+    fun remove(list: LazyListState) { lists -= list }
+}
+
+private val LocalInnerLists = staticCompositionLocalOf { InnerLists() }
+
+private val LazyListState.overflows get() = canScrollForward || canScrollBackward
+
+/** For a list inside a page that scrolls too: at its top and bottom, the page stays where it is. A list that fits lets the page scroll. */
+@Composable
+fun Modifier.scrollsAlone(list: LazyListState): Modifier {
+    val lists = LocalInnerLists.current
+    DisposableEffect(lists, list) {
+        lists.add(list)
+        onDispose { lists.remove(list) }
+    }
+    return nestedScroll(remember(list) { keepLeftovers { list.overflows } })
+}
+
+/** Uses up what a list leaves over of a drag or a flick, so nothing around it moves. */
+internal fun keepLeftovers(active: () -> Boolean) = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+        if (active()) available else Offset.Zero
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = if (active()) available else Velocity.Zero
 }
 
 @OptIn(ExperimentalLayoutApi::class)
