@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -45,15 +46,15 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import kotlinx.coroutines.launch
 
-/** The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. */
+/** The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. [onLink] adds one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onDismiss: () -> Unit) {
+fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onLink: () -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text(
-            "Linked playlists", style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
-        )
+        Row(Modifier.padding(start = Dimens.Gutter, end = Dimens.Inner), verticalAlignment = Alignment.CenterVertically) {
+            Text("Linked playlists", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(onLink) { Text("Link playlist") }
+        }
         LazyColumn(contentPadding = PaddingValues(bottom = Dimens.Gutter)) {
             items(links, key = { it.id }) { link -> PlaylistRow(link, tasks.syncOf(link)) }
         }
