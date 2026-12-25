@@ -7,18 +7,22 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -45,17 +49,23 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import kotlinx.coroutines.launch
 
-/** The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. */
+/** The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. [onLink] adds one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onDismiss: () -> Unit) {
+fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onLink: () -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(
             "Linked playlists", style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
         )
-        LazyColumn(contentPadding = PaddingValues(bottom = Dimens.Gutter)) {
+        // Only as high as its rows, and never so high that the button below leaves the screen.
+        LazyColumn(Modifier.weight(1f, fill = false)) {
             items(links, key = { it.id }) { link -> PlaylistRow(link, tasks.syncOf(link)) }
+        }
+        FilledTonalButton(onLink, Modifier.padding(Dimens.Gutter).fillMaxWidth().height(Dimens.ActionHeight)) {
+            Icon(Icons.Rounded.Add, null)
+            Spacer(Modifier.width(Dimens.Inner))
+            Text("Link playlist")
         }
     }
 }
