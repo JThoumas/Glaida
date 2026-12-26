@@ -71,6 +71,8 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var requeue: Job? = null
+    /** The order that the service was last asked for, since a folder was played. */
+    private var sent: List<String>? = null
 
     private var jumps = 0
 
@@ -114,6 +116,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     fun playFolder(files: List<File>, start: Int) {
         val c = controller ?: return
         requeue?.cancel()
+        sent = null
         c.setMediaItems(files.map { QueueEditor.itemFor(it.path) }, start.coerceIn(0, (files.size - 1).coerceAtLeast(0)), 0L)
         c.prepare()
         c.play()
@@ -198,7 +201,9 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
 
     private fun change(target: List<String>, folder: File) {
         val c = controller ?: return
-        if ((0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId } == target) return
+        // The queue here is a little behind the service's, so right after another change it can still be the one from before.
+        if ((sent ?: target) == target && (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId } == target) return
+        sent = target
         val args = Bundle().apply { putStringArrayList(QueueCommands.PATHS, ArrayList(target)); putString(QueueCommands.FOLDER, folder.path) }
         val result = c.sendCustomCommand(QueueCommands.CHANGE, args)
         result.addListener({
