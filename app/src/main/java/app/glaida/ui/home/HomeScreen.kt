@@ -68,6 +68,7 @@ import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.GroupCard
+import app.glaida.ui.common.LinkKeyboard
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.RowScaffold
 import app.glaida.ui.common.SectionHeader
@@ -160,7 +161,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                     OutlinedTextField(
                         value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Video or playlist link") }, singleLine = true,
+                        label = { Text("Video or playlist link") }, singleLine = true, keyboardOptions = LinkKeyboard,
                         shape = MaterialTheme.shapes.large,
                         trailingIcon = {
                             if (url.isBlank()) IconButton({ clipboard.getText()?.text?.let { url = it } }) { Icon(Icons.Rounded.ContentPaste, "Paste") }
