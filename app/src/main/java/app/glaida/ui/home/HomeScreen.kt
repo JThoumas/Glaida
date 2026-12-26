@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.R
@@ -78,6 +80,7 @@ import app.glaida.ui.folders.SyncButton
 import app.glaida.ui.folders.folderSyncStatus
 import app.glaida.ui.history.DeleteDialog
 import app.glaida.ui.player.Artwork
+import app.glaida.ui.player.coverAction
 import app.glaida.ui.player.rememberPlayFile
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
@@ -222,17 +225,18 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     }
 }
 
-/** Something downloaded lately. A tap plays it, and the rest of its folder after it, as in the folder itself. */
+/** Something downloaded lately. A tap plays it, and the rest of its folder after it, as in the folder itself. One on the cover opens the big player too. */
 @Composable
 private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
     val app = LocalApp.current
     val play = rememberPlayFile()
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    ContentCard(onClick = { play(h.filePath) }) {
+    ContentCard(Modifier.coverAction { play(h.filePath, true) }, onClick = { play(h.filePath, false) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             Artwork(
-                h.filePath, 48.dp, fallback = if (h.isAudio) Icons.Rounded.MusicNote else Icons.Rounded.Movie, fallbackUrl = h.thumbnail,
+                h.filePath, 48.dp, Modifier.clip(MaterialTheme.shapes.small).clearAndSetSemantics {}.clickable { play(h.filePath, true) },
+                fallback = if (h.isAudio) Icons.Rounded.MusicNote else Icons.Rounded.Movie, fallbackUrl = h.thumbnail,
             )
             Column(Modifier.weight(1f)) {
                 Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)

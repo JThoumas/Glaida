@@ -61,6 +61,7 @@ import app.glaida.ui.common.formatDuration
 import app.glaida.ui.common.openFile
 import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.player.LocalPlayer
+import app.glaida.ui.player.LocalPlayerOpener
 import app.glaida.ui.sheet.ConfigureSheet
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val app = LocalApp.current
     val player = LocalPlayer.current
+    val opener = LocalPlayerOpener.current
     val folders by app.db.destinations().observeAll().collectAsState(null)
     val folder = folders?.firstOrNull { it.id == id }
     val now by player.state.collectAsState()
@@ -185,7 +187,11 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
                     }
                 }
                 itemsIndexed(list.orEmpty(), key = { _, f -> f.path }) { i, f ->
-                    Song(f, view, st[P.titlesOnly], playing = now.path == f.path, selection, onClick = { player.playFolder(list.orEmpty(), i) })
+                    Song(
+                        f, view, st[P.titlesOnly], playing = now.path == f.path, selection,
+                        onClick = { player.playFolder(list.orEmpty(), i) },
+                        onCover = { opener.open(f.path) { player.playFolder(list.orEmpty(), i) } },
+                    )
                 }
             }
         }
@@ -203,7 +209,9 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
 
 /** One file, as [view] shows it. With [titleOnly] nothing is below the title. */
 @Composable
-private fun Song(f: File, view: SongView, titleOnly: Boolean, playing: Boolean, selection: Selection<String>, onClick: () -> Unit) {
+private fun Song(
+    f: File, view: SongView, titleOnly: Boolean, playing: Boolean, selection: Selection<String>, onClick: () -> Unit, onCover: () -> Unit,
+) {
     val ctx = LocalContext.current
     val info by produceState(MediaInfo.peek(f), f) { value = MediaInfo.load(ctx, f) }
     val video = MediaFiles.isVideo(f.name)
@@ -212,10 +220,10 @@ private fun Song(f: File, view: SongView, titleOnly: Boolean, playing: Boolean, 
     val line = if (titleOnly) null else parts.joinToString("  ·  ").ifEmpty { null }
     val open = @Composable { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open in video player") }
     if (view.grid) MediaTile(
-        f.path, title, line, video, playing, selection, f.path, onClick, small = view == SongView.SmallGrid,
+        f.path, title, line, video, playing, selection, f.path, onClick, onCover, small = view == SongView.SmallGrid,
         button = if (video) { { FilledTonalIconButton({ openFile(ctx, f) }) { open() } } } else null,
     ) else MediaRow(
-        f.path, title, line, video, playing, selection, f.path, onClick, view = view,
+        f.path, title, line, video, playing, selection, f.path, onClick, onCover, view = view,
         trailing = if (video) { { IconButton({ openFile(ctx, f) }, enabled = !selection.active) { open() } } } else null,
     )
 }

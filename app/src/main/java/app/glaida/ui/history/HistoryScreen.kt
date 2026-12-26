@@ -158,7 +158,7 @@ fun HistoryScreen() {
     )
 }
 
-/** A tap plays a song and opens a video, and a long press selects it. */
+/** A tap plays a song and opens a video, one on the cover plays either in the big player, and a long press selects it. */
 @Composable
 private fun HistoryRow(e: HistoryEntry, playing: Boolean, selection: Selection<String>) {
     val ctx = LocalContext.current
@@ -172,7 +172,8 @@ private fun HistoryRow(e: HistoryEntry, playing: Boolean, selection: Selection<S
     MediaRow(
         e.path, info?.title ?: e.title,
         "${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(e.at))}  ·  ${directory(e)}", e.video, playing, selection, e.key,
-        onClick = { if (e.video && file != null && exists) openFile(ctx, file) else play(e.path) },
+        onClick = { if (e.video && file != null && exists) openFile(ctx, file) else play(e.path, false) },
+        onCover = { play(e.path, true) },
         coverUrl = e.downloads.firstOrNull()?.thumbnail, problem = if (exists) null else "File moved or deleted",
     )
 }
