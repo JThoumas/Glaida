@@ -367,11 +367,13 @@ class DownloadManager(
 
         // A playlist subfolder only makes sense for playlists, so find out if this URL is one.
         var isPlaylist = task.isPlaylist
+        var lookedUp = task.lookedUp
         var items = plan?.let { taskItems(it.new, o.playlistItems) } ?: if (task.itemsKnown) task.items.map(TaskItem::reset) else emptyList()
         if (needsLookup(task, o, s[P.playlistIndexPrefix])) {
             patch(task.id) { it.copy(line = "Reading the page…") }
             val info = runCatching { InfoFetcher.fetch(ctx, task.url, s, task.id) }.getOrNull()
             isPlaylist = info?.isPlaylist == true
+            lookedUp = info != null
             items = itemsOf(info, o)
             if (info != null) patch(task.id) { it.titled(info.title, info.thumbnail) }
         }
@@ -383,8 +385,8 @@ class DownloadManager(
         val request = if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"))
         else RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
         // yt-dlp also prints the path of a file it found already there, which isn't a new download. Lowercase,
-        // because shared storage ignores case. Only for playlists, because listing a big folder takes a while.
-        val before = if (o.type != "command" && isPlaylist) {
+        // because shared storage ignores case. Not for a single video, because listing a big folder takes a while.
+        val before = if (mayBePlaylist(task.url, o, isPlaylist, lookedUp)) {
             File(o.destinationPath).walkTopDown().filter { it.isFile }.mapTo(hashSetOf()) { it.path.lowercase() }
         } else emptySet()
 
