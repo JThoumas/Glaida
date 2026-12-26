@@ -2,6 +2,7 @@ package app.glaida.data
 
 import androidx.datastore.preferences.core.preferencesOf
 import app.glaida.data.SongOrder.Song
+import app.glaida.data.db.FolderOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,7 +39,7 @@ class SongOrderTest {
     }
 
     @Test fun `every sort can be reversed`() {
-        SongSort.entries.forEach { assertEquals(it.name, order(it).reversed(), order(it, reverse = true)) }
+        (SongSort.entries - SongSort.Custom).forEach { assertEquals(it.name, order(it).reversed(), order(it, reverse = true)) }
     }
 
     @Test fun `songs without the tag stay last, by name, also in reverse`() {
@@ -69,6 +70,30 @@ class SongOrderTest {
         assertEquals(SongSort.Name, SongOrder.of(Settings(preferencesOf(P.songSort.key to "later"))).sort)
         assertTrue(SongSort.entries.map { it.id }.distinct().size == SongSort.entries.size)
         assertFalse(SongOrder().reverse)
+    }
+
+    private fun custom(vararg names: String, of: List<Song>) = SongOrder(SongSort.Custom, names = names.toList()).sorted(of).map { it.file.name }
+
+    @Test fun `by hand, new songs go to the end with the oldest first`() {
+        val all = listOf(song("a", added = 1), song("b", added = 9), song("c", added = 5), song("d 10", added = 5), song("d 9", added = 5), song("e", added = 2))
+        assertEquals(listOf("e", "a", "c", "d 9", "d 10", "b"), custom("e", "a", of = all))
+    }
+
+    @Test fun `by hand, a missing file leaves no gap and gets its place back`() {
+        assertEquals(listOf("c", "a"), custom("c", "b", "a", of = listOf(song("a"), song("c"))))
+        assertEquals(listOf("c", "b", "a"), custom("c", "b", "a", of = listOf(song("a"), song("b"), song("c"))))
+    }
+
+    @Test fun `by hand, it stays the same when the folder has moved`() {
+        val moved = listOf("a", "b").map { Song(File("/other/$it"), it, null, 0, 0, 0) }
+        assertEquals(listOf("b", "a"), custom("b", "a", of = moved))
+    }
+
+    @Test fun `a folder's own order goes first only while it's in use`() {
+        val s = Settings(preferencesOf(P.songSort.key to "size", P.songSortReverse.key to true))
+        assertEquals(SongOrder(SongSort.Custom, false, listOf("b", "a")), SongOrder.of(s, FolderOrder(1, true, listOf("b", "a"))))
+        assertEquals(SongOrder(SongSort.Size, true), SongOrder.of(s, FolderOrder(1, false, listOf("b", "a"))))
+        assertEquals("never for all folders", SongSort.Name, SongOrder.of(Settings(preferencesOf(P.songSort.key to "custom"))).sort)
     }
 
     @Test fun `the view is read too, and an unknown one is the list`() {

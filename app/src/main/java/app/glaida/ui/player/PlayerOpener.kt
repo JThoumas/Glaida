@@ -32,5 +32,6 @@ class PlayerOpener(private val now: StateFlow<NowPlaying>, private val scope: Co
 }
 
 /** For TalkBack, a row and its cover are one item. So what a tap on the cover does is an extra action of the row. */
-fun Modifier.coverAction(onCover: () -> Unit): Modifier =
-    semantics { customActions = listOf(CustomAccessibilityAction("Open player") { onCover(); true }) }
+fun Modifier.coverAction(onCover: () -> Unit): Modifier = semantics { customActions = listOf(openPlayerAction(onCover)) }
+
+internal fun openPlayerAction(onCover: () -> Unit) = CustomAccessibilityAction("Open player") { onCover(); true }

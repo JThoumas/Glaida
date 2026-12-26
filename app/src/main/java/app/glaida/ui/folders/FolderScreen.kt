@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,13 +40,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.P
 import app.glaida.data.SongOrder
+import app.glaida.data.SongSort
 import app.glaida.data.SongView
 import app.glaida.data.Storage
+import app.glaida.data.db.FolderOrder
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
@@ -68,8 +73,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 /** The media files in one saved folder (D5). Tapping a file queues the whole folder from there. [onSelecting] says whether any are selected. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,33 +107,48 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     var askLink by remember { mutableStateOf(false) }
     var linkUrl by remember { mutableStateOf<String?>(null) }
     val st = LocalSettingsState.current
-    val order = SongOrder.of(st.snapshot)
+    // The order made by hand in this folder, if there is one. The list is null while loading.
+    val own by remember(id) { app.db.orders().observeAll().map { all -> all.filter { it.destinationId == id } }.distinctUntilChanged() }.collectAsState(null)
+    val order = SongOrder.of(st.snapshot, own?.firstOrNull())
+    val custom = order.sort == SongSort.Custom
     val view = SongView.of(st[P.songView])
     var showView by remember { mutableStateOf(false) }
     val rows = rememberLazyGridState()
     // The order that's on the screen.
     var shown by remember { mutableStateOf<SongOrder?>(null) }
-    val files by produceState<List<File>?>(null, folder?.path, version, finished, order) {
+    val loaded by produceState<List<File>?>(null, folder?.path, version, finished, order, own == null) {
         val dir = File(folder?.path ?: return@produceState)
+        if (own == null) return@produceState
         // Reading the tags of a big folder takes a while the first time. Until then the songs are there by name.
         val sorted = (if (value == null) withTimeoutOrNull(300) { order.list(app, dir) } else null) ?: run {
             if (value == null) value = withContext(Dispatchers.IO) { MediaFiles.list(dir) }
             order.list(app, dir)
         }
-        // The list would follow the song at the top to its new place.
-        if (shown != null && shown != order) rows.requestScrollToItem(0)
+        // The list would follow the song at the top to its new place. After a drag, it stays where it is.
+        val before = shown
+        if (before != null && (before.sort != order.sort || before.reverse != order.reverse) && sorted != value) rows.requestScrollToItem(0)
         shown = order
         value = sorted
         refreshing = false
     }
+    // As on the screen, which is ahead of the saved order while a song is dragged.
+    var files by remember(loaded) { mutableStateOf(loaded) }
+    // Not this screen's scope, which ends when it's left.
+    fun saveOrder() { files?.let { all -> app.appScope.launch { app.db.orders().update(FolderOrder(id, true, all.map { it.name })) } } }
+    fun swap(from: Int, to: Int) { files = files?.toMutableList()?.apply { add(to, removeAt(from)) } }
+    val drag = rememberReorderableLazyGridState(rows) { from, to ->
+        val a = files.orEmpty().indexOfFirst { it.path == from.key }
+        val b = files.orEmpty().indexOfFirst { it.path == to.key }
+        if (a >= 0 && b >= 0) swap(a, b)
+    }
     // Fill the metadata cache in order, so queued items get titles and art without waiting for each row.
-    LaunchedEffect(files) { files?.forEach { MediaInfo.load(app, it) } }
+    LaunchedEffect(loaded) { loaded?.forEach { MediaInfo.load(app, it) } }
     // The folder was removed while open.
     LaunchedEffect(folders, folder) { if (folders != null && folder == null) onBack() }
 
     LaunchedEffect(Unit) { merge<Any>(app.deletedFiles, app.movedFiles).collect { version++ } }
     val selection = rememberSelection<String>()
-    val paths = remember(files) { files?.map { it.path } }
+    val paths = remember(loaded) { loaded?.map { it.path } }
     val selecting = selection.active
     DisposableEffect(selecting) { onSelecting(selecting); onDispose { onSelecting(false) } }
     // The buttons that come up at the bottom would cover a file that was held there.
@@ -187,17 +210,34 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
                     }
                 }
                 itemsIndexed(list.orEmpty(), key = { _, f -> f.path }) { i, f ->
-                    Song(
-                        f, view, st[P.titlesOnly], playing = now.path == f.path, selection,
-                        onClick = { player.playFolder(list.orEmpty(), i) },
-                        onCover = { opener.open(f.path) { player.playFolder(list.orEmpty(), i) } },
-                    )
+                    ReorderableItem(drag, key = f.path, animateItemModifier = if (custom) Modifier.animateItem() else Modifier) { dragging ->
+                        Song(
+                            f, view, st[P.titlesOnly], playing = now.path == f.path, selection,
+                            onClick = { player.playFolder(list.orEmpty(), i) },
+                            onCover = { opener.open(f.path) { player.playFolder(list.orEmpty(), i) } },
+                            lifted = dragging,
+                            handle = if (custom && selecting) Modifier.draggableHandle(onDragStopped = { saveOrder() }) else null,
+                            actions = if (!custom) emptyList() else listOfNotNull(
+                                if (i > 0) CustomAccessibilityAction("Move up") { swap(i, i - 1); saveOrder(); true } else null,
+                                if (i < list.orEmpty().lastIndex) CustomAccessibilityAction("Move down") { swap(i, i + 1); saveOrder(); true } else null,
+                            ),
+                        )
+                    }
                 }
             }
         }
     }
 
-    if (showView) FolderViewSheet(onDismiss = { showView = false })
+    if (showView) FolderViewSheet(
+        order,
+        onSort = { sort ->
+            if (sort != SongSort.Custom) st.set(P.songSort, sort.id)
+            files?.let { all ->
+                app.appScope.launch { app.db.orders().run { if (sort == SongSort.Custom) activate(id, all.map { it.name }) else setActive(id, false) } }
+            }
+        },
+        onDismiss = { showView = false },
+    )
     // Closes once the last one is unlinked, and stays closed when another is linked.
     LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) showLinks = false }
     if (showLinks && links.isNotEmpty()) LinkedPlaylistsSheet(
@@ -207,10 +247,11 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     linkUrl?.let { url -> ConfigureSheet(url, onDismiss = { linkUrl = null }, onQueued = { linkUrl = null }, folder = folder) }
 }
 
-/** One file, as [view] shows it. With [titleOnly] nothing is below the title. */
+/** One file, as [view] shows it. With [titleOnly] nothing is below the title. With a [handle] it can be dragged by that. */
 @Composable
 private fun Song(
     f: File, view: SongView, titleOnly: Boolean, playing: Boolean, selection: Selection<String>, onClick: () -> Unit, onCover: () -> Unit,
+    lifted: Boolean, handle: Modifier?, actions: List<CustomAccessibilityAction>,
 ) {
     val ctx = LocalContext.current
     val info by produceState(MediaInfo.peek(f), f) { value = MediaInfo.load(ctx, f) }
@@ -219,11 +260,22 @@ private fun Song(
     val parts = listOfNotNull(info?.artist, info?.durationMs?.takeIf { it > 0 }?.let { formatDuration(it / 1000) }, "Video".takeIf { video })
     val line = if (titleOnly) null else parts.joinToString("  ·  ").ifEmpty { null }
     val open = @Composable { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open in video player") }
+    // A button, because it keeps the press to itself. TalkBack has the song's "Move up" and "Move down" instead.
+    val grip = handle?.clearAndSetSemantics {}
+    val gripIcon = @Composable { Icon(Icons.Rounded.DragHandle, null) }
     if (view.grid) MediaTile(
-        f.path, title, line, video, playing, selection, f.path, onClick, onCover, small = view == SongView.SmallGrid,
-        button = if (video) { { FilledTonalIconButton({ openFile(ctx, f) }) { open() } } } else null,
+        f.path, title, line, video, playing, selection, f.path, onClick, onCover, small = view == SongView.SmallGrid, lifted, actions,
+        button = when {
+            grip != null -> { { FilledTonalIconButton({}, grip) { gripIcon() } } }
+            video && !selection.active -> { { FilledTonalIconButton({ openFile(ctx, f) }) { open() } } }
+            else -> null
+        },
     ) else MediaRow(
-        f.path, title, line, video, playing, selection, f.path, onClick, onCover, view = view,
-        trailing = if (video) { { IconButton({ openFile(ctx, f) }, enabled = !selection.active) { open() } } } else null,
+        f.path, title, line, video, playing, selection, f.path, onClick, onCover, view = view, lifted = lifted, actions = actions,
+        trailing = when {
+            grip != null -> { { IconButton({}, grip) { gripIcon() } } }
+            video -> { { IconButton({ openFile(ctx, f) }, enabled = !selection.active) { open() } } }
+            else -> null
+        },
     )
 }

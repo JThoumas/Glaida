@@ -96,7 +96,8 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         }, ContextCompat.getMainExecutor(app))
         scope.launch { app.deletedFiles.collect(::remove) }
         // Songs play in the order the folders show them in.
-        scope.launch { app.settings.flow.map(SongOrder::of).distinctUntilChanged().drop(1).collect { matchQueue() } }
+        scope.launch { app.settings.flow.map { SongOrder.of(it) }.distinctUntilChanged().drop(1).collect { matchQueue() } }
+        scope.launch { app.db.orders().observeAll().distinctUntilChanged().drop(1).collect { matchQueue() } }
         // The service follows the saved mode; see PlaybackService.
         scope.launch { _mode.drop(1).collect { withContext(NonCancellable) { app.settings.set(P.playMode, it.id) } } }
     }
@@ -190,11 +191,13 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     private fun currentFolder(): File? = controller?.let(QueueEditor::folderOf)
 
     private suspend fun queueFor(folder: File): List<String> {
-        val order = SongOrder.of(app.settings.snapshot())
-        val own = order.list(app, folder).map { it.path }
+        val settings = app.settings.snapshot()
+        val orders = app.db.orders().getAll().associateBy { it.destinationId }
+        val saved = app.db.destinations().getAll().associate { File(it.path) to orders[it.id] }
+        suspend fun list(dir: File) = SongOrder.of(settings, saved[dir]).list(app, dir).map { it.path }
+        val own = list(folder)
         if (!mode.value.allFolders) return own
-        val saved = app.db.destinations().getAll().map { File(it.path) }
-        val all = saved.map { dir -> if (dir == folder) own else order.list(app, dir).map { it.path } }
+        val all = saved.keys.map { dir -> if (dir == folder) own else list(dir) }
         // Playing from a folder that is no longer saved: it goes first.
         return PlayQueue.allFolders(if (folder in saved) all else listOf(own) + all)
     }
