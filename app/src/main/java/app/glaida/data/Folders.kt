@@ -2,6 +2,7 @@ package app.glaida.data
 
 import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.Destination
+import app.glaida.data.db.HistoryItem
 import java.io.File
 
 /** Folder rules shared by the Folders tab, onboarding, the configure sheet and Settings. */
@@ -26,6 +27,14 @@ object Folders {
         val free = generateSequence(1) { it + 1 }.map { "$name $it" }.filter { it.lowercase() !in taken }
         return selected.zip(free.take(selected.size).toList()).toMap()
     }
+
+    /** The one of [all] that holds the file at [path], also in a subfolder. With folders inside each other it's the innermost. */
+    fun holding(path: String, all: List<Destination>): Destination? =
+        all.filter { path.startsWith("${it.path}/") }.maxByOrNull { it.path.length }
+
+    /** The one of [all] a download is in now, which may not be where it was saved. */
+    fun of(h: HistoryItem, all: List<Destination>): Destination? =
+        h.filePath?.let { holding(it, all) } ?: all.firstOrNull { it.id == h.destinationId }
 
     fun defaultPref(type: String): Pref<Long>? = when (type) {
         "audio" -> P.defaultAudioDestination

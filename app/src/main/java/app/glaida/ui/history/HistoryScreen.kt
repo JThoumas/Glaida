@@ -2,8 +2,6 @@ package app.glaida.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,10 +11,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,12 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import app.glaida.data.MediaInfo
 import app.glaida.data.Storage
 import app.glaida.data.deleteSongs
+import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
 import app.glaida.ui.common.LocalApp
@@ -57,9 +58,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 
-/** What was downloaded and what was played, latest first. */
+/** What was downloaded and what was played, latest first unless the filter says otherwise. */
 @Composable
 fun HistoryScreen() {
     val app = LocalApp.current
@@ -69,25 +72,34 @@ fun HistoryScreen() {
     // Null while loading.
     val downloads by app.db.history().observeAll().collectAsState(null)
     val plays by app.db.plays().observeAll().collectAsState(null)
+    val folders by app.db.destinations().observeAll().collectAsState(null)
     var query by rememberSaveable { mutableStateOf("") }
     var source by rememberSaveable { mutableStateOf<Source?>(null) }
-    var video by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var chosen by rememberSaveable { mutableStateOf(HistoryFilter()) }
+    // A folder that was removed can't be turned off in the sheet anymore.
+    val filter = if (folders?.none { it.id == chosen.folder } == true) chosen.copy(folder = null) else chosen
+    var filtering by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<List<HistoryEntry>>(emptyList()) }
     val selection = rememberSelection<String>()
 
     val all = remember(downloads, plays, source) { HistoryList.entries(downloads ?: return@remember null, plays ?: return@remember null, source) }
-    // Songs that weren't downloaded are shown with the title in the file, so a search needs all of those.
+    // The list shows the title in the file. Sorting by it needs those of all files, and a search those that weren't downloaded.
     var titles by remember { mutableIntStateOf(0) }
-    LaunchedEffect(all, query.isBlank()) {
-        if (query.isBlank()) return@LaunchedEffect
-        val files = all.orEmpty().filter { it.downloads.isEmpty() }.mapNotNull { it.path?.let(::File) }.filter { MediaInfo.peek(it) == null }
+    val byTitle = filter.sort == Sort.Title
+    LaunchedEffect(all, query.isBlank(), byTitle) {
+        if (query.isBlank() && !byTitle) return@LaunchedEffect
+        val files = withContext(Dispatchers.IO) {
+            all.orEmpty().filter { byTitle || it.downloads.isEmpty() }.mapNotNull { it.path?.let(::File) }
+                .filter { MediaInfo.peek(it) == null && it.exists() }
+        }
         files.forEach { MediaInfo.load(app, it) }
         if (files.isNotEmpty()) titles++
     }
-    val entries = remember(all, query, video, titles) {
-        all?.filter { video == null || it.video == video }?.let { list ->
-            HistoryList.search(list, query) { e -> listOf(directory(e), e.path?.let { MediaInfo.peek(File(it))?.title }) }
-        }
+    val today = LocalDate.now()
+    val entries = remember(all, folders, query, filter, today, titles) {
+        fun tag(e: HistoryEntry) = e.path?.let { MediaInfo.peek(File(it))?.title }
+        val list = HistoryList.filter(all ?: return@remember null, filter, folders ?: return@remember null, today, ZoneId.systemDefault())
+        HistoryList.sort(HistoryList.search(list, query) { listOf(directory(it), tag(it)) }, filter.sort, filter.reverse) { tag(it) ?: it.title }
     }
     val keys = remember(entries) { entries?.map { it.key } }
     fun selected() = entries.orEmpty().filter { it.key in selection }
@@ -106,7 +118,15 @@ fun HistoryScreen() {
                         query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.extraLarge,
                         placeholder = { Text("Search history") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     )
-                    Filters(source, { source = it }, video, { video = it })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ChipChoice(
+                            listOf(Source.Downloaded to "Downloaded", Source.Played to "Played", null to "All"), source, { source = it },
+                            Modifier.weight(1f),
+                        )
+                        IconButton({ filtering = true }) {
+                            BadgedBox({ if (filter.on) Badge() }) { Icon(Icons.Rounded.FilterList, if (filter.on) "Filter, on" else "Filter") }
+                        }
+                    }
                 }
             }
             if (entries != null && entries.isEmpty()) item("empty") {
@@ -124,6 +144,8 @@ fun HistoryScreen() {
         }
     }
 
+    if (filtering) HistoryFilterSheet(filter, folders.orEmpty(), { chosen = it }, onDismiss = { filtering = false })
+
     if (deleting.isNotEmpty()) DeleteDialog(
         deleting.size, deleting[0].title, onDismiss = { deleting = emptyList() },
         // Not this screen's scope, which ends when it's left and could stop the work halfway.
@@ -136,20 +158,6 @@ fun HistoryScreen() {
     )
 }
 
-/** Two pairs of which one each can be on. A tap on the one that's on turns it off. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Filters(source: Source?, onSource: (Source?) -> Unit, video: Boolean?, onVideo: (Boolean?) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf(Source.Downloaded to "Downloaded", Source.Played to "Played").forEach { (v, label) ->
-            FilterChip(selected = v == source, onClick = { onSource(v.takeIf { it != source }) }, label = { Text(label) })
-        }
-        listOf(false to "Audio", true to "Video").forEach { (v, label) ->
-            FilterChip(selected = v == video, onClick = { onVideo(v.takeIf { it != video }) }, label = { Text(label) })
-        }
-    }
-}
-
 /** A tap plays a song and opens a video, and a long press selects it. */
 @Composable
 private fun HistoryRow(e: HistoryEntry, playing: Boolean, selection: Selection<String>) {
@@ -158,7 +166,9 @@ private fun HistoryRow(e: HistoryEntry, playing: Boolean, selection: Selection<S
     val file = remember(e.path) { e.path?.let(::File) }
     val exists by produceState(true, file) { value = withContext(Dispatchers.IO) { file?.exists() == true } }
     // The title in the file, as the folder shows it. A download also has one when its file is gone.
-    val info by produceState(file?.let(MediaInfo::peek), file, exists) { if (file != null && exists) value = MediaInfo.load(ctx, file) }
+    val info by produceState(file?.let(MediaInfo::peek), file) {
+        if (file != null && withContext(Dispatchers.IO) { file.exists() }) value = MediaInfo.load(ctx, file)
+    }
     MediaRow(
         e.path, info?.title ?: e.title,
         "${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(e.at))}  ·  ${directory(e)}", e.video, playing, selection, e.key,

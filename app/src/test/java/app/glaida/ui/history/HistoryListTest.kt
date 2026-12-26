@@ -1,5 +1,6 @@
 package app.glaida.ui.history
 
+import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.data.db.Play
 import app.glaida.ui.common.fitsInShare
@@ -8,6 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 class HistoryListTest {
     private fun saved(id: Long, path: String?, at: Long, title: String = "Song $id", audio: Boolean = true, folder: String = "Mix") =
@@ -48,6 +52,69 @@ class HistoryListTest {
         assertEquals(HistoryList.Removal(listOf(3, 1), listOf("/m/a.m4a")), song(null))
         assertEquals(HistoryList.Removal(emptyList(), listOf("/m/a.m4a")), song(Source.Played))
         assertEquals(HistoryList.Removal(listOf(3, 1), emptyList()), song(Source.Downloaded))
+    }
+
+    // --- the filter sheet ---
+
+    private val music = Destination(id = 1, name = "Music", path = "/m", kind = "any")
+    private val pods = Destination(id = 2, name = "Pods", path = "/m/Pods", kind = "any")
+    private val zone = ZoneId.of("Europe/Amsterdam")
+    private val today = LocalDate.of(2026, 12, 25)
+
+    private fun filter(entries: List<HistoryEntry>, filter: HistoryFilter) =
+        HistoryList.filter(entries, filter, listOf(music, pods), today, zone).map { it.path }
+
+    @Test fun `the filter is on once anything differs from the default`() {
+        assertFalse(HistoryFilter().on)
+        listOf(HistoryFilter(video = false), HistoryFilter(sort = Sort.Title), HistoryFilter(reverse = true), HistoryFilter(time = Time.Today), HistoryFilter(folder = 1))
+            .forEach { assertTrue(it.on) }
+    }
+
+    @Test fun `audio or video`() {
+        assertEquals(list().map { it.path }, filter(list(), HistoryFilter()))
+        assertEquals(listOf("/m/a.m4a", null, "/x/own.mp3"), filter(list(), HistoryFilter(video = false)))
+        assertEquals(listOf("/x/own video.mkv", "/m/v.mp4"), filter(list(), HistoryFilter(video = true)))
+    }
+
+    @Test fun `days start at midnight, and today is one of the last 7 and 30`() {
+        fun at(day: Int, month: Int, hour: Int, minute: Int) =
+            LocalDateTime.of(2026, month, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
+        val plays = listOf(
+            Play("today", at(25, 12, 0, 0)), Play("yesterday", at(24, 12, 23, 59)),
+            Play("6 days ago", at(19, 12, 0, 0)), Play("7 days ago", at(18, 12, 23, 59)),
+            Play("29 days ago", at(26, 11, 0, 0)), Play("30 days ago", at(25, 11, 23, 59)),
+        )
+        fun shown(time: Time) = filter(HistoryList.entries(emptyList(), plays, null), HistoryFilter(time = time))
+        assertEquals(plays.map { it.path }, shown(Time.Any))
+        assertEquals(plays.take(1).map { it.path }, shown(Time.Today))
+        assertEquals(plays.take(3).map { it.path }, shown(Time.Week))
+        assertEquals(plays.take(5).map { it.path }, shown(Time.Month))
+    }
+
+    @Test fun `a file belongs to the closest saved folder`() {
+        val files = listOf("/m/a.mp3", "/m/Mix/b.mp3", "/m/Pods/c.mp3", "/m/Pods 2/d.mp3", "/music/e.mp3")
+        val entries = HistoryList.entries(emptyList(), files.mapIndexed { i, f -> Play(f, 10L - i) }, null)
+        assertEquals(listOf("/m/a.mp3", "/m/Mix/b.mp3", "/m/Pods 2/d.mp3"), filter(entries, HistoryFilter(folder = 1)))
+        assertEquals(listOf("/m/Pods/c.mp3"), filter(entries, HistoryFilter(folder = 2)))
+    }
+
+    @Test fun `a download without a file belongs to the folder it was meant for`() {
+        val entries = HistoryList.entries(listOf(saved(1, null, 1).copy(destinationId = 2)), emptyList(), null)
+        assertEquals(1, filter(entries, HistoryFilter(folder = 2)).size)
+        assertEquals(0, filter(entries, HistoryFilter(folder = 1)).size)
+    }
+
+    @Test fun `a folder that's no longer saved hides nothing`() {
+        assertEquals(list().map { it.path }, filter(list(), HistoryFilter(folder = 9)))
+    }
+
+    @Test fun `sorted by date or by the title that's shown, and the other way around`() {
+        fun sorted(sort: Sort, reverse: Boolean = false) = HistoryList.sort(list(), sort, reverse) { if (it.path == "/x/own.mp3") "a tag" else it.title }.map { it.at }
+        assertEquals(listOf(50L, 45L, 40L, 20L, 5L), sorted(Sort.Date))
+        assertEquals(listOf(5L, 20L, 40L, 45L, 50L), sorted(Sort.Date, reverse = true))
+        // a tag, New title, own video, Song 2, Song 4
+        assertEquals(listOf(5L, 50L, 45L, 20L, 40L), sorted(Sort.Title))
+        assertEquals(listOf(40L, 20L, 45L, 50L, 5L), sorted(Sort.Title, reverse = true))
     }
 
     // --- sharing ---
