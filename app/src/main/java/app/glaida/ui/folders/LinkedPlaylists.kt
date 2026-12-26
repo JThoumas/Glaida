@@ -46,6 +46,7 @@ import app.glaida.data.db.LinkedPlaylist
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.LinkKeyboard
 import app.glaida.ui.common.LocalApp
 import kotlinx.coroutines.launch
 
@@ -169,7 +170,7 @@ fun LinkDialog(onDismiss: () -> Unit, onLink: (String) -> Unit) {
         title = { Text("Link playlist") },
         text = {
             OutlinedTextField(
-                text, { text = it }, label = { Text("Playlist link") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                text, { text = it }, label = { Text("Playlist link") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = LinkKeyboard,
             )
         },
         confirmButton = { TextButton({ url?.let(onLink) }, enabled = url != null) { Text("Next") } },
