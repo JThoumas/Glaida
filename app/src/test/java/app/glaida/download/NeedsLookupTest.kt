@@ -29,6 +29,22 @@ class NeedsLookupTest {
         assertFalse(needsLookup(task("https://youtu.be/jNQXAC9IVRw"), o, indexPrefix = true))
     }
 
+    @Test fun `a link that may bring several files`() {
+        fun may(url: String = list, o: DownloadOptions = this.o, isPlaylist: Boolean = false, lookedUp: Boolean = false) =
+            mayBePlaylist(url, o, isPlaylist, lookedUp)
+        val video = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+        assertTrue(may())
+        assertTrue(may("$video&list=PLx"))
+        assertTrue(may("https://soundcloud.com/a/b"))
+        assertTrue(may(isPlaylist = true, lookedUp = true))
+        assertTrue(may(o = o.copy(playlistSubfolder = false)))
+        assertFalse(may(video))
+        assertFalse(may(lookedUp = true))
+        assertFalse(may(o = o.copy(downloadPlaylist = false)))
+        assertFalse(may(o = o.copy(type = "command")))
+        assertFalse(may(o = o.copy(type = "command"), isPlaylist = true))
+    }
+
     @Test fun `links of a single video`() {
         listOf(
             "https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://m.youtube.com/watch?app=desktop&v=jNQXAC9IVRw&t=3s", "http://youtube.com/watch?v=jNQXAC9IVRw",

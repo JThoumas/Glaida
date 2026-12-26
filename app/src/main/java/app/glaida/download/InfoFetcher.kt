@@ -42,6 +42,13 @@ internal fun isSingleVideo(url: String): Boolean {
 internal fun needsLookup(t: TaskState, o: DownloadOptions, indexPrefix: Boolean): Boolean =
     o.type != "command" && o.downloadPlaylist && (o.playlistSubfolder || indexPrefix) && !t.isPlaylist && !t.lookedUp && !isSingleVideo(t.url)
 
+/**
+ * Whether a download of [url] can bring several files, so songs that are in the folder already have to be told apart
+ * from new ones. A link that hasn't been [lookedUp] counts, unless it can only be one video.
+ */
+internal fun mayBePlaylist(url: String, o: DownloadOptions, isPlaylist: Boolean, lookedUp: Boolean): Boolean =
+    o.type != "command" && (isPlaylist || (o.downloadPlaylist && !lookedUp && !isSingleVideo(url)))
+
 object InfoFetcher {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val email = Regex(EMAIL_PATTERN)
