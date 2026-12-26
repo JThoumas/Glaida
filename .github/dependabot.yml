@@ -47,8 +47,9 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: 'androidx.work:*'
         update-types: ['version-update:semver-major']
+      # Stays on 2.18: newer lines than 2.19 no longer list Android 8.
       - dependency-name: 'com.fasterxml.jackson.core:*'
-        update-types: ['version-update:semver-major']
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
       - dependency-name: 'com.google.guava:*'
         update-types: ['version-update:semver-major']
       - dependency-name: 'com.materialkolor:*'

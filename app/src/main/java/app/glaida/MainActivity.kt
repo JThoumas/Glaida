@@ -5,6 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
@@ -190,6 +193,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
         onFolderOpened()
     }
 
+    val phoneBar = WindowInsets.navigationBars.asPaddingValues()
     Scaffold(
         bottomBar = {
             // Not on the cookie login page, which needs the whole screen for the web view.
@@ -219,7 +223,8 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
         CompositionLocalProvider(LocalPlayerOpener provides opener) { NavHost(
             nav, startDestination = "home",
             // Behind the open player, the app isn't drawn if it's covered, and TalkBack doesn't read it.
-            modifier = Modifier.padding(bottom = pad.calculateBottomPadding())
+            // On pages without tabs or a player the bar is empty, and the scaffold then leaves no room for the phone's buttons.
+            modifier = Modifier.padding(bottom = maxOf(pad.calculateBottomPadding(), phoneBar.calculateBottomPadding()))
                 .drawWithContent { if (sheet || !playerState.settled) drawContent() }
                 .then(if (playerState.settled) Modifier.clearAndSetSemantics {} else Modifier),
         ) {
