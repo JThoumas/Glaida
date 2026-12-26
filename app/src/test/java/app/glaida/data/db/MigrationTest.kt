@@ -77,7 +77,7 @@ class MigrationTest {
         }
 
         val db = openWithRoom().openHelper.writableDatabase
-        assertEquals(5, db.version)
+        assertEquals(6, db.version)
         db.query("SELECT id FROM destinations ORDER BY id").use { c ->
             assertEquals(listOf(1L, 3L, 4L), buildList { while (c.moveToNext()) add(c.getLong(0)) })
         }
@@ -136,7 +136,7 @@ class MigrationTest {
             assertEquals(listOf(9L), db.history().forDestination(4).map { it.id })
             assertEquals(LinkedPlaylist(7, 4, "u", "t", "{}", 8), db.playlists().get(7))
             assertEquals(emptyList<Play>(), db.plays().observeAll().first())
-            db.plays().save(Play("/s/Music/a.mp3", 1))
+            db.plays().save("/s/Music/a.mp3", 1)
             assertEquals(1, db.plays().observeAll().first().size)
         }
     }
@@ -153,6 +153,20 @@ class MigrationTest {
             assertEquals(emptyList<FolderOrder>(), db.orders().getAll())
             db.orders().activate(4, listOf("a.mp3"))
             assertEquals(listOf(FolderOrder(4, true, listOf("a.mp3"))), db.orders().getAll())
+        }
+    }
+
+    @Test fun `5 to 6 keeps plays, and each counts as one`() {
+        createFromSchema(5) {
+            execSQL("INSERT INTO plays (path, playedAt) VALUES ('/s/Music/a.mp3', 3)")
+            execSQL("INSERT INTO song_orders (destinationId, active, names) VALUES (4, 1, '[\"a.mp3\"]')")
+        }
+        val db = openWithRoom()
+        runBlocking {
+            assertEquals(listOf(Play("/s/Music/a.mp3", 3, 1)), db.plays().observeAll().first())
+            assertEquals(listOf(FolderOrder(4, true, listOf("a.mp3"))), db.orders().getAll())
+            db.plays().save("/s/Music/a.mp3", 5)
+            assertEquals(listOf(Play("/s/Music/a.mp3", 5, 2)), db.plays().observeAll().first())
         }
     }
 }

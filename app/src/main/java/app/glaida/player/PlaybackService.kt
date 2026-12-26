@@ -21,7 +21,6 @@ import app.glaida.GlaidaApp
 import app.glaida.MainActivity
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
-import app.glaida.data.db.Play
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CancellationException
@@ -75,7 +74,7 @@ class PlaybackService : MediaSessionService() {
             // A full phone must not stop the music. A file can be moved or deleted while it plays.
             runCatching {
                 val exists = withContext(Dispatchers.IO) { File(path).isFile }
-                if (exists && !app.settings.snapshot()[P.privateMode]) app.db.plays().save(Play(path, System.currentTimeMillis()))
+                if (exists && !app.settings.snapshot()[P.privateMode]) app.db.plays().save(path, System.currentTimeMillis())
             }.onFailure { if (it is CancellationException) throw it }
         }
         player.addListener(object : Player.Listener {

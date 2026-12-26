@@ -1,13 +1,8 @@
 package app.glaida.ui.folders
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
@@ -21,16 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import app.glaida.data.Folders
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
-import app.glaida.data.MediaQuality
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
 import app.glaida.data.transferSongs
@@ -38,10 +30,7 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.NavRow
 import app.glaida.ui.common.RowScaffold
-import app.glaida.ui.common.formatDuration
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
@@ -108,39 +97,3 @@ internal fun TransferSheet(transfer: Transfer, onDismiss: () -> Unit, onDone: ()
         },
     )
 }
-
-/** What's known about [file]. Only for reading. */
-@Composable
-internal fun SongInfoDialog(file: File, onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    val info by produceState(MediaInfo.peek(file), file) { value = MediaInfo.load(ctx, file) }
-    val bytes by produceState(0L, file) { value = withContext(Dispatchers.IO) { file.length() } }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Song info") },
-        text = {
-            SelectionContainer {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                    songInfo(file, info, bytes).forEach { (label, value) ->
-                        Column {
-                            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onDismiss) { Text("Close") } },
-    )
-}
-
-/** The labels and values of [SongInfoDialog], without those that aren't known. */
-internal fun songInfo(file: File, info: MediaInfo.Info?, bytes: Long): List<Pair<String, String>> = listOfNotNull(
-    "Title" to (info?.title ?: MediaFiles.baseName(file.name)),
-    info?.artist?.let { "Artist" to it },
-    info?.durationMs?.takeIf { it > 0 }?.let { "Length" to formatDuration(it / 1000) },
-    info?.quality?.let(MediaQuality::chips)?.takeIf { it.isNotEmpty() }?.let { "Format" to it.joinToString("  ·  ") },
-    bytes.takeIf { it > 0 }?.let { "Size" to Storage.humanSize(it) },
-    file.parent?.let { "Folder" to Storage.display(it) },
-    "File" to file.name,
-)
