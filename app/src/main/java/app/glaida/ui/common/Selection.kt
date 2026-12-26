@@ -4,9 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -84,14 +87,20 @@ fun <K : Any> Modifier.selectable(selection: Selection<K>, key: K, onClick: () -
     ).semantics { if (selecting) selected = isSelected }
 }
 
-/** Puts a check mark over an item's picture while it's selected. */
+/** Puts a check mark over an item's picture while it's selected, or else bars of size [bars] while it's [playing]. */
 @Composable
-fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier, corner: Dp = 8.dp, picture: @Composable () -> Unit) {
+fun SelectionMark(
+    selected: Boolean, modifier: Modifier = Modifier, corner: Dp = 8.dp, playing: Boolean = false, bars: Dp = 24.dp, picture: @Composable () -> Unit,
+) {
     Box(modifier, contentAlignment = Alignment.Center) {
         picture()
-        if (selected) Box(
-            Modifier.matchParentSize().clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)),
+        if (selected || playing) Box(
+            Modifier.matchParentSize().clip(RoundedCornerShape(corner))
+                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else Color.Black.copy(alpha = 0.5f)),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary) }
+        ) {
+            if (selected) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
+            else Icon(Icons.Rounded.GraphicEq, null, Modifier.size(bars), tint = Color.White)
+        }
     }
 }

@@ -45,6 +45,8 @@ import app.glaida.player.PlayerConnection
 import app.glaida.ui.folders.FolderScreen
 import app.glaida.ui.folders.FoldersScreen
 import app.glaida.ui.player.LocalPlayer
+import app.glaida.ui.player.LocalPlayerOpener
+import app.glaida.ui.player.PlayerOpener
 import app.glaida.ui.player.PlayerPanel
 import app.glaida.ui.player.rememberPlayerOverlayState
 import app.glaida.ui.history.HistoryScreen
@@ -176,6 +178,8 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
     // was caught while closing could still settle open.
     LaunchedEffect(shared) { if (shared != null && playerState.visible) playerState.go(false) }
     val scope = rememberCoroutineScope()
+    val player = LocalPlayer.current
+    val opener = remember(player, playerState) { PlayerOpener(player.state, scope) { playerState.go(true) } }
     fun openFolder(id: Long) = nav.navigate("folder/$id") { popUpTo("home") }
     // While files are selected in a folder, their buttons take the player's place.
     var selecting by remember { mutableStateOf(false) }
@@ -212,7 +216,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
             }
         },
     ) { pad ->
-        NavHost(
+        CompositionLocalProvider(LocalPlayerOpener provides opener) { NavHost(
             nav, startDestination = "home",
             // Behind the open player, the app isn't drawn if it's covered, and TalkBack doesn't read it.
             modifier = Modifier.padding(bottom = pad.calculateBottomPadding())
@@ -242,7 +246,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
                 LicenseTextScreen(e.arguments?.getString("file").orEmpty(), onBack = { nav.popBackStack() })
             }
             composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
-        }
+        } }
     }
 
     // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet.
