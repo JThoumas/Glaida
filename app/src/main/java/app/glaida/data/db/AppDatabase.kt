@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Destination::class, HistoryItem::class, CommandTemplate::class, LinkedPlaylist::class, Play::class, FolderOrder::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -24,7 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "glaida.db"
 
         /** Every migration, in order. Never fall back to wiping the user's folders and history. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
@@ -85,5 +85,12 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
             "CREATE TABLE IF NOT EXISTS `song_orders` (`destinationId` INTEGER NOT NULL, `active` INTEGER NOT NULL, " +
                 "`names` TEXT NOT NULL, PRIMARY KEY(`destinationId`))"
         )
+    }
+}
+
+/** v6: how often files were played. Each one that was played before counts as once. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `plays` ADD COLUMN `count` INTEGER NOT NULL DEFAULT 1")
     }
 }

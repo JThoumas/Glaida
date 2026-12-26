@@ -1,5 +1,6 @@
 package app.glaida.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -50,9 +51,9 @@ data class LinkedPlaylist(
     val lastSyncedAt: Long? = null,
 )
 
-/** When a file was last played in Glaida, also one it didn't download. */
+/** When a file was last played in Glaida and how often, also one it didn't download. */
 @Entity(tableName = "plays")
-data class Play(@PrimaryKey val path: String, val playedAt: Long)
+data class Play(@PrimaryKey val path: String, val playedAt: Long, @ColumnInfo(defaultValue = "1") val count: Int = 1)
 
 /**
  * The order that the songs in a folder were put in by hand. It's [active] while the folder is sorted by it, and kept for

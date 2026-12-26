@@ -69,7 +69,7 @@ internal fun SelectionPanel(files: List<File>, playing: String?, onDone: () -> U
     }
 
     transfer?.let { TransferSheet(it, onDismiss = { transfer = null }, onDone = onDone) }
-    info?.let { SongInfoDialog(it) { info = null } }
+    info?.let { SongInfoSheet(it, onFolder = null) { info = null } }
     if (deleting.isNotEmpty()) DeleteFilesDialog(
         deleting, onDismiss = { deleting = emptyList() },
         onDelete = { app.deleteSongs(deleting); deleting = emptyList(); onDone() },

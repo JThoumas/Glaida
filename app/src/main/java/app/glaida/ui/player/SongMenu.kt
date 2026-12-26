@@ -45,7 +45,7 @@ import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.common.shareFiles
 import app.glaida.ui.folders.DeleteFilesDialog
-import app.glaida.ui.folders.SongInfoDialog
+import app.glaida.ui.folders.SongInfoSheet
 import app.glaida.ui.folders.Transfer
 import app.glaida.ui.folders.TransferSheet
 import kotlinx.coroutines.launch
@@ -88,7 +88,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
             }
         }
         Step.Move, Step.Copy -> TransferSheet(remember { Transfer(listOf(file), copy = step == Step.Copy) }, onDismiss)
-        Step.Info -> SongInfoDialog(file, onDismiss)
+        Step.Info -> SongInfoSheet(file, folder?.let { { onDismiss(); onFolder(it.id) } }, onDismiss)
         Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
     }
 }

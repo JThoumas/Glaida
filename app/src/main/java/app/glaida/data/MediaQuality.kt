@@ -75,10 +75,10 @@ object MediaQuality {
     private fun kbps(q: Quality) = q.kbps?.let { "$it kbps" }
 
     /** 44100 is "44.1 kHz", 48000 is "48 kHz". */
-    private fun kHz(hz: Int): String =
+    internal fun kHz(hz: Int): String =
         String.format(Locale.ROOT, "%.2f", hz / 1000.0).trimEnd('0').trimEnd('.') + " kHz"
 
-    private fun codecName(mime: String?): String? = when (mime) {
+    internal fun codecName(mime: String?): String? = when (mime) {
         "audio/mp4a-latm" -> "AAC"
         "audio/mpeg" -> "MP3"
         "audio/opus" -> "Opus"

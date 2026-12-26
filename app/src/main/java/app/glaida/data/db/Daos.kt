@@ -196,9 +196,19 @@ interface PlayDao {
     @Query("SELECT * FROM plays ORDER BY playedAt DESC")
     fun observeAll(): Flow<List<Play>>
 
-    /** A file has one entry, with the last time. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun save(play: Play)
+    /** Null for a file that wasn't played yet. */
+    @Query("SELECT * FROM plays WHERE path = :path")
+    fun observe(path: String): Flow<Play?>
+
+    @Insert
+    suspend fun insert(play: Play)
+
+    @Query("UPDATE plays SET playedAt = :at, count = count + 1 WHERE path = :path")
+    suspend fun addOne(path: String, at: Long): Int
+
+    /** A file has one entry, with the last time and how often it was played. */
+    @Transaction
+    suspend fun save(path: String, at: Long) { if (addOne(path, at) == 0) insert(Play(path, at)) }
 
     @Query("UPDATE OR REPLACE plays SET path = :newPath WHERE path = :oldPath")
     suspend fun updatePath(oldPath: String, newPath: String)
