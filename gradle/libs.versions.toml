@@ -1,7 +1,7 @@
 [versions]
-agp = "8.13.0"
-kotlin = "2.2.20"
-ksp = "2.2.20-2.0.3"
+agp = "9.5.3"
+kotlin = "2.5.0"
+ksp = "2.3.16"
 composeBom = "2025.09.01"
 activityCompose = "1.11.0"
 navigation = "2.9.5"
@@ -72,7 +72,6 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

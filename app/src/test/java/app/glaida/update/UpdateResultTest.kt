@@ -57,6 +57,5 @@ class UpdateResultTest {
         assertTrue(UpdateResult.NoNetwork.retryable)
         assertFalse(UpdateResult.EngineNotReady.retryable)
         assertFalse(UpdateResult.Failed("x").retryable)
-        assertFalse(IOException() is CancellationException)
     }
 }

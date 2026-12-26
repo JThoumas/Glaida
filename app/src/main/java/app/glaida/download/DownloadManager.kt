@@ -258,7 +258,7 @@ class DownloadManager(
     }
 
     /** Shows how all of them went, unless another one has started. The service calls it once its own notification is gone. */
-    fun sumUp() = synchronized(batch) {
+    fun sumUp(): Unit = synchronized(batch) {
         if (_tasks.value.any { it.active }) return
         val all = batch.take()
         if (notify.value) summary(all)?.let { Notifications.finished(ctx, it) }
