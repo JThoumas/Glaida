@@ -1,11 +1,28 @@
 package app.glaida.ui.history
 
+import app.glaida.data.Folders
 import app.glaida.data.MediaFiles
+import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.data.db.Play
 import java.io.File
+import java.io.Serializable
+import java.time.LocalDate
+import java.time.ZoneId
 
 enum class Source { Downloaded, Played }
+
+enum class Sort { Newest, Oldest, Title }
+
+/** The last [days], of which today is one. */
+enum class Time(val days: Long?) { Any(null), Today(1), Week(7), Month(30) }
+
+/** What the filter sheet holds. [video] is null for both kinds, and [folder] is the id of a saved one. A Bundle can hold it. */
+data class HistoryFilter(
+    val video: Boolean? = null, val sort: Sort = Sort.Newest, val time: Time = Time.Any, val folder: Long? = null,
+) : Serializable {
+    val on: Boolean get() = this != HistoryFilter()
+}
 
 /** One row of the history: a file with its [downloads], when it was [played], or both. [at] is what the list is sorted by. */
 data class HistoryEntry(val path: String?, val downloads: List<HistoryItem>, val played: Play?, val at: Long) {
@@ -39,6 +56,26 @@ object HistoryList {
         val q = query.trim()
         if (q.isEmpty()) return entries
         return entries.filter { e -> (more(e) + e.title + e.downloads.map { it.destinationName }).any { it?.contains(q, true) == true } }
+    }
+
+    /** Those that fit [filter]. A folder that isn't one of [folders] anymore is ignored. */
+    fun filter(entries: List<HistoryEntry>, filter: HistoryFilter, folders: List<Destination>, today: LocalDate, zone: ZoneId): List<HistoryEntry> {
+        val since = filter.time.days?.let { today.minusDays(it - 1).atStartOfDay(zone).toInstant().toEpochMilli() }
+        val folder = folders.firstOrNull { it.id == filter.folder }
+        return entries.filter { e ->
+            (filter.video == null || e.video == filter.video) && (since == null || e.at >= since) &&
+                (folder == null || folderOf(e, folders) == folder)
+        }
+    }
+
+    private fun folderOf(e: HistoryEntry, folders: List<Destination>): Destination? =
+        if (e.path != null) Folders.holding(e.path, folders) else e.downloads.firstOrNull()?.let { Folders.of(it, folders) }
+
+    /** [entries] come newest first. [title] is what the list shows for one. */
+    fun sort(entries: List<HistoryEntry>, sort: Sort, title: (HistoryEntry) -> String): List<HistoryEntry> = when (sort) {
+        Sort.Newest -> entries
+        Sort.Oldest -> entries.sortedBy { it.at }
+        Sort.Title -> entries.map { title(it) to it }.sortedWith(compareBy(MediaFiles.naturalOrder) { it.first }).map { it.second }
     }
 
     /** What "History only" removes: only what the list shows, so a song taken out of the played ones is still a download. */

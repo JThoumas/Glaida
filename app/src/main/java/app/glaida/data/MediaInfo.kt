@@ -32,7 +32,8 @@ object MediaInfo {
         val key = key(file)
         memory[file.path]?.let { (k, info) -> if (k == key) return@withContext info }
         val info = read(ctx, file, key)
-        memory[file.path] = key to info
+        // Of a file that's gone only its name is known, which mustn't replace a better title.
+        if (file.exists()) memory[file.path] = key to info
         info
     }
 

@@ -1,4 +1,4 @@
-package app.glaida.ui.home
+package app.glaida.data
 
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
@@ -11,7 +11,7 @@ class FolderOfTest {
     private fun item(path: String?) = HistoryItem(
         title = "t", url = "u", thumbnail = null, filePath = path, destinationName = "Music", isAudio = true, sizeBytes = 0, createdAt = 0, destinationId = 1,
     )
-    private fun of(path: String?) = folderOf(item(path), listOf(music, pods))?.name
+    private fun of(path: String?) = Folders.of(item(path), listOf(music, pods))?.name
 
     @Test fun `follows a moved file, to the closest folder`() {
         assertEquals("Pods", of("/s/Music/Pods/a.mp3"))
