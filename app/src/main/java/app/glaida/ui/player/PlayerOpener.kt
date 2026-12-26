@@ -26,7 +26,8 @@ class PlayerOpener(private val now: StateFlow<NowPlaying>, private val scope: Co
         waiting = scope.launch {
             // An open player without a song closes itself. If the song can't be played at all, it stays closed.
             val playing = withTimeoutOrNull(3000) { now.first { it.path == path } }
-            if (playing != null) show()
+            // On its own, because the next tap ends this wait, and the player would stop halfway up.
+            if (playing != null) scope.launch { show() }
         }
     }
 }

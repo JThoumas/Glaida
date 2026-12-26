@@ -2,6 +2,7 @@ package app.glaida.ui.player
 
 import app.glaida.player.NowPlaying
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -42,6 +43,16 @@ class PlayerOpenerTest {
         now.value = NowPlaying("/a", connected = true)
         runCurrent()
         assertEquals(0, opened)
+    }
+
+    @Test fun `it opens all the way, also when the next song that's tapped doesn't play`() = runTest {
+        now.value = NowPlaying("/a", connected = true)
+        val opener = PlayerOpener(now, backgroundScope) { delay(300); opened++ }
+        opener.open("/a") {}
+        testScheduler.advanceTimeBy(100)
+        opener.open("/b") {}
+        testScheduler.advanceTimeBy(5000)
+        assertEquals(1, opened)
     }
 
     @Test fun `only the last tap counts`() = runTest {
