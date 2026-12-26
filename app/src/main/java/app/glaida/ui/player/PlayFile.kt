@@ -10,18 +10,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Plays a file, and the rest of its folder after it, as a tap in the folder does. */
+/** Plays a file, and the rest of its folder after it, as a tap in the folder does. With `open`, the big player opens too. */
 @Composable
-fun rememberPlayFile(): (path: String?) -> Unit {
+fun rememberPlayFile(): (path: String?, open: Boolean) -> Unit {
     val ctx = LocalContext.current
     val player = LocalPlayer.current
+    val opener = LocalPlayerOpener.current
     val scope = rememberCoroutineScope()
-    return { path ->
+    return { path, open ->
         scope.launch {
             val file = path?.let(::File)
             val files = withContext(Dispatchers.IO) { file?.parentFile?.let(MediaFiles::list).orEmpty() }
             val at = files.indexOf(file)
-            if (at >= 0) player.playFolder(files, at) else Toast.makeText(ctx, "File moved or deleted", Toast.LENGTH_SHORT).show()
+            when {
+                file == null || at < 0 -> Toast.makeText(ctx, "File moved or deleted", Toast.LENGTH_SHORT).show()
+                open -> opener.open(file.path) { player.playFolder(files, at) }
+                else -> player.playFolder(files, at)
+            }
         }
     }
 }

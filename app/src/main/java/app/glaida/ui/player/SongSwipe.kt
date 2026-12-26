@@ -18,13 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.glaida.player.NowPlaying
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /** A sideways swipe to the previous or next song. [width] is how far apart the songs are, in pixels. */
 @Stable
@@ -92,7 +93,11 @@ internal fun SongRow(np: NowPlaying, swipe: SongSwipe, modifier: Modifier, song:
             val copy = seen.merge(p, 1, Int::plus)
             key(p, copy) {
                 Box(
-                    Modifier.graphicsLayer { translationX = swipe.shift + slot * swipe.width.intValue }
+                    // Not moved by a graphicsLayer: that was lost for a song that came while the bar wasn't on the screen, and it covered the current one.
+                    Modifier.layout { song, c ->
+                        val placeable = song.measure(c)
+                        layout(placeable.width, placeable.height) { placeable.place((swipe.shift + slot * swipe.width.intValue).roundToInt(), 0) }
+                    }
                         .then(if (slot == 0) Modifier else Modifier.clearAndSetSemantics {}),
                 ) { song(p, slot == 0) }
             }
