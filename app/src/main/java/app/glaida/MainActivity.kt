@@ -5,6 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -227,6 +230,8 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
             modifier = Modifier.padding(bottom = maxOf(pad.calculateBottomPadding(), phoneBar.calculateBottomPadding()))
                 .drawWithContent { if (sheet || !playerState.settled) drawContent() }
                 .then(if (playerState.settled) Modifier.clearAndSetSemantics {} else Modifier),
+            // The back gesture fades like every other page change. By default the page shrinks and then vanishes at once.
+            predictivePopEnterTransition = { fadeIn(tween(700)) }, predictivePopExitTransition = { fadeOut(tween(700)) },
         ) {
             composable("home") {
                 HomeScreen(
