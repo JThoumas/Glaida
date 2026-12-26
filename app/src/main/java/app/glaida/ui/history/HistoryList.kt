@@ -12,14 +12,15 @@ import java.time.ZoneId
 
 enum class Source { Downloaded, Played }
 
-enum class Sort { Newest, Oldest, Title }
+/** By date the newest come first, and by title it goes from A to Z. */
+enum class Sort { Date, Title }
 
 /** The last [days], of which today is one. */
 enum class Time(val days: Long?) { Any(null), Today(1), Week(7), Month(30) }
 
 /** What the filter sheet holds. [video] is null for both kinds, and [folder] is the id of a saved one. A Bundle can hold it. */
 data class HistoryFilter(
-    val video: Boolean? = null, val sort: Sort = Sort.Newest, val time: Time = Time.Any, val folder: Long? = null,
+    val video: Boolean? = null, val sort: Sort = Sort.Date, val reverse: Boolean = false, val time: Time = Time.Any, val folder: Long? = null,
 ) : Serializable {
     val on: Boolean get() = this != HistoryFilter()
 }
@@ -72,10 +73,12 @@ object HistoryList {
         if (e.path != null) Folders.holding(e.path, folders) else e.downloads.firstOrNull()?.let { Folders.of(it, folders) }
 
     /** [entries] come newest first. [title] is what the list shows for one. */
-    fun sort(entries: List<HistoryEntry>, sort: Sort, title: (HistoryEntry) -> String): List<HistoryEntry> = when (sort) {
-        Sort.Newest -> entries
-        Sort.Oldest -> entries.sortedBy { it.at }
-        Sort.Title -> entries.map { title(it) to it }.sortedWith(compareBy(MediaFiles.naturalOrder) { it.first }).map { it.second }
+    fun sort(entries: List<HistoryEntry>, sort: Sort, reverse: Boolean, title: (HistoryEntry) -> String): List<HistoryEntry> {
+        val sorted = when (sort) {
+            Sort.Date -> entries
+            Sort.Title -> entries.map { title(it) to it }.sortedWith(compareBy(MediaFiles.naturalOrder) { it.first }).map { it.second }
+        }
+        return if (reverse) sorted.reversed() else sorted
     }
 
     /** What "History only" removes: only what the list shows, so a song taken out of the played ones is still a download. */

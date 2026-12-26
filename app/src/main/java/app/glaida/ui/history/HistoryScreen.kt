@@ -99,7 +99,7 @@ fun HistoryScreen() {
     val entries = remember(all, folders, query, filter, today, titles) {
         fun tag(e: HistoryEntry) = e.path?.let { MediaInfo.peek(File(it))?.title }
         val list = HistoryList.filter(all ?: return@remember null, filter, folders ?: return@remember null, today, ZoneId.systemDefault())
-        HistoryList.sort(HistoryList.search(list, query) { listOf(directory(it), tag(it)) }, filter.sort) { tag(it) ?: it.title }
+        HistoryList.sort(HistoryList.search(list, query) { listOf(directory(it), tag(it)) }, filter.sort, filter.reverse) { tag(it) ?: it.title }
     }
     val keys = remember(entries) { entries?.map { it.key } }
     fun selected() = entries.orEmpty().filter { it.key in selection }

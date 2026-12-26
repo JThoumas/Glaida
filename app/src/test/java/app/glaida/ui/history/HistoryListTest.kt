@@ -66,7 +66,7 @@ class HistoryListTest {
 
     @Test fun `the filter is on once anything differs from the default`() {
         assertFalse(HistoryFilter().on)
-        listOf(HistoryFilter(video = false), HistoryFilter(sort = Sort.Title), HistoryFilter(time = Time.Today), HistoryFilter(folder = 1))
+        listOf(HistoryFilter(video = false), HistoryFilter(sort = Sort.Title), HistoryFilter(reverse = true), HistoryFilter(time = Time.Today), HistoryFilter(folder = 1))
             .forEach { assertTrue(it.on) }
     }
 
@@ -108,12 +108,13 @@ class HistoryListTest {
         assertEquals(list().map { it.path }, filter(list(), HistoryFilter(folder = 9)))
     }
 
-    @Test fun `sorted by date or by the title that's shown`() {
-        fun sorted(sort: Sort) = HistoryList.sort(list(), sort) { if (it.path == "/x/own.mp3") "a tag" else it.title }.map { it.at }
-        assertEquals(listOf(50L, 45L, 40L, 20L, 5L), sorted(Sort.Newest))
-        assertEquals(listOf(5L, 20L, 40L, 45L, 50L), sorted(Sort.Oldest))
+    @Test fun `sorted by date or by the title that's shown, and the other way around`() {
+        fun sorted(sort: Sort, reverse: Boolean = false) = HistoryList.sort(list(), sort, reverse) { if (it.path == "/x/own.mp3") "a tag" else it.title }.map { it.at }
+        assertEquals(listOf(50L, 45L, 40L, 20L, 5L), sorted(Sort.Date))
+        assertEquals(listOf(5L, 20L, 40L, 45L, 50L), sorted(Sort.Date, reverse = true))
         // a tag, New title, own video, Song 2, Song 4
         assertEquals(listOf(5L, 50L, 45L, 20L, 40L), sorted(Sort.Title))
+        assertEquals(listOf(40L, 20L, 45L, 50L, 5L), sorted(Sort.Title, reverse = true))
     }
 
     // --- sharing ---
