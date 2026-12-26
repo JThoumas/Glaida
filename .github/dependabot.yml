@@ -80,3 +80,7 @@ updates:
       libraries:
         patterns: ['*']
         update-types: [minor, patch]
+      # Fixes for known vulnerabilities come right away and in one PR.
+      security:
+        applies-to: security-updates
+        patterns: ['*']
