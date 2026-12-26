@@ -10,13 +10,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -52,10 +61,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
@@ -66,10 +77,6 @@ import app.glaida.data.Settings
 import app.glaida.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.MediumTopAppBar
-import androidx.compose.ui.graphics.Color
 
 /** For fields that take a link. Autocorrect can turn one link into another, such as youtu.be into YouTube.be. */
 val LinkKeyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
@@ -255,16 +262,19 @@ fun PageScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable () -
     }
 }
 
-/** [PageScaffold] for content that scrolls by itself, such as a lazy list. A [selection] takes over the title bar. */
+/**
+ * [PageScaffold] for content that scrolls by itself, such as a lazy list. A [selection] takes over the title bar, which is
+ * always a small one when it's [compact].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageFrame(
-    title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}, selection: SelectionBar? = null,
+    title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}, selection: SelectionBar? = null, compact: Boolean = onBack == null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val inner = remember { InnerLists() }
     val canScroll = remember(inner) { { !inner.scrolling } }
-    val scroll = if (onBack == null) TopAppBarDefaults.pinnedScrollBehavior(canScroll = canScroll)
+    val scroll = if (compact) TopAppBarDefaults.pinnedScrollBehavior(canScroll = canScroll)
     else TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = canScroll)
     val text = @Composable { Text(selection?.let { "${it.count} selected" } ?: title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val navigation = @Composable {
@@ -274,10 +284,11 @@ fun PageFrame(
     val buttons: @Composable RowScope.() -> Unit = { if (selection != null) SelectionActions(selection) else actions() }
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0),
+        // In landscape the phone's buttons can be at the side. The app's own bars take care of the bottom.
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
         topBar = {
             // The same bar with and without a selection, so the list doesn't jump under the finger.
-            if (onBack == null) TopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
+            if (compact) TopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
             else MediumTopAppBar(text, navigationIcon = navigation, actions = buttons, scrollBehavior = scroll)
         },
         bottomBar = { selection?.panel?.invoke() },
@@ -323,6 +334,27 @@ fun <T> ChipChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) ->
         options.forEach { (v, label) ->
             FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(label) })
         }
+    }
+}
+
+/** [ChipChoice] with a title, for a sheet. */
+@Composable
+fun <T> ChipSection(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Column {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        ChipChoice(options, selected, onSelect)
+    }
+}
+
+/** A switch in a sheet. The row takes the tap, so for a screen reader it's one thing. */
+@Composable
+fun SwitchLine(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange),
+        Arrangement.SpaceBetween, Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Switch(on, onCheckedChange = null, Modifier.padding(vertical = Dimens.Inner))
     }
 }
 

@@ -14,7 +14,9 @@ import app.glaida.GlaidaApp
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.P
+import app.glaida.data.SongOrder
 import com.google.common.util.concurrent.ListenableFuture
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -23,10 +25,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** What the mini player and the full player show. [path] is null when nothing is queued. */
 data class NowPlaying(
@@ -68,6 +71,8 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var requeue: Job? = null
+    /** The order that the service was last asked for, since a folder was played. */
+    private var sent: List<String>? = null
 
     private var jumps = 0
 
@@ -90,6 +95,8 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
             publish(c)
         }, ContextCompat.getMainExecutor(app))
         scope.launch { app.deletedFiles.collect(::remove) }
+        // Songs play in the order the folders show them in.
+        scope.launch { app.settings.flow.map(SongOrder::of).distinctUntilChanged().drop(1).collect { matchQueue() } }
         // The service follows the saved mode; see PlaybackService.
         scope.launch { _mode.drop(1).collect { withContext(NonCancellable) { app.settings.set(P.playMode, it.id) } } }
     }
@@ -109,10 +116,12 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     fun playFolder(files: List<File>, start: Int) {
         val c = controller ?: return
         requeue?.cancel()
+        sent = null
         c.setMediaItems(files.map { QueueEditor.itemFor(it.path) }, start.coerceIn(0, (files.size - 1).coerceAtLeast(0)), 0L)
         c.prepare()
         c.play()
-        if (mode.value.allFolders) matchQueueToMode()
+        // Also for one folder: from History, or tapped before the list was sorted, the files come by name.
+        matchQueue()
     }
 
     /** Plays [files] after the current song. With nothing queued, they start right away. */
@@ -154,11 +163,11 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
 
     fun nextMode() {
         _mode.value = mode.value.next()
-        matchQueueToMode()
+        matchQueue()
     }
 
-    /** Adds or removes the other folders' files around the current song, which keeps playing. */
-    private fun matchQueueToMode() {
+    /** Makes the queue follow the mode and the order of the songs, around the current one, which keeps playing. */
+    private fun matchQueue() {
         requeue?.cancel()
         requeue = scope.launch {
             while (true) {
@@ -181,21 +190,25 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     private fun currentFolder(): File? = controller?.let(QueueEditor::folderOf)
 
     private suspend fun queueFor(folder: File): List<String> {
-        val own = MediaFiles.list(folder).map { it.path }
+        val order = SongOrder.of(app.settings.snapshot())
+        val own = order.list(app, folder).map { it.path }
         if (!mode.value.allFolders) return own
         val saved = app.db.destinations().getAll().map { File(it.path) }
-        val all = saved.map { dir -> if (dir == folder) own else MediaFiles.list(dir).map { it.path } }
+        val all = saved.map { dir -> if (dir == folder) own else order.list(app, dir).map { it.path } }
         // Playing from a folder that is no longer saved: it goes first.
         return PlayQueue.allFolders(if (folder in saved) all else listOf(own) + all)
     }
 
     private fun change(target: List<String>, folder: File) {
         val c = controller ?: return
+        // The queue here is a little behind the service's, so right after another change it can still be the one from before.
+        if ((sent ?: target) == target && (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId } == target) return
+        sent = target
         val args = Bundle().apply { putStringArrayList(QueueCommands.PATHS, ArrayList(target)); putString(QueueCommands.FOLDER, folder.path) }
         val result = c.sendCustomCommand(QueueCommands.CHANGE, args)
         result.addListener({
             // Another folder was played in the meantime, so that one's files are needed.
-            if (runCatching { result.get().resultCode }.getOrNull() == SessionError.ERROR_INVALID_STATE) matchQueueToMode()
+            if (runCatching { result.get().resultCode }.getOrNull() == SessionError.ERROR_INVALID_STATE) matchQueue()
         }, ContextCompat.getMainExecutor(app))
     }
 

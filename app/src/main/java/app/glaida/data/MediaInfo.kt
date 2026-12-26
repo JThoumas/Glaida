@@ -87,21 +87,40 @@ object MediaInfo {
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(file.path)
-            val title = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
-            val artist = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                ?: r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST))?.takeIf { it.isNotBlank() }
-            val duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val tags = tags(r, file)
             if (!art.exists() && !none.exists()) {
                 val bmp = art(r, file, ART_PX)
                 if (bmp != null) save(bmp, art) else none.createNewFile()
             }
-            return Info(title ?: MediaFiles.baseName(file.name), artist, duration, art.takeIf { it.exists() }, quality(file, r, duration))
+            return Info(tags.title, tags.artist, tags.lengthMs, art.takeIf { it.exists() }, quality(file, r, tags.lengthMs))
         } catch (_: Exception) {
             // Unreadable or not really media: show the file name and the folder icon.
             return Info(MediaFiles.baseName(file.name), null, 0L, art.takeIf { it.exists() })
         } finally {
             runCatching { r.release() }
         }
+    }
+
+    /** Only the tags of [file], which is much faster than [load] when its cover isn't cached. Null when it can't be read. */
+    internal fun tags(file: File): SongTags.Tags? {
+        memory[file.path]?.takeIf { (key) -> key == key(file) }?.let { (_, i) -> return SongTags.Tags(i.title, i.artist, i.durationMs) }
+        val r = MediaMetadataRetriever()
+        return try {
+            r.setDataSource(file.path)
+            tags(r, file)
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { r.release() }
+        }
+    }
+
+    private fun tags(r: MediaMetadataRetriever, file: File): SongTags.Tags {
+        val title = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
+        val artist = (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+            ?: r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST))?.takeIf { it.isNotBlank() }
+        val length = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        return SongTags.Tags(title ?: MediaFiles.baseName(file.name), artist, length)
     }
 
     /** Null when the tracks can't be read, which must not cost the title or the art. */
