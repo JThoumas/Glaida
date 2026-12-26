@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -135,6 +136,8 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     var files by remember(loaded) { mutableStateOf(loaded) }
     // Not this screen's scope, which ends when it's left.
     fun saveOrder() { files?.let { all -> app.appScope.launch { app.db.orders().update(FolderOrder(id, true, all.map { it.name })) } } }
+    // A drag handle keeps the function it got first, and that one would save the order from before the last drag.
+    val saveDragged by rememberUpdatedState { saveOrder() }
     fun swap(from: Int, to: Int) { files = files?.toMutableList()?.apply { add(to, removeAt(from)) } }
     val drag = rememberReorderableLazyGridState(rows) { from, to ->
         val a = files.orEmpty().indexOfFirst { it.path == from.key }
@@ -216,7 +219,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
                             onClick = { player.playFolder(list.orEmpty(), i) },
                             onCover = { opener.open(f.path) { player.playFolder(list.orEmpty(), i) } },
                             lifted = dragging,
-                            handle = if (custom && selecting) Modifier.draggableHandle(onDragStopped = { saveOrder() }) else null,
+                            handle = if (custom && selecting) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
                             actions = if (!custom) emptyList() else listOfNotNull(
                                 if (i > 0) CustomAccessibilityAction("Move up") { swap(i, i - 1); saveOrder(); true } else null,
                                 if (i < list.orEmpty().lastIndex) CustomAccessibilityAction("Move down") { swap(i, i + 1); saveOrder(); true } else null,

@@ -6,8 +6,13 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,8 +46,8 @@ fun CookieScreen(onBack: () -> Unit) {
     var current by remember { mutableStateOf("https://accounts.google.com/ServiceLogin?service=youtube") }
     var web by remember { mutableStateOf<WebView?>(null) }
 
-    // The root scaffold already pads for the navigation bar.
-    Scaffold(contentWindowInsets = WindowInsets(0), topBar = {
+    // The root scaffold already pads for the navigation bar at the bottom. In landscape the phone's buttons can be at the side.
+    Scaffold(contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal), topBar = {
         TopAppBar(
             title = { Text("Sign in") },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },

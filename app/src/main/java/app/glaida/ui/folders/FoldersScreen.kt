@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,6 +128,8 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
         val b = folders.indexOfFirst { it.id == to.key }
         if (a >= 0 && b >= 0) folders = folders.toMutableList().apply { add(b, removeAt(a)) }
     }
+    // A drag handle keeps the function it got first, and that one would save the order from before the last drag.
+    val saveOrder by rememberUpdatedState { val ids = folders.map { it.id }; scope.launch { app.db.destinations().reorder(ids) } }
     val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
     PageFrame(
@@ -180,7 +183,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
                             )
                         },
                         handle = if (selection.active) Modifier.draggableHandle(
-                            onDragStopped = { val ids = folders.map { it.id }; scope.launch { app.db.destinations().reorder(ids) } },
+                            onDragStopped = { saveOrder() },
                         ) else null,
                     )
                 }

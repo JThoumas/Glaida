@@ -105,7 +105,9 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     var url by remember { mutableStateOf("") }
     var sheetUrl by remember { mutableStateOf<String?>(null) }
     val tasks by app.downloads.tasks.collectAsState()
-    val folders by app.db.destinations().observeAll().collectAsState(emptyList())
+    // Null while loading.
+    val saved by app.db.destinations().observeAll().collectAsState(null)
+    val folders = saved.orEmpty()
     val links by app.db.playlists().observeAll().collectAsState(emptyList())
     val ready by app.ready.collectAsState()
     val initError by app.initError.collectAsState()
@@ -183,7 +185,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 }
             }
 
-            if (folders.isEmpty()) {
+            if (saved?.isEmpty() == true) {
                 ContentCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
                     Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
                     Text("Folders you save show up as choices when you download.")
