@@ -77,7 +77,7 @@ class MigrationTest {
         }
 
         val db = openWithRoom().openHelper.writableDatabase
-        assertEquals(4, db.version)
+        assertEquals(5, db.version)
         db.query("SELECT id FROM destinations ORDER BY id").use { c ->
             assertEquals(listOf(1L, 3L, 4L), buildList { while (c.moveToNext()) add(c.getLong(0)) })
         }
@@ -138,6 +138,21 @@ class MigrationTest {
             assertEquals(emptyList<Play>(), db.plays().observeAll().first())
             db.plays().save(Play("/s/Music/a.mp3", 1))
             assertEquals(1, db.plays().observeAll().first().size)
+        }
+    }
+
+    @Test fun `4 to 5 keeps folders and plays and adds an empty table for orders`() {
+        createFromSchema(4) {
+            execSQL("INSERT INTO destinations (id, name, path, kind, playlistSubfolder, sortOrder) VALUES (4, 'Music', '/s/Music', 'audio', 1, 2)")
+            execSQL("INSERT INTO plays (path, playedAt) VALUES ('/s/Music/a.mp3', 3)")
+        }
+        val db = openWithRoom()
+        runBlocking {
+            assertEquals(listOf(Destination(4, "Music", "/s/Music", "audio", true, 2)), db.destinations().getAll())
+            assertEquals(listOf(Play("/s/Music/a.mp3", 3)), db.plays().observeAll().first())
+            assertEquals(emptyList<FolderOrder>(), db.orders().getAll())
+            db.orders().activate(4, listOf("a.mp3"))
+            assertEquals(listOf(FolderOrder(4, true, listOf("a.mp3"))), db.orders().getAll())
         }
     }
 }

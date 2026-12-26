@@ -3,6 +3,9 @@ package app.glaida.data.db
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import kotlinx.serialization.json.Json
 
 /** A saved target folder. [kind] is "audio", "video" or "any". Each path is saved at most once. */
 @Entity(tableName = "destinations", indices = [Index(value = ["path"], unique = true)])
@@ -50,6 +53,20 @@ data class LinkedPlaylist(
 /** When a file was last played in Glaida, also one it didn't download. */
 @Entity(tableName = "plays")
 data class Play(@PrimaryKey val path: String, val playedAt: Long)
+
+/**
+ * The order that the songs in a folder were put in by hand. It's [active] while the folder is sorted by it, and kept for
+ * the next time after that. [names] are those of the files and not their paths, so the folder can move.
+ */
+@Entity(tableName = "song_orders")
+@TypeConverters(NameList::class)
+data class FolderOrder(@PrimaryKey val destinationId: Long, val active: Boolean, val names: List<String>)
+
+/** File names in a column, as JSON. */
+class NameList {
+    @TypeConverter fun toJson(names: List<String>): String = Json.encodeToString(names)
+    @TypeConverter fun fromJson(json: String): List<String> = Json.decodeFromString(json)
+}
 
 @Entity(tableName = "command_templates")
 data class CommandTemplate(

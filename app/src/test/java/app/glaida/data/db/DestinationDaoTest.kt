@@ -120,4 +120,28 @@ class DestinationDaoTest {
         history.deleteFiles(List(1999) { "/s/$it" })
         assertEquals(listOf("1999", "keep"), history.observeAll().first().map { it.title }.sorted())
     }
+
+    @Test fun `a folder's own order starts as it is on the screen, and is kept for the next time`() = runTest {
+        val orders = db.orders()
+        val a = add("a"); val b = add("b")
+        val names = listOf("It's \"b\", 1.mp3", "ä, [c].m4a")
+        orders.activate(a, names)
+        orders.activate(b, listOf("x"))
+        assertEquals(listOf(FolderOrder(a, true, names), FolderOrder(b, true, listOf("x"))), orders.getAll())
+
+        orders.update(FolderOrder(a, true, names.reversed()))
+        orders.setActive(a, false)
+        assertEquals(FolderOrder(a, false, names.reversed()), orders.getAll().first())
+        orders.activate(a, listOf("another", "order"))
+        assertEquals(FolderOrder(a, true, names.reversed()), orders.getAll().first())
+    }
+
+    @Test fun `removing a folder removes its own order, and a late change doesn't bring it back`() = runTest {
+        val orders = db.orders()
+        val a = add("a"); val b = add("b")
+        orders.activate(a, listOf("1")); orders.activate(b, listOf("2"))
+        dao.remove(dao.get(a)!!)
+        orders.update(FolderOrder(a, true, listOf("3")))
+        assertEquals(listOf(b), orders.getAll().map { it.destinationId })
+    }
 }

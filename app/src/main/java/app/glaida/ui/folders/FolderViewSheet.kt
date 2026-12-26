@@ -21,12 +21,12 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.SwitchLine
 
-/** How every folder sorts and shows its songs. A choice shows in the list right away. */
+/** How every folder sorts and shows its songs, and the [order] of this one. A choice shows in the list right away. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FolderViewSheet(onDismiss: () -> Unit) {
+internal fun FolderViewSheet(order: SongOrder, onSort: (SongSort) -> Unit, onDismiss: () -> Unit) {
     val st = LocalSettingsState.current
-    val order = SongOrder.of(st.snapshot)
+    val custom = order.sort == SongSort.Custom
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Gutter).padding(bottom = Dimens.Gutter),
@@ -40,8 +40,12 @@ internal fun FolderViewSheet(onDismiss: () -> Unit) {
                 )
             }
             Column {
-                ChipSection("Sort by", SongSort.entries.map { it to it.label }, order.sort) { st.set(P.songSort, it.id) }
-                SwitchLine("Reverse", order.reverse) { st.set(P.songSortReverse, it) }
+                ChipSection("Sort by", SongSort.entries.map { it to it.label }, order.sort, onSort)
+                if (custom) Text(
+                    "Only for this folder. Hold a song, then drag it by its handle.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SwitchLine("Reverse", order.reverse, enabled = !custom) { st.set(P.songSortReverse, it) }
             }
             Column {
                 Text("Layout", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)

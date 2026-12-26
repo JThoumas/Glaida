@@ -1,6 +1,7 @@
 package app.glaida.data
 
 import app.glaida.GlaidaApp
+import app.glaida.data.db.FolderOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -13,6 +14,8 @@ enum class SongSort(val id: String, val label: String, val fromTags: Boolean = f
     Added("added", "Date added"),
     Length("length", "Length", fromTags = true),
     Size("size", "Size"),
+    /** By hand, and only in the folders where it was chosen. */
+    Custom("custom", "Custom"),
 }
 
 /** How a folder shows its songs. */
@@ -28,8 +31,11 @@ enum class SongView(val id: String, val label: String, val grid: Boolean = false
     }
 }
 
-/** The order of the songs in every folder, which is also the one they play in. The list and the queue both get it from here. */
-data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = false) {
+/**
+ * The order of the songs in a folder, which is also the one they play in. The list and the queue both get it from here.
+ * [names] are the files in the order of [SongSort.Custom].
+ */
+data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = false, val names: List<String> = emptyList()) {
     /** What a file can be sorted by. [addedAt] and [lengthMs] are 0 when they aren't known. */
     class Song(val file: File, val title: String, val artist: String?, val lengthMs: Long, val addedAt: Long, val bytes: Long)
 
@@ -42,6 +48,14 @@ data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = 
         SongSort.Added -> by(songs, reverseOrder()) { s -> s.addedAt.takeIf { it > 0 } }
         SongSort.Length -> by(songs, reverseOrder()) { s -> s.lengthMs.takeIf { it > 0 } }
         SongSort.Size -> by(songs, reverseOrder()) { it.bytes }
+        SongSort.Custom -> custom(songs)
+    }
+
+    /** Songs that came after the order was made go to the end, the oldest first. */
+    private fun custom(songs: List<Song>): List<Song> {
+        val place = names.withIndex().associate { (i, name) -> name to i }
+        val (known, new) = songs.partition { it.file.name in place }
+        return known.sortedBy { place[it.file.name] } + new.sortedWith(compareBy<Song> { it.addedAt }.thenBy(MediaFiles.naturalOrder) { it.file.name })
     }
 
     private fun <T : Any> by(songs: List<Song>, order: Comparator<T>, key: (Song) -> T?): List<Song> {
@@ -57,7 +71,7 @@ data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = 
         if (sort == SongSort.Name) return@withContext if (reverse) files.reversed() else files
         val tags = if (sort.fromTags) SongTags.load(app, dir, files) else emptyMap()
         // The history knows when a file was downloaded, also after something else has changed it.
-        val saved = if (sort == SongSort.Added) app.db.history().savedAt().associate { it.path to it.at } else emptyMap()
+        val saved = if (sort == SongSort.Added || sort == SongSort.Custom) app.db.history().savedAt().associate { it.path to it.at } else emptyMap()
         sorted(files.map { f ->
             val t = tags[f]
             Song(f, t?.title ?: MediaFiles.baseName(f.name), t?.artist, t?.lengthMs ?: 0, saved[f.path] ?: f.lastModified(), f.length())
@@ -65,6 +79,11 @@ data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = 
     }
 
     companion object {
-        fun of(s: Settings) = SongOrder(SongSort.entries.firstOrNull { it.id == s[P.songSort] } ?: SongSort.Name, s[P.songSortReverse])
+        /** The order for all folders, or the folder's [own] one while that's in use. */
+        fun of(s: Settings, own: FolderOrder? = null): SongOrder {
+            if (own?.active == true) return SongOrder(SongSort.Custom, names = own.names)
+            val sort = SongSort.entries.firstOrNull { it.id == s[P.songSort] && it != SongSort.Custom }
+            return SongOrder(sort ?: SongSort.Name, s[P.songSortReverse])
+        }
     }
 }

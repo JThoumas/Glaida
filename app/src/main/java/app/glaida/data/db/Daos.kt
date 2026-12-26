@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.TypeConverters
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -70,13 +71,40 @@ interface DestinationDao {
     @Query("DELETE FROM linked_playlists WHERE destinationId = :id")
     suspend fun deletePlaylists(id: Long)
 
-    /** Removes the folder shortcut and its playlist links; its history stays, unlinked. */
+    @Query("DELETE FROM song_orders WHERE destinationId = :id")
+    suspend fun deleteOrder(id: Long)
+
+    /** Removes the folder shortcut, its playlist links and its own order of songs; its history stays, unlinked. */
     @Transaction
     suspend fun remove(d: Destination) {
         unlinkHistory(d.id)
         deletePlaylists(d.id)
+        deleteOrder(d.id)
         delete(d)
     }
+}
+
+@Dao
+@TypeConverters(NameList::class)
+interface FolderOrderDao {
+    @Query("SELECT * FROM song_orders ORDER BY destinationId")
+    fun observeAll(): Flow<List<FolderOrder>>
+
+    @Query("SELECT * FROM song_orders ORDER BY destinationId")
+    suspend fun getAll(): List<FolderOrder>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(o: FolderOrder)
+
+    @Query("UPDATE song_orders SET active = :active WHERE destinationId = :id")
+    suspend fun setActive(id: Long, active: Boolean): Int
+
+    @Update
+    suspend fun update(o: FolderOrder)
+
+    /** Sorts a folder by its own order again. The first time, that's the one of [names]. */
+    @Transaction
+    suspend fun activate(id: Long, names: List<String>) { if (setActive(id, true) == 0) insert(FolderOrder(id, true, names)) }
 }
 
 @Dao

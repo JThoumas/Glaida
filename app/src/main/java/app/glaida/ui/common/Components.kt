@@ -348,13 +348,13 @@ fun <T> ChipSection(title: String, options: List<Pair<T, String>>, selected: T, 
 
 /** A switch in a sheet. The row takes the tap, so for a screen reader it's one thing. */
 @Composable
-fun SwitchLine(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchLine(label: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange),
+        Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onValueChange = onChange),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Switch(on, onCheckedChange = null, Modifier.padding(vertical = Dimens.Inner))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = LocalContentColor.current.enabledIf(enabled))
+        Switch(on, onCheckedChange = null, Modifier.padding(vertical = Dimens.Inner), enabled = enabled)
     }
 }
 

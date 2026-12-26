@@ -107,6 +107,14 @@ class QueueEditorTest {
         assertFalse(QueueEditor.isAdded(player.getMediaItemAt(3)))
     }
 
+    @Test fun `a song dragged in the folder moves around the current one, and songs added by hand stay next`() {
+        play(1, "b1", "b2", "b3", "b4")
+        editor.add(songs("x"), next = true)
+        editor.change(songs("b4", "b2", "b1", "b3"), "/m")
+        assertEquals(listOf("b4", "b2", "x", "b1", "b3"), queue())
+        assertEquals("b2", current())
+    }
+
     @Test fun `a new mode keeps the next song next with shuffle`() {
         player.shuffleModeEnabled = true
         repeat(20) {
