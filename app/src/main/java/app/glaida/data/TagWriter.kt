@@ -16,6 +16,7 @@ import java.io.BufferedReader
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
+import java.io.Serializable
 import java.util.Timer
 import kotlin.concurrent.schedule
 
@@ -27,7 +28,8 @@ data class TagChanges(val tags: Map<Tag, String> = emptyMap(), val cover: NewCov
     val isEmpty get() = tags.isEmpty() && cover == null
 }
 
-sealed interface NewCover {
+/** Can be saved with the page that edits it, for when the phone is turned. */
+sealed interface NewCover : Serializable {
     data class Picture(val jpeg: File, val width: Int, val height: Int) : NewCover
     data object None : NewCover
 }

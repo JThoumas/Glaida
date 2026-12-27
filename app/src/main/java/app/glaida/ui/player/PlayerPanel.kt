@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -106,7 +107,7 @@ internal fun PlayerPanel(
     val gestures = WindowInsets.navigationBars
     val statusBar = WindowInsets.statusBars
     // The song it was opened for.
-    var menu by remember { mutableStateOf<String?>(null) }
+    var menu by rememberSaveable { mutableStateOf<String?>(null) }
     menu?.let { SongMenu(it, onFolder, onDismiss = { menu = null }) }
 
     Layout(

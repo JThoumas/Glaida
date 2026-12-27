@@ -13,12 +13,14 @@ import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -29,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,20 +41,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.data.MediaFiles
+import app.glaida.data.TagWriter
 import app.glaida.data.deleteSongs
 import app.glaida.ui.common.ActionButton
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.enabledIf
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.common.shareFiles
+import app.glaida.ui.folders.CANT_EDIT
 import app.glaida.ui.folders.DeleteFilesDialog
+import app.glaida.ui.folders.EditTagsPage
 import app.glaida.ui.folders.SongInfoSheet
 import app.glaida.ui.folders.Transfer
 import app.glaida.ui.folders.TransferSheet
 import kotlinx.coroutines.launch
 import java.io.File
 
-private enum class Step { Menu, Move, Copy, Info, Delete }
+private enum class Step { Menu, Move, Copy, Info, Edit, Delete }
 
 /** What the three dots in the player offer for the song at [path], which stays the same if the next song starts meanwhile. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,7 +72,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
     val file = remember(path) { File(path) }
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
     val folder = folders.firstOrNull { it.path == file.parent }
-    var step by remember { mutableStateOf(Step.Menu) }
+    var step by rememberSaveable { mutableStateOf(Step.Menu) }
 
     /** Lets the menu slide away before [then]. */
     fun leave(then: () -> Unit) { scope.launch { sheet.hide() }.invokeOnCompletion { if (it == null) then() } }
@@ -83,12 +90,15 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
                 HorizontalDivider()
                 if (folder != null) MenuRow("Go to folder", Icons.Rounded.FolderOpen) { leave { onDismiss(); onFolder(folder.id) } }
                 MenuRow("Song info", Icons.Rounded.Info) { leave { step = Step.Info } }
+                val canEdit = remember(file) { TagWriter.canEdit(file.name) }
+                MenuRow("Edit tags", Icons.Rounded.Edit, whyOff = CANT_EDIT.takeIf { !canEdit }) { leave { step = Step.Edit } }
                 MenuRow("Delete", Icons.Rounded.Delete) { leave { step = Step.Delete } }
                 MenuRow("Close player", Icons.Rounded.Close) { leave { onDismiss(); player.close() } }
             }
         }
         Step.Move, Step.Copy -> TransferSheet(remember { Transfer(listOf(file), copy = step == Step.Copy) }, onDismiss)
         Step.Info -> SongInfoSheet(file, folder?.let { { onDismiss(); onFolder(it.id) } }, onDismiss)
+        Step.Edit -> EditTagsPage(remember(file) { listOf(file) }, onDismiss)
         Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
     }
 }
@@ -116,12 +126,16 @@ private fun Header(path: String) {
 }
 
 @Composable
-private fun MenuRow(text: String, icon: ImageVector, onClick: () -> Unit) {
+private fun MenuRow(text: String, icon: ImageVector, whyOff: String? = null, onClick: () -> Unit) {
+    val on = whyOff == null
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = Dimens.RowInset, vertical = 14.dp),
+        Modifier.fillMaxWidth().clickable(on, role = Role.Button, onClick = onClick).padding(horizontal = Dimens.RowInset, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.RowInset),
     ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.enabledIf(on))
+        Column {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = LocalContentColor.current.enabledIf(on))
+            if (whyOff != null) Text(whyOff, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
