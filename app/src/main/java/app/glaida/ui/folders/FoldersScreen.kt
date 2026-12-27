@@ -66,6 +66,7 @@ import app.glaida.ui.common.PageFrame
 import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.StorageAccess
 import app.glaida.ui.common.bar
+import app.glaida.ui.common.dragSelect
 import app.glaida.ui.common.count
 import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.common.rememberStorageAccess
@@ -148,7 +149,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
     ) { pad ->
         LazyVerticalGrid(
             if (grid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
-            Modifier.padding(pad).fillMaxSize(), gridState,
+            Modifier.padding(pad).fillMaxSize().dragSelect(selection, remember(folders) { folders.map { it.id } }, gridState, Dimens.Gutter), gridState,
             contentPadding = PaddingValues(Dimens.Gutter, Dimens.Inner, Dimens.Gutter, Dimens.Gutter),
             horizontalArrangement = Arrangement.spacedBy(Dimens.Gap), verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
         ) {
@@ -164,7 +165,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
             }
             item("intro", wide) {
                 Text(
-                    "Folders you save here show up as choices when you download. Hold one to select it.",
+                    "Folders you save here show up as choices when you download. Hold one to select it, and drag to select more.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

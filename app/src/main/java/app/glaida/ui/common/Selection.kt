@@ -38,15 +38,40 @@ class Selection<K : Any>(initial: Collection<K> = emptyList()) {
 
     val active: Boolean get() = keys.isNotEmpty()
 
+    /** The item under a long press, what was selected [before] it, and the item the finger went [to]. */
+    private class Hold<K>(val key: K, var before: Set<K>, var to: K = key)
+    private var hold: Hold<K>? = null
+    val held: Boolean get() = hold != null
+
     operator fun contains(key: K) = key in keys
     fun toggle(key: K) { keys = if (key in keys) keys - key else keys + key }
-    fun clear() { keys = emptySet() }
+    fun clear() { release(); keys = emptySet() }
+
+    /** A long press on [key]. Until it's [release]d, [dragTo] does the same to the items up to another one. */
+    fun hold(key: K) { hold = Hold(key, keys); toggle(key) }
+    fun release() { hold = null }
+
+    /** Selects from the held item to [key] in the list of [shown], or deselects them if the long press did that. Others are as they were before. */
+    fun dragTo(key: K, shown: List<K>) {
+        val h = hold ?: return
+        if (key == h.to) return
+        val a = shown.indexOf(h.key)
+        val b = shown.indexOf(key)
+        if (a < 0 || b < 0) return
+        h.to = key
+        val range = shown.subList(minOf(a, b), maxOf(a, b) + 1).toSet()
+        keys = if (h.key in h.before) h.before - range else h.before + range
+    }
 
     /** Selects all of [shown], or nothing when they all were already. */
-    fun toggleAll(shown: Collection<K>) { keys = if (keys.containsAll(shown)) emptySet() else shown.toSet() }
+    fun toggleAll(shown: Collection<K>) { release(); keys = if (keys.containsAll(shown)) emptySet() else shown.toSet() }
 
     /** Drops what isn't in [shown], so nothing is ever deleted that isn't on the screen's list. */
-    fun keep(shown: Collection<K>) { keys = keys intersect shown.toSet() }
+    fun keep(shown: Collection<K>) {
+        val all = shown.toSet()
+        keys = keys intersect all
+        hold?.let { it.before = it.before intersect all }
+    }
 }
 
 /** Keeps the selection when the phone is turned. [K] has to be something a Bundle can hold. */
@@ -82,7 +107,7 @@ fun <K : Any> Modifier.selectable(selection: Selection<K>, key: K, onClick: () -
     return combinedClickable(
         onClickLabel = if (selecting) (if (isSelected) "Deselect" else "Select") else null,
         onLongClickLabel = "Select",
-        onLongClick = { selection.toggle(key) },
+        onLongClick = { selection.hold(key) },
         onClick = { if (selecting) selection.toggle(key) else onClick() },
     ).semantics { if (selecting) selected = isSelected }
 }
