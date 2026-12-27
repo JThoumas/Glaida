@@ -59,5 +59,8 @@ internal object SongEdit {
     }
 
     /** [songs] in groups that can share a picture file, such as a song and its video. */
-    fun sharing(songs: List<File>): List<List<File>> = songs.groupBy { File(it.parentFile, MediaFiles.baseName(it.name)) }.values.toList()
+    fun sharing(songs: List<File>): List<List<File>> = songs.groupBy(::base).values.toList()
+
+    /** What a song and its picture file have in common. */
+    fun base(file: File) = File(file.parentFile, MediaFiles.baseName(file.name))
 }
