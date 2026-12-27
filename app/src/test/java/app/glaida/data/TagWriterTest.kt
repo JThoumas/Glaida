@@ -138,7 +138,7 @@ class TagWriterTest {
 
     @Test fun `only some formats can be edited`() {
         for (name in listOf("a.mp3", "a.M4A", "a.opus", "a.flac", "a.mp4")) assertTrue(name, TagWriter.canEdit(name))
-        for (name in listOf("a.mkv", "a.webm", "a.aac", "mp3", "a.jpg")) assertFalse(name, TagWriter.canEdit(name))
+        for (name in listOf("a.mkv", "a.webm", "a.aac", "a.wav", "mp3", "a.jpg")) assertFalse(name, TagWriter.canEdit(name))
     }
 
     @Test fun `the song itself is only replaced by a complete copy`() {

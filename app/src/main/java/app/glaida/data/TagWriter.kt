@@ -98,7 +98,8 @@ internal class TagWriter(private val python: Python, private val timeoutMs: Long
         val EDITABLE = listOf(
             Tag.Title, Tag.Artist, Tag.Album, Tag.AlbumArtist, Tag.Genre, Tag.Year, Tag.Track, Tag.Disc, Tag.Composer, Tag.Comment, Tag.Lyrics,
         )
-        private val FORMATS = setOf("mp3", "m4a", "mp4", "m4v", "opus", "ogg", "oga", "flac", "wav")
+        /** Not WAV, because Android doesn't show the tags of these. */
+        private val FORMATS = setOf("mp3", "m4a", "mp4", "m4v", "opus", "ogg", "oga", "flac")
 
         /** Whether the tags of a file with this [name] can be changed. */
         fun canEdit(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in FORMATS

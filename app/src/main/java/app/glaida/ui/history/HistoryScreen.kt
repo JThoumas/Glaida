@@ -96,6 +96,7 @@ fun HistoryScreen() {
         files.forEach { MediaInfo.load(app, it) }
         if (files.isNotEmpty()) titles++
     }
+    LaunchedEffect(Unit) { app.changedFiles.collect { titles++ } }
     val today = LocalDate.now()
     val entries = remember(all, folders, query, filter, today, titles) {
         fun tag(e: HistoryEntry) = e.path?.let { MediaInfo.peek(File(it))?.title }

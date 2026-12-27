@@ -108,7 +108,7 @@ internal fun rememberFileInfo(path: String?): MediaInfo.Info? {
     val ctx = LocalContext.current
     val info by produceState(path?.let { MediaInfo.peek(File(it)) }, path, MediaInfo.version(path)) {
         val file = path?.let(::File) ?: return@produceState
-        if (withContext(Dispatchers.IO) { file.exists() }) value = MediaInfo.load(ctx, file)
+        value = if (withContext(Dispatchers.IO) { file.exists() }) MediaInfo.load(ctx, file) else null
     }
     return info
 }

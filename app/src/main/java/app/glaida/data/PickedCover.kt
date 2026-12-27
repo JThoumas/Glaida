@@ -34,7 +34,8 @@ object PickedCover {
             // One that's still being saved into songs must stay.
             dir.listFiles { f -> System.currentTimeMillis() - f.lastModified() > DAY_MS }?.forEach { it.delete() }
             val file = File.createTempFile("cover", ".jpg", dir)
-            file.outputStream().use { done.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            // It says so instead of throwing, for example when the storage is full.
+            check(file.outputStream().use { done.compress(Bitmap.CompressFormat.JPEG, 90, it) }) { "Couldn't save the cover" }
             NewCover.Picture(file, done.width, done.height)
         }.getOrNull()
     }
