@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
+import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -24,6 +25,10 @@ object MediaInfo {
     private const val ART_PX = 512
     private const val COVER_PX = 1080
     private val memory = ConcurrentHashMap<String, Pair<String, Info>>()
+    private val versions = mutableStateMapOf<String, Int>()
+
+    /** Goes up when the file at [path] gets other tags. What the screen loads by path has to load again then. */
+    fun version(path: String?): Int = path?.let { versions[it] } ?: 0
 
     /** What's already loaded for [file], without touching the disk. */
     fun peek(file: File): Info? = memory[file.path]?.second
@@ -78,6 +83,14 @@ object MediaInfo {
         val title = if (info.title == MediaFiles.baseName(from.name)) MediaFiles.baseName(to.name) else info.title
         memory[to.path] = new to info.copy(title = title)
         Covers.moved(from.path, to.path, old, new)
+    }
+
+    /** After the tags of [file] were changed, which had the key [old] before. It sounds the same, so the waveform is kept. */
+    suspend fun changed(ctx: Context, file: File, old: String) = withContext(Dispatchers.IO) {
+        val waves = File(ctx.cacheDir, "waveform")
+        runCatching { File(waves, old).takeIf { it.exists() }?.copyTo(File(waves, key(file)), overwrite = true) }
+        load(ctx, file)
+        versions[file.path] = version(file.path) + 1
     }
 
     private fun read(ctx: Context, file: File, key: String): Info {

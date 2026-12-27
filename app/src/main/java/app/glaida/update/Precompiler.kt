@@ -5,10 +5,10 @@ import java.io.File
 import java.io.RandomAccessFile
 
 /**
- * Compiles yt-dlp. It comes as Python source, which Python otherwise compiles again on every run. [python] is run with [env].
- * Results are marked with [id], so that they are made again when it changes, because the app may then have another Python.
+ * Compiles yt-dlp. It comes as Python source, which Python otherwise compiles again on every run. Results are marked with
+ * [id], so that they are made again when it changes, because the app may then have another Python.
  */
-internal class Precompiler(private val python: String, private val env: Map<String, String>, id: String) {
+internal class Precompiler(private val python: Python, id: String) {
     private val mark = "glaida-compiled-$id"
 
     /** The mark is the comment of the zip file, which is at its end. */
@@ -32,7 +32,7 @@ internal class Precompiler(private val python: String, private val env: Map<Stri
     }
 
     private fun run(vararg args: String): String {
-        val p = ProcessBuilder(listOf(python) + args).redirectErrorStream(true).apply { environment().putAll(env) }.start()
+        val p = python.start(*args)
         val out = p.inputStream.bufferedReader().use { it.readText() }
         val code = p.waitFor()
         check(code == 0) { "Python ended with $code: ${out.takeLast(500)}" }

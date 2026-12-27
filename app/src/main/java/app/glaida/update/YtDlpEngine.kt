@@ -57,11 +57,13 @@ object YtDlpEngine {
     private fun compiled(ctx: Context, source: File): File? =
         File(ctx.noBackupFilesDir, "yt-dlp.compiled").takeIf { precompiler(ctx).compile(source, it) }
 
-    /** With the same Python as youtubedl-android, which can only run yt-dlp itself. */
-    private fun precompiler(ctx: Context): Precompiler {
+    private fun precompiler(ctx: Context) = Precompiler(python(ctx), "${BuildConfig.VERSION_CODE}")
+
+    /** The same Python as youtubedl-android uses. It's there once the app is ready. */
+    internal fun python(ctx: Context): Python {
         val home = File(ctx.noBackupFilesDir, "${YoutubeDL.baseName}/packages/python/usr")
         val env = mapOf("LD_LIBRARY_PATH" to "$home/lib", "PYTHONHOME" to "$home", "HOME" to "$home", "TMPDIR" to ctx.cacheDir.path)
-        return Precompiler("${ctx.applicationInfo.nativeLibraryDir}/libpython.so", env, "${BuildConfig.VERSION_CODE}")
+        return Python("${ctx.applicationInfo.nativeLibraryDir}/libpython.so", env)
     }
 
     /** Downloads a newer yt-dlp if there is one. It's used from the next run that starts while no other is going on. */

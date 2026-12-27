@@ -149,7 +149,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     // The folder was removed while open.
     LaunchedEffect(folders, folder) { if (folders != null && folder == null) onBack() }
 
-    LaunchedEffect(Unit) { merge<Any>(app.deletedFiles, app.movedFiles).collect { version++ } }
+    LaunchedEffect(Unit) { merge<Any>(app.deletedFiles, app.movedFiles, app.changedFiles).collect { version++ } }
     val selection = rememberSelection<String>()
     val paths = remember(loaded) { loaded?.map { it.path } }
     val selecting = selection.active
@@ -257,7 +257,7 @@ private fun Song(
     lifted: Boolean, handle: Modifier?, actions: List<CustomAccessibilityAction>,
 ) {
     val ctx = LocalContext.current
-    val info by produceState(MediaInfo.peek(f), f) { value = MediaInfo.load(ctx, f) }
+    val info by produceState(MediaInfo.peek(f), f, MediaInfo.version(f.path)) { value = MediaInfo.load(ctx, f) }
     val video = MediaFiles.isVideo(f.name)
     val title = info?.title ?: MediaFiles.baseName(f.name)
     val parts = listOfNotNull(info?.artist, info?.durationMs?.takeIf { it > 0 }?.let { formatDuration(it / 1000) }, "Video".takeIf { video })

@@ -61,7 +61,9 @@ import app.glaida.player.NowPlaying
 import app.glaida.player.PlayerConnection
 import app.glaida.ui.common.Dimens
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
 
 val LocalPlayer = staticCompositionLocalOf<PlayerConnection> { error("Player not provided") }
@@ -74,7 +76,7 @@ fun Artwork(
     fallbackUrl: String? = null,
 ) {
     val ctx = LocalContext.current
-    val art by produceState(path?.let { MediaInfo.peek(File(it))?.art }, path) {
+    val art by produceState(path?.let { MediaInfo.peek(File(it))?.art }, path, MediaInfo.version(path)) {
         value = path?.let { MediaInfo.load(ctx, File(it)).art }
     }
     val shape = RoundedCornerShape(corner)
@@ -92,10 +94,21 @@ fun Artwork(
 @Composable
 internal fun rememberInfo(path: String?): MediaInfo.Info? {
     val ctx = LocalContext.current
-    val info by produceState(path?.let { MediaInfo.peek(File(it)) }, path) {
+    val info by produceState(path?.let { MediaInfo.peek(File(it)) }, path, MediaInfo.version(path)) {
         // On a track change, don't leave the previous file's up while this one loads.
         value = path?.let { MediaInfo.peek(File(it)) }
         value = path?.let { MediaInfo.load(ctx, File(it)) }
+    }
+    return info
+}
+
+/** Like [rememberInfo], but null for a file that's gone, of which only the name would be known. */
+@Composable
+internal fun rememberFileInfo(path: String?): MediaInfo.Info? {
+    val ctx = LocalContext.current
+    val info by produceState(path?.let { MediaInfo.peek(File(it)) }, path, MediaInfo.version(path)) {
+        val file = path?.let(::File) ?: return@produceState
+        if (withContext(Dispatchers.IO) { file.exists() }) value = MediaInfo.load(ctx, file)
     }
     return info
 }

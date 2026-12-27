@@ -81,6 +81,7 @@ import app.glaida.ui.folders.folderSyncStatus
 import app.glaida.ui.history.DeleteDialog
 import app.glaida.ui.player.Artwork
 import app.glaida.ui.player.coverAction
+import app.glaida.ui.player.rememberFileInfo
 import app.glaida.ui.player.rememberPlayFile
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
@@ -234,6 +235,7 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
     val play = rememberPlayFile()
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    val title = rememberFileInfo(h.filePath)?.title ?: h.title
     ContentCard(Modifier.coverAction { play(h.filePath, true) }, onClick = { play(h.filePath, false) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             Artwork(
@@ -241,7 +243,7 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
                 fallback = if (h.isAudio) Icons.Rounded.MusicNote else Icons.Rounded.Movie, fallbackUrl = h.thumbnail,
             )
             Column(Modifier.weight(1f)) {
-                Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
                     h.filePath?.let { File(it).parent }?.let(Storage::display) ?: h.destinationName, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -257,7 +259,7 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
         }
     }
     if (deleting) DeleteDialog(
-        1, h.title, onDismiss = { deleting = false },
+        1, title, onDismiss = { deleting = false },
         // Not this card's scope, which ends when it goes away and could stop the work halfway.
         onForget = { app.appScope.launch { app.db.history().deleteAll(listOf(h.id)) } },
         onDelete = { app.deleteSongs(listOfNotNull(h.filePath?.let(::File)), listOf(h)) },

@@ -1,4 +1,6 @@
 import java.util.Properties
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import javax.inject.Inject
 
 plugins {
@@ -99,6 +101,38 @@ kotlin {
     }
 }
 
+/** Takes mutagen out of the Python that youtubedl-android brings, so the tests write tags with the version that's in the app. */
+abstract class UnpackMutagen : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val library: ConfigurableFileCollection
+    @get:OutputDirectory abstract val into: DirectoryProperty
+
+    @TaskAction fun unpack() {
+        val out = into.get().asFile.apply { deleteRecursively(); mkdirs() }
+        ZipFile(library.singleFile).use { aar ->
+            ZipInputStream(aar.getInputStream(aar.getEntry("jni/arm64-v8a/libpython.zip.so"))).use { python ->
+                generateSequence { python.nextEntry }.filter { !it.isDirectory && "/site-packages/mutagen/" in it.name }.forEach { e ->
+                    val file = out.resolve(e.name.substringAfter("/site-packages/"))
+                    check(file.canonicalPath.startsWith(out.canonicalPath + File.separator)) { "Bad path ${e.name}" }
+                    file.parentFile.mkdirs()
+                    file.outputStream().use { python.copyTo(it) }
+                }
+            }
+        }
+    }
+}
+
+val pythonLibrary = configurations.create("pythonLibrary") { isTransitive = false; isCanBeConsumed = false }
+
+val unpackMutagen = tasks.register<UnpackMutagen>("unpackMutagen") {
+    library.from(pythonLibrary)
+    into.set(layout.buildDirectory.dir("mutagen"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(unpackMutagen)
+    systemProperty("glaida.mutagen", layout.buildDirectory.dir("mutagen").get().asFile.path)
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -149,4 +183,5 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    pythonLibrary(variantOf(libs.youtubedl.library) { artifactType("aar") })
 }
