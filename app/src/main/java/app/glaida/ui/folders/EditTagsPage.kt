@@ -1,5 +1,6 @@
 package app.glaida.ui.folders
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -34,11 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,7 +70,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -94,9 +94,18 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
     val loaded by produceState<Loaded?>(null, songs) { value = load(app, songs) }
     var typed by rememberSaveable { mutableStateOf(mapOf<Tag, String>()) }
     var cover by rememberSaveable { mutableStateOf<NewCover?>(null) }
+    // The picture that was just picked, until it has become a [cover]. Saving earlier would leave it out.
+    var picked by rememberSaveable { mutableStateOf<Uri?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     val changes = loaded?.let { TagChanges(TagForm.changes(it.tags, typed), cover) } ?: TagChanges()
-    fun close() { if (changes.isEmpty) onDismiss() else leaving = true }
+    fun close() { if (changes.isEmpty && picked == null) onDismiss() else leaving = true }
+
+    val ctx = LocalContext.current
+    LaunchedEffect(picked) {
+        val picture = PickedCover.load(ctx, picked ?: return@LaunchedEffect)
+        if (picture != null) cover = picture else Toast.makeText(ctx, "Couldn't open this picture", Toast.LENGTH_LONG).show()
+        picked = null
+    }
 
     Dialog(::close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Scaffold(
@@ -106,7 +115,7 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
                     { Text(if (songs.size == 1) "Edit tags" else "Edit ${count(songs.size, "song")}") },
                     navigationIcon = { IconButton(::close) { Icon(Icons.Rounded.Close, "Close") } },
                     actions = {
-                        TextButton({ app.editSongs(songs, changes); onSaved(); onDismiss() }, enabled = !changes.isEmpty) { Text("Save") }
+                        TextButton({ app.editSongs(songs, changes); onSaved(); onDismiss() }, enabled = !changes.isEmpty && picked == null) { Text("Save") }
                     },
                 )
             },
@@ -125,7 +134,7 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
                     if (hint.isNotEmpty()) Text(
                         hint.joinToString(" "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    CoverField(one, start, cover) { cover = it }
+                    CoverField(one, start, cover, picked != null, { picked = it }) { cover = it }
                     for (tag in TagForm.fields(songs.size)) {
                         val text = typed[tag] ?: start.tags[tag].orEmpty()
                         fun type(new: String) { typed = typed + (tag to new) }
@@ -145,10 +154,11 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
     }
 }
 
+/** A song that can't be read counts as one without tags, or the page would never open. */
 private suspend fun load(app: android.content.Context, songs: List<File>): Loaded = coroutineScope {
     val turns = Semaphore(4)
-    val details = songs.map { async { turns.withPermit { SongDetails.load(app, it) } } }.awaitAll()
-    val pictures = withContext(Dispatchers.IO) { songs.mapNotNull { SongEdit.picture(it)?.name } }
+    val details = songs.map { async { turns.withPermit { runCatching { SongDetails.load(app, it) }.getOrDefault(SongDetails()) } } }.awaitAll()
+    val pictures = withContext(Dispatchers.IO) { SongEdit.pictures(songs).map { it.name } }
     Loaded(TagForm.start(details.map { it.tags }), details.any { it.cover != null }, pictures)
 }
 
@@ -191,20 +201,10 @@ private fun NumberField(tag: Tag, text: String, mixed: Boolean, onChange: (Strin
     }
 }
 
-/** The cover as it will be, with the buttons to change it. [one] is null for several songs. */
+/** The cover as it will be, with the buttons to change it. [one] is null for several songs, and [reading] says that a picked picture isn't ready yet. */
 @Composable
-private fun CoverField(one: File?, start: Loaded, cover: NewCover?, onChange: (NewCover?) -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var reading by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            reading = true
-            val picture = PickedCover.load(ctx, uri)
-            reading = false
-            if (picture != null) onChange(picture) else Toast.makeText(ctx, "Couldn't open this picture", Toast.LENGTH_LONG).show()
-        }
-    }
+private fun CoverField(one: File?, start: Loaded, cover: NewCover?, reading: Boolean, onPick: (Uri) -> Unit, onChange: (NewCover?) -> Unit) {
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) onPick(uri) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gutter)) {
         val shape = RoundedCornerShape(12.dp)
         if (cover is NewCover.Picture) AsyncImage(cover.jpeg, "New cover", Modifier.size(112.dp).clip(shape), contentScale = ContentScale.Crop)

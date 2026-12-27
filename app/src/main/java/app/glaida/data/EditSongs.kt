@@ -29,19 +29,24 @@ private suspend fun GlaidaApp.edit(songs: List<File>, changes: TagChanges): List
     val results = withContext(Dispatchers.IO) {
         songs.mapNotNull { it.parentFile }.distinct().forEach(SongEdit::clean)
         TagWriter(YtDlpEngine.python(this@edit)).use { writer ->
-            songs.map { song ->
-                val key = MediaInfo.key(song)
-                val result = SongEdit.run(song) { copy ->
-                    runCatching { writer.write(copy, changes) }.onFailure { Log.w("EditSongs", "Couldn't write the tags", it) }.getOrThrow()
+            // A shared picture file goes once all its songs are saved, and before their covers are read again.
+            val groups = if (changes.cover == NewCover.None) SongEdit.sharing(songs) else songs.map(::listOf)
+            groups.flatMap { group ->
+                val keys = group.associateWith(MediaInfo::key)
+                val results = group.associateWith { song ->
+                    SongEdit.run(song) { copy ->
+                        runCatching { writer.write(copy, changes) }.onFailure { Log.w("EditSongs", "Couldn't write the tags", it) }.getOrThrow()
+                    }
                 }
-                if (result == SongEdit.Result.Done) {
+                val done = results.filterValues { it == SongEdit.Result.Done }.keys
+                if (changes.cover == NewCover.None) SongEdit.deletePictures(done).forEach { scan += it.path }
+                for (song in done) {
                     scan += song.path
-                    if (changes.cover == NewCover.None) SongEdit.deletePicture(song)?.let { scan += it.path }
-                    MediaInfo.changed(this@edit, song, key)
-                    // After each song, because the player can seek in one at any time, and it opens the file again for that.
+                    MediaInfo.changed(this@edit, song, keys.getValue(song))
+                    // Right away, because the player can seek in a song at any time, and it opens the file again for that.
                     changedFiles.emit(setOf(song.path))
                 }
-                result
+                results.values
             }
         }
     }

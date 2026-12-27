@@ -2,7 +2,6 @@ package app.glaida.data
 
 import app.glaida.data.SongEdit.Result
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -56,11 +55,19 @@ class SongEditTest {
 
     @Test fun `the picture file goes only when nothing else uses it`() {
         val one = file("One.mp3"); file("One.jpg"); file("Two.mp3")
-        val both = file("Both.mp3"); file("Both.mp4"); file("Both.jpg")
-        assertEquals("One.jpg", SongEdit.deletePicture(one)?.name)
-        assertNull(SongEdit.deletePicture(one))
-        assertNull(SongEdit.deletePicture(both))
+        val both = file("Both.mp3"); val video = file("Both.mp4"); file("Both.jpg")
+        assertEquals(listOf("One.jpg"), SongEdit.deletePictures(listOf(one)).map { it.name })
+        assertEquals(emptyList<File>(), SongEdit.deletePictures(listOf(one)))
+        assertEquals(emptyList<File>(), SongEdit.deletePictures(listOf(both)))
         assertEquals(listOf("Both.jpg", "Both.mp3", "Both.mp4", "One.mp3", "Two.mp3"), left())
+        // Once for both of them.
+        assertEquals(listOf("Both.jpg"), SongEdit.deletePictures(listOf(both, video)).map { it.name })
+    }
+
+    @Test fun `songs with the same name in the same folder share a picture file`() {
+        val (a, b, c) = listOf("a/One.mp3", "a/Two.mp3", "a/One.mp4").map(::File)
+        val d = File("b/One.mp3")
+        assertEquals(listOf(listOf(a, c), listOf(b), listOf(d)), SongEdit.sharing(listOf(a, b, c, d)))
     }
 
     @Test fun `it says how it went`() {
