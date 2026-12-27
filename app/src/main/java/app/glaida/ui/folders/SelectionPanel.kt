@@ -2,7 +2,6 @@ package app.glaida.ui.folders
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -11,6 +10,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.HorizontalDivider
@@ -19,10 +19,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.glaida.data.TagWriter
 import app.glaida.data.deleteSongs
 import app.glaida.ui.common.ActionButton
 import app.glaida.ui.common.Dimens
@@ -43,7 +45,9 @@ internal fun SelectionPanel(files: List<File>, playing: String?, onDone: () -> U
     val player = LocalPlayer.current
     val scope = rememberCoroutineScope()
     var transfer by remember { mutableStateOf<Transfer?>(null) }
-    var info by remember { mutableStateOf<File?>(null) }
+    // As paths, which are kept when the phone is turned.
+    var info by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var deleting by remember { mutableStateOf<List<File>>(emptyList()) }
     val queueable = files.filter { it.path != playing }
 
@@ -61,15 +65,16 @@ internal fun SelectionPanel(files: List<File>, playing: String?, onDone: () -> U
             Row(Modifier.fillMaxWidth()) {
                 val cell = Modifier.weight(1f)
                 ActionButton("Share", Icons.Rounded.Share, cell) { scope.launch { shareFiles(ctx, files) } }
-                ActionButton("Song info", Icons.Rounded.Info, cell, files.size == 1) { info = files.singleOrNull() }
+                ActionButton("Song info", Icons.Rounded.Info, cell, files.size == 1) { info = files.singleOrNull()?.path }
                 ActionButton("Delete", Icons.Rounded.Delete, cell) { deleting = files }
-                Spacer(cell)
+                ActionButton("Edit tags", Icons.Rounded.Edit, cell, files.any { TagWriter.canEdit(it.name) }, whyOff = CANT_EDIT) { editing = files.map { it.path } }
             }
         }
     }
 
     transfer?.let { TransferSheet(it, onDismiss = { transfer = null }, onDone = onDone) }
-    info?.let { SongInfoSheet(it, onFolder = null) { info = null } }
+    info?.let { SongInfoSheet(remember(it) { File(it) }, onFolder = null) { info = null } }
+    if (editing.isNotEmpty()) EditTagsPage(remember(editing) { editing.map(::File) }, onDismiss = { editing = emptyList() }, onSaved = onDone)
     if (deleting.isNotEmpty()) DeleteFilesDialog(
         deleting, onDismiss = { deleting = emptyList() },
         onDelete = { app.deleteSongs(deleting); deleting = emptyList(); onDone() },

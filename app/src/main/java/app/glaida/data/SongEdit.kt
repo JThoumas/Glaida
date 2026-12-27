@@ -47,13 +47,20 @@ internal object SongEdit {
         dir.listFiles { f -> f.name.startsWith(COPY) }?.forEach { it.delete() }
     }
 
-    /** Deletes the picture file that [song] uses as its cover, unless another song or video uses it too. Returns it if it's gone. */
-    fun deletePicture(song: File): File? = picture(song)?.takeIf { it.delete() }
+    /** Deletes the picture files that [songs] use as their covers, unless another song or video uses them too. Returns those that are gone. */
+    fun deletePictures(songs: Collection<File>): List<File> = pictures(songs).filter { it.delete() }
 
-    /** The picture file that [deletePicture] would delete. */
-    fun picture(song: File): File? {
-        val others = song.parentFile?.list()?.toList().orEmpty() - song.name
-        val name = MediaFiles.sidecar(song.name, others) ?: return null
-        return File(song.parentFile, name).takeIf { name in MediaDelete.extras(listOf(song.name), others) }
+    /** The picture files that [deletePictures] would delete. */
+    fun pictures(songs: Collection<File>): List<File> = songs.groupBy { it.parentFile }.flatMap { (dir, here) ->
+        val names = here.map { it.name }
+        val others = dir?.list()?.toList().orEmpty() - names.toSet()
+        val free = MediaDelete.extras(names, others).toSet()
+        names.mapNotNull { MediaFiles.sidecar(it, others) }.distinct().filter { it in free }.map { File(dir, it) }
     }
+
+    /** [songs] in groups that can share a picture file, such as a song and its video. */
+    fun sharing(songs: List<File>): List<List<File>> = songs.groupBy(::base).values.toList()
+
+    /** What a song and its picture file have in common. */
+    fun base(file: File) = File(file.parentFile, MediaFiles.baseName(file.name))
 }

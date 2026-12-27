@@ -1,5 +1,6 @@
 package app.glaida.ui.folders
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,8 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -28,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,10 +55,12 @@ import app.glaida.data.MediaQuality
 import app.glaida.data.Quality
 import app.glaida.data.SongDetails
 import app.glaida.data.Storage
+import app.glaida.data.TagWriter
 import app.glaida.data.db.Play
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.count
+import app.glaida.ui.common.enabledIf
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.player.Artwork
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +70,7 @@ import java.io.File
 import java.text.DateFormat
 import java.util.Date
 
-/** Everything that's known about [file], only for reading. [onFolder] opens its folder, and is null when it can't. */
+/** Everything that's known about [file], with a pencil for changing its tags. [onFolder] opens its folder, and is null when it can't. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () -> Unit) {
@@ -69,10 +78,13 @@ internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () ->
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val info by produceState(MediaInfo.peek(file), file) { value = MediaInfo.load(ctx, file) }
-    val details by produceState<SongDetails?>(null, file) { value = SongDetails.load(ctx, file) }
-    val bytes by produceState(0L, file) { value = withContext(Dispatchers.IO) { file.length() } }
+    val version = MediaInfo.version(file.path)
+    val info by produceState(MediaInfo.peek(file), file, version) { value = MediaInfo.load(ctx, file) }
+    val details by produceState<SongDetails?>(null, file, version) { value = SongDetails.load(ctx, file) }
+    val bytes by produceState(0L, file, version) { value = withContext(Dispatchers.IO) { file.length() } }
     val play by remember(file) { app.db.plays().observe(file.path) }.collectAsState(null)
+    val canEdit = remember(file) { TagWriter.canEdit(file.name) }
+    var editing by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(onDismiss, sheetState = sheet) {
         SelectionContainer {
@@ -94,6 +106,9 @@ internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () ->
                         }
                         Text(file.name, style = MaterialTheme.typography.titleMedium)
                     }
+                    IconButton({ if (canEdit) editing = true else Toast.makeText(ctx, CANT_EDIT, Toast.LENGTH_LONG).show() }) {
+                        Icon(Icons.Rounded.Edit, "Edit tags", tint = LocalContentColor.current.enabledIf(canEdit))
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                     info?.quality?.let { FormatBadge(it) }
@@ -106,6 +121,8 @@ internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () ->
             }
         }
     }
+    // After the sheet, so it opens over it.
+    if (editing) EditTagsPage(remember(file) { listOf(file) }, onDismiss = { editing = false })
 }
 
 /** Opus has a logo of its own, which is made for a light background. The others get their name. */

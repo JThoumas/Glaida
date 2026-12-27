@@ -13,35 +13,40 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Changes the tags and the cover of [files]. Songs that can't be changed are left out. It runs in the app scope, so leaving
- * the screen doesn't stop it halfway, and not while songs are moved.
+ * Changes the tags and the covers of songs, each in its own way. Songs that can't be changed are left out. It runs in the
+ * app scope, so leaving the screen doesn't stop it halfway, and not while songs are moved.
  */
-fun GlaidaApp.editSongs(files: Collection<File>, changes: TagChanges): Job = appScope.launch {
-    val songs = files.distinct().filter { TagWriter.canEdit(it.name) }
-    if (songs.isEmpty() || changes.isEmpty) return@launch
-    val results = fileWork.withLock { edit(songs, changes) }
+fun GlaidaApp.editSongs(changes: Map<File, TagChanges>): Job = appScope.launch {
+    val songs = changes.filter { (song, change) -> TagWriter.canEdit(song.name) && !change.isEmpty }
+    if (songs.isEmpty()) return@launch
+    val results = fileWork.withLock { edit(songs) }
     withContext(Dispatchers.Main) { Toast.makeText(this@editSongs, editText(results), Toast.LENGTH_LONG).show() }
 }
 
-private suspend fun GlaidaApp.edit(songs: List<File>, changes: TagChanges): List<SongEdit.Result> {
-    if (runCatching { awaitReady() }.isFailure) return songs.map { SongEdit.Result.Failed }
+private suspend fun GlaidaApp.edit(songs: Map<File, TagChanges>): List<SongEdit.Result> {
+    if (runCatching { awaitReady() }.isFailure) return songs.keys.map { SongEdit.Result.Failed }
     val scan = mutableListOf<String>()
     val results = withContext(Dispatchers.IO) {
-        songs.mapNotNull { it.parentFile }.distinct().forEach(SongEdit::clean)
+        songs.keys.mapNotNull { it.parentFile }.distinct().forEach(SongEdit::clean)
         TagWriter(YtDlpEngine.python(this@edit)).use { writer ->
-            songs.map { song ->
-                val key = MediaInfo.key(song)
-                val result = SongEdit.run(song) { copy ->
-                    runCatching { writer.write(copy, changes) }.onFailure { Log.w("EditSongs", "Couldn't write the tags", it) }.getOrThrow()
+            // A shared picture file goes once all its songs are saved, and before their covers are read again.
+            val (bare, others) = songs.keys.partition { songs.getValue(it).cover == NewCover.None }
+            (SongEdit.sharing(bare) + others.map(::listOf)).flatMap { group ->
+                val keys = group.associateWith(MediaInfo::key)
+                val results = group.associateWith { song ->
+                    SongEdit.run(song) { copy ->
+                        runCatching { writer.write(copy, songs.getValue(song)) }.onFailure { Log.w("EditSongs", "Couldn't write the tags", it) }.getOrThrow()
+                    }
                 }
-                if (result == SongEdit.Result.Done) {
+                val done = results.filterValues { it == SongEdit.Result.Done }.keys
+                SongEdit.deletePictures(done.filter { songs.getValue(it).cover == NewCover.None }).forEach { scan += it.path }
+                for (song in done) {
                     scan += song.path
-                    if (changes.cover == NewCover.None) SongEdit.deletePicture(song)?.let { scan += it.path }
-                    MediaInfo.changed(this@edit, song, key)
-                    // After each song, because the player can seek in one at any time, and it opens the file again for that.
+                    MediaInfo.changed(this@edit, song, keys.getValue(song))
+                    // Right away, because the player can seek in a song at any time, and it opens the file again for that.
                     changedFiles.emit(setOf(song.path))
                 }
-                result
+                results.values
             }
         }
     }
