@@ -137,6 +137,24 @@ class QueueEditorTest {
         assertEquals("/m/new/b", player.currentMediaItem?.localConfiguration?.uri?.path)
     }
 
+    @Test fun `songs with new tags are read again, where they are`() {
+        player.shuffleModeEnabled = true
+        player.setMediaItems(songs("a", "b", "c"), 1, 5000L)
+        val before = ahead()
+        fun ids() = (0 until 3).map { player.currentTimeline.getUidOfPeriod(it) }
+        repeat(2) {
+            val old = ids()
+            editor.changed(setOf("/m/b", "/m/c", "/m/zzz"))
+            // Another id means that the player opens the file from the start instead of going on with the old one.
+            assertEquals(listOf(true, false, false), ids().zip(old) { x, y -> x == y })
+        }
+        assertEquals(listOf("a", "b", "c"), queue())
+        assertEquals("b", current())
+        assertEquals(5000L, player.currentPosition)
+        assertEquals(before, ahead())
+        assertEquals("/m/b", player.currentMediaItem?.localConfiguration?.uri?.path)
+    }
+
     @Test fun `a change for a folder that isn't playing any more does nothing`() {
         play(0, "a", "b")
         assertFalse(editor.change(songs("x", "y"), "/other"))

@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.glaida.data.Cover
 import app.glaida.data.Covers
+import app.glaida.data.MediaInfo
 import app.glaida.data.P
 import app.glaida.player.NowPlaying
 import app.glaida.player.PlayMode
@@ -105,7 +106,7 @@ internal fun playerColors(cover: Cover?, solid: Color): PlayerColors {
 @Composable
 internal fun rememberCover(path: String): Cover? {
     val ctx = LocalContext.current
-    val cover by produceState(Covers.peek(path)?.cover, path) { value = Covers.load(ctx, path).cover }
+    val cover by produceState(Covers.peek(path)?.cover, path, MediaInfo.version(path)) { value = Covers.load(ctx, path).cover }
     return cover
 }
 
@@ -143,7 +144,7 @@ internal fun CoverPager(np: NowPlaying, flight: CoverFlight, modifier: Modifier,
 @Composable
 private fun CoverArt(path: String, square: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
-    val loaded by produceState(Covers.peek(path), path) { value = Covers.load(ctx, path) }
+    val loaded by produceState(Covers.peek(path), path, MediaInfo.version(path)) { value = Covers.load(ctx, path) }
     val shape = RoundedCornerShape(CoverSpace.Corner)
     val space = if (square) Modifier else Modifier.padding(horizontal = CoverSpace.Horizontal, vertical = CoverSpace.Vertical)
     Box(modifier.then(space), contentAlignment = Alignment.Center) {

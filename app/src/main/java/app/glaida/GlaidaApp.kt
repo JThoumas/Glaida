@@ -42,6 +42,9 @@ class GlaidaApp : Application() {
     /** The old and new paths of files that were just moved. Empty after a copy, when only the lists have to look again. */
     val movedFiles = MutableSharedFlow<Map<String, String>>()
 
+    /** The paths of files that just got other tags or another cover. */
+    val changedFiles = MutableSharedFlow<Set<String>>()
+
     override fun onCreate() {
         super.onCreate()
         settings = SettingsRepository(this)

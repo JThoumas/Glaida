@@ -67,16 +67,34 @@ class QueueEditor(private val player: ExoPlayer) {
     }
 
     /** Follows files to their new places. The player opens a file again when it seeks, so the current song has to change too. */
-    fun moved(paths: Map<String, String>) {
-        if (items.none { it.mediaId in paths }) return
-        val order = shuffled().map { paths[it] ?: it }
+    fun moved(paths: Map<String, String>) = replace(paths.keys) { old ->
+        val path = paths.getValue(old.mediaId)
+        // Without a title in the file it's the file's name, which can have changed.
+        val meta = old.mediaMetadata.buildUpon().setTitle(MediaInfo.peek(File(path))?.title ?: old.mediaMetadata.title).build()
+        old.buildUpon().setMediaId(path).setUri(Uri.fromFile(File(path))).setMediaMetadata(meta).build()
+    }
+
+    /**
+     * Shows the new tags of the files at [paths]. Their audio is in another place in the file now, so the player has to read
+     * them from the start. It only does that when the address or the cache key is another one.
+     */
+    fun changed(paths: Set<String>) = replace(paths) { old ->
+        val info = MediaInfo.peek(File(old.mediaId))
+        val meta = old.mediaMetadata.buildUpon().setTitle(info?.title).setArtist(info?.artist).setArtworkUri(info?.art?.let(Uri::fromFile)).build()
+        old.buildUpon().setCustomCacheKey("${old.mediaId}#${++changes}").setMediaMetadata(meta).build()
+    }
+
+    private var changes = 0
+
+    /** Puts a new item in the place of each one with an id in [ids]. The current song goes on where it is. */
+    private fun replace(ids: Set<String>, new: (MediaItem) -> MediaItem) {
+        if (items.none { it.mediaId in ids }) return
+        val by = items.filter { it.mediaId in ids }.associate { it.mediaId to new(it) }
+        val order = shuffled().map { by[it]?.mediaId ?: it }
         items.forEachIndexed { i, old ->
-            val path = paths[old.mediaId] ?: return@forEachIndexed
-            // Without a title in the file it's the file's name, which can have changed.
-            val meta = old.mediaMetadata.buildUpon().setTitle(MediaInfo.peek(File(path))?.title ?: old.mediaMetadata.title).build()
-            val new = old.buildUpon().setMediaId(path).setUri(Uri.fromFile(File(path))).setMediaMetadata(meta).build()
+            val item = by[old.mediaId] ?: return@forEachIndexed
             val position = player.currentPosition.takeIf { i == player.currentMediaItemIndex }
-            player.replaceMediaItem(i, new)
+            player.replaceMediaItem(i, item)
             if (position != null) player.seekTo(i, position)
         }
         shuffleTo(order)

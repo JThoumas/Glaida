@@ -12,8 +12,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** One at a time, so two of them never want the same free name. */
-private val transfers = Mutex()
+/** One at a time, so two of them never want the same free name, and a song isn't moved while its tags are saved. */
+internal val fileWork = Mutex()
 
 /** Copying more than this takes long enough to say that it has started. */
 private const val SLOW_BYTES = 50_000_000L
@@ -22,7 +22,7 @@ private const val SLOW_BYTES = 50_000_000L
  * Moves [files] to the folder [to], or copies them there, with their covers and subtitles. The history and the play queue
  * follow a moved file. It runs in the app scope, so leaving the screen doesn't stop it halfway.
  */
-fun GlaidaApp.transferSongs(files: Collection<File>, to: Destination, copy: Boolean): Job = appScope.launch { transfers.withLock { transfer(files, to, copy) } }
+fun GlaidaApp.transferSongs(files: Collection<File>, to: Destination, copy: Boolean): Job = appScope.launch { fileWork.withLock { transfer(files, to, copy) } }
 
 private suspend fun GlaidaApp.transfer(files: Collection<File>, to: Destination, copy: Boolean) {
     suspend fun say(text: String) = withContext(Dispatchers.Main) { Toast.makeText(this@transfer, text, Toast.LENGTH_LONG).show() }

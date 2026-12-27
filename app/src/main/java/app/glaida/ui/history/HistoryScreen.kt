@@ -52,6 +52,7 @@ import app.glaida.ui.common.openFile
 import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.common.shareFiles
 import app.glaida.ui.player.LocalPlayer
+import app.glaida.ui.player.rememberFileInfo
 import app.glaida.ui.player.rememberPlayFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -95,6 +96,7 @@ fun HistoryScreen() {
         files.forEach { MediaInfo.load(app, it) }
         if (files.isNotEmpty()) titles++
     }
+    LaunchedEffect(Unit) { app.changedFiles.collect { titles++ } }
     val today = LocalDate.now()
     val entries = remember(all, folders, query, filter, today, titles) {
         fun tag(e: HistoryEntry) = e.path?.let { MediaInfo.peek(File(it))?.title }
@@ -166,9 +168,7 @@ private fun HistoryRow(e: HistoryEntry, playing: Boolean, selection: Selection<S
     val file = remember(e.path) { e.path?.let(::File) }
     val exists by produceState(true, file) { value = withContext(Dispatchers.IO) { file?.exists() == true } }
     // The title in the file, as the folder shows it. A download also has one when its file is gone.
-    val info by produceState(file?.let(MediaInfo::peek), file) {
-        if (file != null && withContext(Dispatchers.IO) { file.exists() }) value = MediaInfo.load(ctx, file)
-    }
+    val info = rememberFileInfo(e.path)
     MediaRow(
         e.path, info?.title ?: e.title,
         "${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(e.at))}  ·  ${directory(e)}", e.video, playing, selection, e.key,

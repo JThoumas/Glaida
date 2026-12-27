@@ -26,7 +26,7 @@ class PrecompilerTest {
 
     @Before fun python() = assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false))
 
-    private fun precompiler(id: String = "1") = Precompiler("python3", emptyMap(), id)
+    private fun precompiler(id: String = "1") = Precompiler(Python("python3", emptyMap()), id)
 
     private fun program(version: String = "__version__ = '2026.12.22'"): File = tmp.newFile().apply {
         outputStream().use { file ->
@@ -90,7 +90,7 @@ class PrecompilerTest {
     @Test fun `a file that can't be compiled or a missing Python leaves nothing`() {
         assertFalse(precompiler().compile(program(version = "this is not Python"), out))
         assertFalse(precompiler().compile(tmp.newFile().apply { writeText("no zip") }, out))
-        assertFalse(Precompiler("/none/python", emptyMap(), "1").compile(program(), out))
+        assertFalse(Precompiler(Python("/none/python", emptyMap()), "1").compile(program(), out))
         assertFalse(out.exists())
     }
 }

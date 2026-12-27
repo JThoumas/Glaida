@@ -98,6 +98,8 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         // Songs play in the order the folders show them in.
         scope.launch { app.settings.flow.map { SongOrder.of(it) }.distinctUntilChanged().drop(1).collect { matchQueue() } }
         scope.launch { app.db.orders().observeAll().distinctUntilChanged().drop(1).collect { matchQueue() } }
+        // A new title or artist can change the order.
+        scope.launch { app.changedFiles.collect { matchQueue() } }
         // The service follows the saved mode; see PlaybackService.
         scope.launch { _mode.drop(1).collect { withContext(NonCancellable) { app.settings.set(P.playMode, it.id) } } }
     }

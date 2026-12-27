@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import app.glaida.data.Covers
+import app.glaida.data.MediaInfo
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
@@ -71,7 +72,7 @@ internal fun fit(slot: Rect, aspect: Float): Rect {
 @Composable
 internal fun FlyingCover(path: String, square: Boolean, flight: CoverFlight) = key(path) {
     val ctx = LocalContext.current
-    val loaded by produceState(Covers.peek(path), path) { value = Covers.load(ctx, path) }
+    val loaded by produceState(Covers.peek(path), path, MediaInfo.version(path)) { value = Covers.load(ctx, path) }
     val cover = loaded?.cover
     if (cover != null) {
         // In full size, or it would wait for its first drawing.

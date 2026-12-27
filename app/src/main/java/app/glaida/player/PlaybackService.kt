@@ -87,6 +87,7 @@ class PlaybackService : MediaSessionService() {
 
         val queue = QueueEditor(player)
         scope.launch { app.movedFiles.collect(queue::moved) }
+        scope.launch { app.changedFiles.collect(queue::changed) }
 
         val open = PendingIntent.getActivity(
             this, 0,
