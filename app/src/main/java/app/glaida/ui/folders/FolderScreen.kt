@@ -38,6 +38,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -156,8 +157,12 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val selecting = selection.active
     DisposableEffect(selecting) { onSelecting(selecting); onDispose { onSelecting(false) } }
     // The buttons that come up at the bottom would cover a file that was held there.
+    // Looked up right away, because it isn't in the list's layout anymore once they're there.
+    val heldRow = remember(selecting) {
+        if (!selecting) null else Snapshot.withoutReadObservation { rows.layoutInfo.visibleItemsInfo.firstOrNull { it.key in selection.keys } }
+    }
     LaunchedEffect(selecting) {
-        val row = rows.layoutInfo.visibleItemsInfo.firstOrNull { selecting && it.key in selection.keys } ?: return@LaunchedEffect
+        val row = heldRow ?: return@LaunchedEffect
         repeat(3) { withFrameNanos {} }
         val hidden = row.offset.y + row.size.height - rows.layoutInfo.viewportEndOffset
         if (hidden > 0) rows.animateScrollBy(hidden.toFloat())
