@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FilterList
@@ -48,6 +49,7 @@ import app.glaida.ui.common.MediaRow
 import app.glaida.ui.common.PageFrame
 import app.glaida.ui.common.Selection
 import app.glaida.ui.common.bar
+import app.glaida.ui.common.dragSelect
 import app.glaida.ui.common.openFile
 import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.common.shareFiles
@@ -113,7 +115,8 @@ fun HistoryScreen() {
             IconButton({ deleting = selected() }) { Icon(Icons.Rounded.Delete, "Delete") }
         },
     ) { pad ->
-        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(top = Dimens.Inner, bottom = Dimens.Gutter)) {
+        val list = rememberLazyListState()
+        LazyColumn(Modifier.padding(pad).fillMaxSize().dragSelect(selection, keys.orEmpty(), list), list, contentPadding = PaddingValues(top = Dimens.Inner, bottom = Dimens.Gutter)) {
             item("search") {
                 Column(Modifier.padding(horizontal = Dimens.Gutter), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                     OutlinedTextField(

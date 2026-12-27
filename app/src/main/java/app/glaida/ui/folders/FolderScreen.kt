@@ -62,6 +62,7 @@ import app.glaida.ui.common.PageFrame
 import app.glaida.ui.common.Selection
 import app.glaida.ui.common.TaskCard
 import app.glaida.ui.common.bar
+import app.glaida.ui.common.dragSelect
 import app.glaida.ui.common.count
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.common.openFile
@@ -194,7 +195,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
                     SongView.SmallGrid -> GridCells.Adaptive(100.dp)
                     else -> GridCells.Fixed(1)
                 },
-                Modifier.fillMaxSize(), rows, contentPadding = PaddingValues(start = side, end = side, bottom = Dimens.Gutter),
+                Modifier.fillMaxSize().dragSelect(selection, remember(list) { list.orEmpty().map { it.path } }, rows, side), rows, contentPadding = PaddingValues(start = side, end = side, bottom = Dimens.Gutter),
                 horizontalArrangement = Arrangement.spacedBy(space), verticalArrangement = Arrangement.spacedBy(space),
             ) {
                 item(span = wide) {
