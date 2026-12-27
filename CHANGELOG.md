@@ -1,6 +1,22 @@
 # Changelog
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org).
+## v1.7.0 - 2026-12-27
+
+### Build and CI
+- **deps:** Move to Android Gradle Plugin 9 and SDK 37 (#52)
+- **deps:** Update Compose, Room, WorkManager and other libraries (#53)
+- **deps:** Put security fixes for libraries in one pull request (#54)
+
+### Features
+- **home:** Show the title from the file under recent downloads (#56)
+- **player:** Edit the tags and covers of songs (#57)
+- **settings:** Shorten the labels and descriptions
+- **folders:** Show songs in the order of their playlists (#58)
+- **folders:** Hold and drag to select several items (#59)
+
+### Fixes
+- **folders:** Save the order when an item is dragged again (#55)
 ## v1.6.0 - 2026-12-26
 
 ### Features
