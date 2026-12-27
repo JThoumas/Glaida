@@ -125,6 +125,17 @@ class QueueEditorTest {
         }
     }
 
+    @Test fun `a new order of the folder doesn't repeat songs with shuffle`() {
+        player.shuffleModeEnabled = true
+        repeat(20) {
+            play(2, "a", "b", "c", "d", "e", "f")
+            val before = ahead()
+            editor.change(songs("f", "d", "c", "a", "e", "b"), "/m")
+            assertEquals(listOf("f", "d", "c", "a", "e", "b"), queue())
+            assertEquals(before, ahead())
+        }
+    }
+
     @Test fun `moved files keep their place and the position`() {
         player.shuffleModeEnabled = true
         player.setMediaItems(songs("a", "b", "c", "d"), 1, 5000L)

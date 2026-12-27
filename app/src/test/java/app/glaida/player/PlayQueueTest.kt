@@ -75,6 +75,13 @@ class PlayQueueTest {
         assertEquals(null, PlayQueue.folderSong(listOf("x", "y"), setOf("x", "y"), 1))
     }
 
+    @Test fun `with shuffle, songs keep their turn and new ones are still to come`() = repeat(20) {
+        val order = PlayQueue.reshuffle(listOf("b3", "b1", "gone", "b2", "b4"), "b1", listOf("b1", "b2", "new", "b3", "b4"))
+        assertEquals(listOf("b3", "b1"), order.take(2))
+        assertEquals(listOf("b2", "b4"), order.drop(2) - "new")
+        assertEquals(5, order.size)
+    }
+
     @Test fun `next and last hold in a shuffled order`() {
         val order = listOf("b3", "b1", "x", "b2")
         assertEquals(listOf("b3", "x", "y", "b1", "b2"), PlayQueue.arrange(order, "b3", listOf("x", "y"), emptyList()))

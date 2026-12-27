@@ -11,6 +11,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import app.glaida.GlaidaApp
+import app.glaida.data.Folders
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.P
@@ -200,8 +201,11 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         val settings = app.settings.snapshot()
         val orders = app.db.orders().getAll().associateBy { it.destinationId }
         val links = app.db.playlists().getAll().groupBy { it.destinationId }
-        val saved = app.db.destinations().getAll().associate { File(it.path) to SongOrder.of(settings, orders[it.id], links[it.id].orEmpty()) }
-        suspend fun list(dir: File) = (saved[dir] ?: SongOrder.of(settings)).list(app, dir).map { it.path }
+        val folders = app.db.destinations().getAll()
+        val saved = folders.associate { File(it.path) to SongOrder.of(settings, orders[it.id], links[it.id].orEmpty()) }
+        // A playlist can have a subfolder of its own, which plays from History. The links are those of the folder it's in.
+        fun inside(dir: File) = SongOrder.of(settings, links = Folders.holding(dir.path, folders)?.let { links[it.id] }.orEmpty())
+        suspend fun list(dir: File) = (saved[dir] ?: inside(dir)).list(app, dir).map { it.path }
         val own = list(folder)
         if (!mode.value.allFolders) return own
         val all = saved.keys.map { dir -> if (dir == folder) own else list(dir) }

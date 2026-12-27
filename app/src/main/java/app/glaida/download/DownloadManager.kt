@@ -125,17 +125,27 @@ class DownloadManager(
         return if (unnamed.isEmpty()) unnamed else ExistingSongs.missing(unnamed, info.entries, files.map { savedFile(it) })
     }
 
-    /** The songs of the playlist that are in the folder, with their files. [printed] are the names yt-dlp has just told, by archive key. */
-    private suspend fun songs(info: MediaInfo, link: LinkedPlaylist, inFolder: List<File>, printed: Map<String, String>): List<LinkedSong> {
+    /**
+     * The songs of the playlist that are in the folder, with their files. [printed] are the names yt-dlp has just told, by
+     * archive key. Without [readTags] it's quick, but doesn't find files that are named differently.
+     */
+    private suspend fun songs(
+        info: MediaInfo, link: LinkedPlaylist, inFolder: List<File>, printed: Map<String, String>, readTags: Boolean = true,
+    ): List<LinkedSong> {
         val archive = archived(Files.playlistArchive(ctx, link.id))
-        return PlaylistSync.songs(info.entries, archive, printed, link.songs, inFolder) { songs, files ->
-            val named = ExistingSongs.filesOf(songs, files.map { ExistingSongs.SavedFile(it, null, null, 0) })
-            // As in [deleted]. Without a title, tags are no help either.
-            val left = songs.filter { it.archiveKey !in named && !it.isUntitled && !PlaylistSync.isHidden(it) }
-            if (left.isEmpty()) return@songs named
-            val used = named.values.toSet()
-            named + ExistingSongs.filesOf(left, files.filter { it !in used }.map { savedFile(it) })
+        val others = db.playlists().forDestination(link.destinationId).filter { it.id != link.id }.flatMap { it.songs }
+        return PlaylistSync.songs(info.entries, archive, printed, link.songs, others, inFolder, if (readTags) ::savedFile else null)
+    }
+
+    /** Keeps the [names] that yt-dlp told before a sync was canceled. It doesn't tell them again. */
+    private suspend fun saveNames(id: Long, info: MediaInfo, o: DownloadOptions, names: Map<String, String>) = withContext(NonCancellable) {
+        if (names.isEmpty()) return@withContext
+        // What the cancel is about counts more than this.
+        runCatching {
+            val link = db.playlists().get(id) ?: return@withContext
+            db.playlists().setSongs(id, songs(info, link, filesFor(info, o), names, readTags = false))
         }
+        Unit
     }
 
     /** Looks [link] up and returns its deleted songs. What it throws has a message for the user. */
@@ -325,10 +335,15 @@ class DownloadManager(
         task: TaskState, link: LinkedPlaylist, info: MediaInfo, o: DownloadOptions, result: PlaylistSync.Outcome, files: List<String>,
         names: Map<String, String> = emptyMap(),
     ) {
-        if (result is PlaylistSync.Outcome.Failed) error(result.text)
         val inFolder = filesFor(info, o)
+        val songs = songs(info, link, inFolder, names)
+        if (result is PlaylistSync.Outcome.Failed) {
+            // One song that never works must not keep the others from their order.
+            db.playlists().setSongs(link.id, songs)
+            error(result.text)
+        }
         val deleted = deleted(info, o, link, inFolder).size
-        db.playlists().setSynced(link.id, info.title, System.currentTimeMillis(), songs(info, link, inFolder, names))
+        db.playlists().setSynced(link.id, info.title, System.currentTimeMillis(), songs)
         end(task.id) {
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
@@ -455,8 +470,10 @@ class DownloadManager(
             // What yt-dlp says about itself is for the tracker.
             out = if (tracker == null) resp.out else resp.out.lineSequence().filterNot { it.startsWith("[") }.joinToString("\n")
         } catch (e: YoutubeDL.CanceledException) {
+            if (link != null && playlist != null) saveNames(link.id, playlist, o, names)
             throw e
         } catch (e: CancellationException) {
+            if (link != null && playlist != null) saveNames(link.id, playlist, o, names)
             throw e
         } catch (e: YoutubeDLException) {
             // Its own message is empty when the errors came with the output.
@@ -480,7 +497,12 @@ class DownloadManager(
             }
             val error = failure?.let { it.message ?: it.javaClass.simpleName }
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
-            return finishSync(task, link, playlist, o, result, produced, names)
+            try {
+                return finishSync(task, link, playlist, o, result, produced, names)
+            } catch (e: CancellationException) {
+                saveNames(link.id, playlist, o, names)
+                throw e
+            }
         }
 
         if (produced.isEmpty()) {

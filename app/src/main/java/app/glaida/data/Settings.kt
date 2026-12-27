@@ -196,7 +196,7 @@ internal fun MutablePreferences.remember(o: DownloadOptions) {
     }
 }
 
-/** One-off upgrades of stored prefs, oldest first, so that nothing changes for someone who updates the app. */
+/** One-off upgrades of stored prefs, oldest first, so that what they're about stays as it was for someone who updates the app. */
 internal fun MutablePreferences.migrate() {
     val from = this[P.prefsVersion.key] ?: 1
     // v1.0.x used the "last used" folder as the default.

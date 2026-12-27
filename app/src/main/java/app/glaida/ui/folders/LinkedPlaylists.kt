@@ -67,19 +67,22 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onLink: () -> Unit, onDismiss: () -> Unit) {
     val app = LocalApp.current
-    // As on the screen, which is ahead of the saved order while a playlist is dragged.
-    var shown by remember(links) { mutableStateOf(links) }
+    // The ids as on the screen, which is ahead of the saved order while a playlist is dragged. Only the ids, because a sync
+    // can change the links meanwhile.
+    var order by remember { mutableStateOf(links.map { it.id }) }
+    val shown = links.inOrder(order)
     val rows = rememberLazyListState()
-    fun swap(from: Int, to: Int) { shown = shown.toMutableList().apply { add(to, removeAt(from)) } }
-    val drag = rememberReorderableLazyListState(rows) { from, to ->
-        val a = shown.indexOfFirst { it.id == from.key }
-        val b = shown.indexOfFirst { it.id == to.key }
-        if (a >= 0 && b >= 0) swap(a, b)
+    /** Puts the playlist [id] in the place of the one [at]. */
+    fun move(id: Long, at: Long) {
+        val ids = links.inOrder(order).map { it.id }
+        val to = ids.indexOf(at)
+        if (id in ids && to >= 0) order = ids.filter { it != id }.toMutableList().apply { add(to, id) }
     }
+    val drag = rememberReorderableLazyListState(rows) { from, to -> move(from.key as Long, to.key as Long) }
     // Not this sheet's scope, which ends when it's closed.
     fun saveOrder() {
-        val folder = shown.firstOrNull()?.destinationId ?: return
-        val ids = shown.map { it.id }
+        val folder = links.firstOrNull()?.destinationId ?: return
+        val ids = links.inOrder(order).map { it.id }
         app.appScope.launch { app.db.playlists().reorder(folder, ids) }
     }
     // A drag handle keeps the function it got first, and that one would save the order from before the last drag.
@@ -101,8 +104,8 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
                         link, tasks.syncOf(link), lifted = dragging,
                         handle = if (shown.size > 1) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
                         actions = listOfNotNull(
-                            if (i > 0) CustomAccessibilityAction("Move up") { swap(i, i - 1); saveOrder(); true } else null,
-                            if (i < shown.lastIndex) CustomAccessibilityAction("Move down") { swap(i, i + 1); saveOrder(); true } else null,
+                            if (i > 0) CustomAccessibilityAction("Move up") { move(link.id, shown[i - 1].id); saveOrder(); true } else null,
+                            if (i < shown.lastIndex) CustomAccessibilityAction("Move down") { move(link.id, shown[i + 1].id); saveOrder(); true } else null,
                         ),
                     )
                 }
@@ -115,6 +118,9 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
         }
     }
 }
+
+/** In the order of [ids]. One that was linked since is last. */
+internal fun List<LinkedPlaylist>.inOrder(ids: List<Long>): List<LinkedPlaylist> = sortedBy { p -> ids.indexOf(p.id).let { if (it < 0) ids.size else it } }
 
 /** With a [handle] it can be dragged by that. It's [lifted] while it is, and TalkBack also offers the [actions]. */
 @Composable

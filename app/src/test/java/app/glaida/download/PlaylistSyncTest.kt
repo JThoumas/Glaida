@@ -43,20 +43,46 @@ class PlaylistSyncTest {
 
     private fun names(
         printed: Map<String, String> = emptyMap(), earlier: List<LinkedSong> = emptyList(), files: List<String> = emptyList(),
-        entries: List<PlaylistEntry> = songs, archive: Set<String> = this.archive,
-        match: suspend (List<PlaylistEntry>, List<File>) -> Map<String, File> = { _, _ -> emptyMap() },
-    ) = runBlocking { PlaylistSync.songs(entries, archive, printed, earlier, files.map(::File), match) }.map { "${it.key.substringAfter(' ')}=${it.name}" }
+        entries: List<PlaylistEntry> = songs, archive: Set<String> = this.archive, others: List<LinkedSong> = emptyList(),
+        read: (suspend (File) -> ExistingSongs.SavedFile)? = null,
+    ) = runBlocking { PlaylistSync.songs(entries, archive, printed, earlier, others, files.map(::File), read) }.map { "${it.key.substringAfter(' ')}=${it.name}" }
+
+    /** Reads a file whose tags have [title], and that's as long as an [entry]. */
+    private fun tagged(vararg titles: Pair<String, String>): suspend (File) -> ExistingSongs.SavedFile =
+        { f -> ExistingSongs.SavedFile(f, titles.toMap()[f.name], null, 10_000) }
 
     @Test fun `songs keep the order of the playlist, wherever their names come from`() {
-        val asked = mutableListOf<Pair<List<String?>, List<String>>>()
+        val read = mutableListOf<String>()
         val found = names(
-            printed = mapOf("youtube c" to "C.m4a"), earlier = listOf(LinkedSong("youtube a", "A.m4a")), files = listOf("A.m4a", "B.m4a", "C.m4a"),
-        ) { left, files ->
-            asked += left.map { it.archiveKey } to files.map { it.name }
-            mapOf("youtube b" to File("/x/B.m4a"))
-        }
-        assertEquals(listOf("a=A.m4a", "b=B.m4a", "c=C.m4a"), found)
-        assertEquals("only for the rest", listOf(listOf<String?>("youtube b") to listOf("B.m4a")), asked)
+            printed = mapOf("youtube c" to "C.m4a"), earlier = listOf(LinkedSong("youtube a", "A.m4a")),
+            files = listOf("A.m4a", "B.m4a", "C.m4a", "Song d.m4a"), entries = songs + entry("d"), archive = archive + "youtube d",
+        ) { f -> read += f.name; tagged("B.m4a" to "Song b")(f) }
+        assertEquals(listOf("a=A.m4a", "b=B.m4a", "c=C.m4a", "d=Song d.m4a"), found)
+        assertEquals("only for the rest", listOf("B.m4a"), read)
+    }
+
+    @Test fun `without tags, files still count by their name`() =
+        assertEquals(listOf("a=Song a.m4a", "c=C.m4a"), names(mapOf("youtube c" to "C.m4a"), files = listOf("B.m4a", "C.m4a", "Song a.m4a")))
+
+    @Test fun `a name that differs from the file's only by case is the file's`() {
+        assertEquals(listOf("a=Song A.m4a"), names(mapOf("youtube a" to "Song a.m4a"), files = listOf("Song A.m4a")))
+        assertEquals(listOf("a=new.M4A"), names(earlier = listOf(LinkedSong("youtube a", "New.m4a")), files = listOf("new.M4A")))
+    }
+
+    @Test fun `a deleted song doesn't take a similar file of another song or playlist`() {
+        val red = entry("a", "Red Car Driving")
+        val file = listOf("Red Car.m4a")
+        val read = tagged("Red Car.m4a" to "Red Car")
+        assertEquals("nobody else's", listOf("a=Red Car.m4a"), names(files = file, entries = listOf(red), read = read))
+        assertEquals(emptyList<String>(), names(files = file, entries = listOf(red), others = listOf(LinkedSong("youtube z", "Red Car.m4a")), read = read))
+        // One of the same playlist that isn't in the archive.
+        assertEquals(emptyList<String>(), names(files = file, entries = listOf(red, entry("n", "Red Car", 2)), read = read))
+    }
+
+    @Test fun `a song that another playlist has too is the same file`() {
+        val others = listOf(LinkedSong("youtube a", "Renamed.m4a"), LinkedSong("youtube z", "Song b.m4a"))
+        val files = listOf("Renamed.m4a", "Song b.m4a")
+        assertEquals("by its key, or by its name", listOf("a=Renamed.m4a", "b=Song b.m4a"), names(files = files, others = others, read = tagged()))
     }
 
     @Test fun `a new place in the playlist counts, and a name whose file is gone doesn't`() {
