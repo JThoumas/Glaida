@@ -25,9 +25,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -96,7 +96,11 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         }, ContextCompat.getMainExecutor(app))
         scope.launch { app.deletedFiles.collect(::remove) }
         // Songs play in the order the folders show them in.
-        scope.launch { app.settings.flow.map { SongOrder.of(it) }.distinctUntilChanged().drop(1).collect { matchQueue() } }
+        scope.launch {
+            combine(app.settings.flow, app.db.playlists().observeAll()) { s, links ->
+                SongOrder.of(s) to links.groupBy { it.destinationId }.mapValues { SongOrder.of(s, links = it.value).names }.filterValues { it.isNotEmpty() }
+            }.distinctUntilChanged().drop(1).collect { matchQueue() }
+        }
         scope.launch { app.db.orders().observeAll().distinctUntilChanged().drop(1).collect { matchQueue() } }
         // A new title or artist can change the order.
         scope.launch { app.changedFiles.collect { matchQueue() } }
@@ -195,8 +199,9 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     private suspend fun queueFor(folder: File): List<String> {
         val settings = app.settings.snapshot()
         val orders = app.db.orders().getAll().associateBy { it.destinationId }
-        val saved = app.db.destinations().getAll().associate { File(it.path) to orders[it.id] }
-        suspend fun list(dir: File) = SongOrder.of(settings, saved[dir]).list(app, dir).map { it.path }
+        val links = app.db.playlists().getAll().groupBy { it.destinationId }
+        val saved = app.db.destinations().getAll().associate { File(it.path) to SongOrder.of(settings, orders[it.id], links[it.id].orEmpty()) }
+        suspend fun list(dir: File) = (saved[dir] ?: SongOrder.of(settings)).list(app, dir).map { it.path }
         val own = list(folder)
         if (!mode.value.allFolders) return own
         val all = saved.keys.map { dir -> if (dir == folder) own else list(dir) }

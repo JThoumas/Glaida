@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** A saved target folder. [kind] is "audio", "video" or "any". Each path is saved at most once. */
@@ -40,8 +41,10 @@ data class SavedAt(val path: String, val at: Long)
 /**
  * A playlist kept up to date in a folder by the Sync button. [options] is the DownloadOptions as JSON, and
  * [lastSyncedAt] is null until a sync has finished. Ids are never reused, because each names an archive file.
+ * [songs] are those the folder had after the last sync, in the order of the playlist.
  */
 @Entity(tableName = "linked_playlists", indices = [Index(value = ["destinationId", "url"], unique = true)])
+@TypeConverters(LinkedSongList::class)
 data class LinkedPlaylist(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val destinationId: Long,
@@ -49,7 +52,19 @@ data class LinkedPlaylist(
     val title: String,
     val options: String,
     val lastSyncedAt: Long? = null,
+    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0,
+    @ColumnInfo(defaultValue = "[]") val songs: List<LinkedSong> = emptyList(),
 )
+
+/** A song of a linked playlist: the [key] it has in the archive, and the [name] of its file. No path, so the folder can move. */
+@Serializable
+data class LinkedSong(val key: String, val name: String)
+
+/** The songs of a playlist in a column, as JSON. */
+class LinkedSongList {
+    @TypeConverter fun toJson(songs: List<LinkedSong>): String = Json.encodeToString(songs)
+    @TypeConverter fun fromJson(json: String): List<LinkedSong> = Json.decodeFromString(json)
+}
 
 /** When a file was last played in Glaida and how often, also one it didn't download. */
 @Entity(tableName = "plays")

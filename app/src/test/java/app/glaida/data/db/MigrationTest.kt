@@ -77,7 +77,7 @@ class MigrationTest {
         }
 
         val db = openWithRoom().openHelper.writableDatabase
-        assertEquals(6, db.version)
+        assertEquals(7, db.version)
         db.query("SELECT id FROM destinations ORDER BY id").use { c ->
             assertEquals(listOf(1L, 3L, 4L), buildList { while (c.moveToNext()) add(c.getLong(0)) })
         }
@@ -167,6 +167,19 @@ class MigrationTest {
             assertEquals(listOf(FolderOrder(4, true, listOf("a.mp3"))), db.orders().getAll())
             db.plays().save("/s/Music/a.mp3", 5)
             assertEquals(listOf(Play("/s/Music/a.mp3", 5, 2)), db.plays().observeAll().first())
+        }
+    }
+
+    @Test fun `6 to 7 keeps the playlists in their order, and without songs until the next sync`() {
+        createFromSchema(6) {
+            listOf(3 to "c", 1 to "a").forEach { (id, url) ->
+                execSQL("INSERT INTO linked_playlists (id, destinationId, url, title, options, lastSyncedAt) VALUES ($id, 4, '$url', 't', '{}', 9)")
+            }
+        }
+        val dao = openWithRoom().playlists()
+        runBlocking {
+            assertEquals(listOf(LinkedPlaylist(1, 4, "a", "t", "{}", 9), LinkedPlaylist(3, 4, "c", "t", "{}", 9)), dao.forDestination(4))
+            assertEquals("a new one goes last", listOf("a", "c", "b"), dao.save(4, "b", "t", "{}").let { dao.forDestination(4) }.map { it.url })
         }
     }
 }

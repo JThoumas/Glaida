@@ -110,16 +110,16 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val st = LocalSettingsState.current
     // The order made by hand in this folder, if there is one. The list is null while loading.
     val own by remember(id) { app.db.orders().observeAll().map { all -> all.filter { it.destinationId == id } }.distinctUntilChanged() }.collectAsState(null)
-    val order = SongOrder.of(st.snapshot, own?.firstOrNull())
+    val order = remember(st.snapshot, own, linked) { SongOrder.of(st.snapshot, own?.firstOrNull(), links) }
     val custom = order.sort == SongSort.Custom
     val view = SongView.of(st[P.songView])
     var showView by remember { mutableStateOf(false) }
     val rows = rememberLazyGridState()
     // The order that's on the screen.
     var shown by remember { mutableStateOf<SongOrder?>(null) }
-    val loaded by produceState<List<File>?>(null, folder?.path, version, finished, order, own == null) {
+    val loaded by produceState<List<File>?>(null, folder?.path, version, finished, order, own == null || linked == null) {
         val dir = File(folder?.path ?: return@produceState)
-        if (own == null) return@produceState
+        if (own == null || linked == null) return@produceState
         // Reading the tags of a big folder takes a while the first time. Until then the songs are there by name.
         val sorted = (if (value == null) withTimeoutOrNull(300) { order.list(app, dir) } else null) ?: run {
             if (value == null) value = withContext(Dispatchers.IO) { MediaFiles.list(dir) }

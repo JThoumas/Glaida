@@ -3,6 +3,8 @@ package app.glaida.data
 import androidx.datastore.preferences.core.preferencesOf
 import app.glaida.data.SongOrder.Song
 import app.glaida.data.db.FolderOrder
+import app.glaida.data.db.LinkedPlaylist
+import app.glaida.data.db.LinkedSong
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,7 +26,7 @@ class SongOrderTest {
 
     @Test fun `by name as before`() {
         assertEquals(listOf("Track 1", "track 2", "Track 10"), order(SongSort.Name))
-        assertEquals(MediaFiles.filterAndSort(songs.map { it.file.name }), SongOrder().sorted(songs).map { it.file.name })
+        assertEquals(MediaFiles.filterAndSort(songs.map { it.file.name }), SongOrder(SongSort.Name).sorted(songs).map { it.file.name })
     }
 
     @Test fun `text goes from A to Z, with numbers in it by their value`() {
@@ -64,10 +66,11 @@ class SongOrderTest {
         assertEquals(listOf(SongSort.Title, SongSort.Artist, SongSort.Length), SongSort.entries.filter { it.fromTags })
     }
 
-    @Test fun `the saved choice is read, and an unknown one is by name`() {
-        assertEquals(SongOrder(SongSort.Name, false), SongOrder.of(Settings(preferencesOf())))
+    @Test fun `the saved choice is read, and an unknown one is the original order`() {
+        assertEquals(SongOrder(SongSort.Original, false), SongOrder.of(Settings(preferencesOf())))
+        assertEquals(SongOrder(SongSort.Name, false), SongOrder.of(Settings(preferencesOf(P.songSort.key to "name"))))
         assertEquals(SongOrder(SongSort.Added, true), SongOrder.of(Settings(preferencesOf(P.songSort.key to "added", P.songSortReverse.key to true))))
-        assertEquals(SongSort.Name, SongOrder.of(Settings(preferencesOf(P.songSort.key to "later"))).sort)
+        assertEquals(SongSort.Original, SongOrder.of(Settings(preferencesOf(P.songSort.key to "later"))).sort)
         assertTrue(SongSort.entries.map { it.id }.distinct().size == SongSort.entries.size)
         assertFalse(SongOrder().reverse)
     }
@@ -93,7 +96,33 @@ class SongOrderTest {
         val s = Settings(preferencesOf(P.songSort.key to "size", P.songSortReverse.key to true))
         assertEquals(SongOrder(SongSort.Custom, false, listOf("b", "a")), SongOrder.of(s, FolderOrder(1, true, listOf("b", "a"))))
         assertEquals(SongOrder(SongSort.Size, true), SongOrder.of(s, FolderOrder(1, false, listOf("b", "a"))))
-        assertEquals("never for all folders", SongSort.Name, SongOrder.of(Settings(preferencesOf(P.songSort.key to "custom"))).sort)
+        assertEquals("never for all folders", SongSort.Original, SongOrder.of(Settings(preferencesOf(P.songSort.key to "custom"))).sort)
+    }
+
+    private fun link(vararg names: String) =
+        LinkedPlaylist(destinationId = 1, url = "u", title = "t", options = "{}", songs = names.map { LinkedSong("youtube $it", it) })
+
+    private fun original(vararg links: LinkedPlaylist, reverse: Boolean = false, of: List<Song>) =
+        SongOrder.of(Settings(preferencesOf(P.songSortReverse.key to reverse)), links = links.toList()).sorted(of).map { it.file.name }
+
+    @Test fun `original goes by the playlists in their order, and a song in two of them is in the first`() {
+        val all = listOf("a", "b", "c", "d").map { song(it) }
+        assertEquals(listOf("c", "a", "d", "b"), original(link("c", "a"), link("d", "a", "b"), of = all))
+        assertEquals(listOf("d", "a", "b", "c"), original(link("d", "a", "b"), link("c", "a"), of = all))
+        assertEquals("a song without its file is passed over", listOf("b"), original(link("x", "b"), of = listOf(song("b"))))
+    }
+
+    @Test fun `original has other songs after the playlists as they were downloaded, and turns around as a whole`() {
+        val all = listOf(song("new", added = 9), song("b"), song("old", added = 2), song("a"))
+        assertEquals(listOf("b", "a", "old", "new"), original(link("b", "a"), of = all))
+        assertEquals(listOf("new", "old", "a", "b"), original(link("b", "a"), reverse = true, of = all))
+        assertEquals(listOf("a", "b", "old", "new"), original(of = all))
+    }
+
+    @Test fun `playlists only matter for the original order`() {
+        val own = FolderOrder(1, true, listOf("b"))
+        assertEquals(listOf("b"), SongOrder.of(Settings(preferencesOf()), own, listOf(link("a"))).names)
+        assertEquals(SongOrder(SongSort.Size), SongOrder.of(Settings(preferencesOf(P.songSort.key to "size")), links = listOf(link("a"))))
     }
 
     @Test fun `the view is read too, and an unknown one is the list`() {

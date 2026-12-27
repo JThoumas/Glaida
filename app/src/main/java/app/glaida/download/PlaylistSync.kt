@@ -1,5 +1,6 @@
 package app.glaida.download
 
+import app.glaida.data.db.LinkedSong
 import java.io.File
 import java.io.IOException
 
@@ -39,6 +40,24 @@ object PlaylistSync {
      */
     fun saved(entries: List<PlaylistEntry>, archive: Set<String>): List<PlaylistEntry> =
         entries.filter { it.archiveKey in archive && !isHidden(it) && !it.isUntitled }.distinctBy { it.archiveKey }
+
+    /**
+     * The songs of a playlist that its folder has now, in the playlist's order. [printed] are the
+     * file names that yt-dlp has just told, by archive key, and [earlier] is what the last sync found, which counts while
+     * those files are among [files]. [match] looks for the rest in the files that are left.
+     */
+    suspend fun songs(
+        entries: List<PlaylistEntry>, archive: Set<String>, printed: Map<String, String>, earlier: List<LinkedSong>, files: List<File>,
+        match: suspend (List<PlaylistEntry>, List<File>) -> Map<String, File>,
+    ): List<LinkedSong> {
+        val songs = entries.filter { it.archiveKey in archive }.distinctBy { it.archiveKey }
+        val there = files.mapTo(hashSetOf()) { it.name }
+        val known = earlier.filter { it.name in there }.associate { it.key to it.name } + printed
+        val taken = known.values.toSet()
+        val left = songs.filter { it.archiveKey !in known }
+        val found = if (left.isEmpty()) emptyMap() else match(left, files.filter { it.name !in taken })
+        return songs.mapNotNull { e -> e.archiveKey?.let { key -> (known[key] ?: found[key]?.name)?.let { LinkedSong(key, it) } } }
+    }
 
     /** The text of an archive without [keys], so that the next sync downloads those again. */
     fun forget(archive: String, keys: Set<String>): String = (parseArchive(archive) - keys).joinToString("") { "$it\n" }

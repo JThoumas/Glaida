@@ -29,6 +29,15 @@ class ExistingSongsTest {
         assertEquals("sure", match("Me at the zoo", 19, file("Something_else_jNQXAC9IVRw.mp3", 0)))
     }
 
+    @Test fun `the files of songs are found by id, name and tags, and also when they are only similar`() {
+        val songs = listOf(song("aaaaaaaaaaa", "Red Car", 200, 1), song("b", "Blue Boat", 180, 2), song("c", "Green Plane", 220, 3), song("d", "Gone", 100, 4))
+        val files = listOf(file("Green Plane (Remix).m4a", 221), file("track 2.m4a", 180, "Blue Boat"), file("Other [aaaaaaaaaaa].m4a", 9), file("Unknown.m4a", 5))
+        assertEquals(
+            mapOf("youtube aaaaaaaaaaa" to files[2].file, "youtube b" to files[1].file, "youtube c" to files[0].file),
+            ExistingSongs.filesOf(songs, files),
+        )
+    }
+
     @Test fun `the short id of another site has to be in brackets`() {
         val e = PlaylistEntry(1, "Night Drive", 200, "bandcamp 1999")
         assertEquals("none", match(e, file("Party like it's 1999.mp3", 400)))

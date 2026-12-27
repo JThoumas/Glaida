@@ -122,6 +122,9 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
     /** What it does before the first song starts. */
     private var stage = Stage.Starting
 
+    /** The archive key of the song being downloaded. */
+    val key: String? get() = event?.key.takeIf { current >= 0 }
+
     /** The last line changed nothing but the numbers, so it can go unseen. */
     var onlyNumbers = false; private set
 

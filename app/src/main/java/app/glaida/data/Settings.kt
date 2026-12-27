@@ -143,7 +143,7 @@ object P {
     val prefsVersion = int("prefs_version", 1)
 
     // Folders: the same for all of them
-    val songSort = str("song_sort", "name")                  // the ids in SongSort
+    val songSort = str("song_sort", "original")              // the ids in SongSort
     val songSortReverse = bool("song_sort_reverse", false)
     val songView = str("song_view", "list")                  // the ids in SongView
     val compactHeader = bool("compact_header", false)
