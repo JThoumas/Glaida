@@ -55,7 +55,7 @@ fun CookieScreen(onBack: () -> Unit) {
                 TextButton({
                     val n = export(ctx, current)
                     if (n > 0) { st.set(P.cookies, true); Toast.makeText(ctx, "Saved $n cookies", Toast.LENGTH_SHORT).show(); onBack() }
-                    else Toast.makeText(ctx, "No cookies yet — finish signing in first", Toast.LENGTH_SHORT).show()
+                    else Toast.makeText(ctx, "Finish signing in first", Toast.LENGTH_SHORT).show()
                 }) { Text("Done") }
             },
         )

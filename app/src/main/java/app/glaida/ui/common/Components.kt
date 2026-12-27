@@ -207,17 +207,15 @@ fun ChoiceRow(
     }
 }
 
-/** Row that opens a text field. The [description] goes below the current text. */
+/** Row that opens a text field. */
 @Composable
 fun TextPrefRow(
-    title: String, pref: Pref<String>, summary: String? = null, hint: String = "",
-    enabled: Boolean = true, description: String? = null,
+    title: String, pref: Pref<String>, summary: String? = null, hint: String = "", enabled: Boolean = true,
 ) {
     val st = LocalSettingsState.current
     var open by remember { mutableStateOf(false) }
     RowScaffold(
-        title, listOfNotNull(summary ?: st[pref].ifBlank { "Not set" }, description).joinToString("\n"),
-        onClick = { open = true }, enabled = enabled,
+        title, summary ?: st[pref].ifBlank { "Not set" }, onClick = { open = true }, enabled = enabled,
     )
     if (open) {
         var text by remember { mutableStateOf(st[pref]) }

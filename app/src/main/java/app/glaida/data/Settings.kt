@@ -137,7 +137,7 @@ object P {
     val playerVolume = bool("player_volume", true)
     val playMode = str("play_mode", "folder_once")           // the ids in PlayMode
 
-    // Default folders (Settings > Downloads). -1 = none chosen.
+    // Default folders (Settings > General). -1 = the last used one.
     val defaultAudioDestination = long("default_audio_destination", -1L)
     val defaultVideoDestination = long("default_video_destination", -1L)
     val prefsVersion = int("prefs_version", 1)

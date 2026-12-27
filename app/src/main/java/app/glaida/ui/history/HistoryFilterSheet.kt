@@ -37,7 +37,7 @@ internal fun HistoryFilterSheet(filter: HistoryFilter, folders: List<Destination
             ChipSection("Type", listOf(null to "Any", false to "Audio", true to "Video"), filter.video) { onChange(filter.copy(video = it)) }
             Column {
                 ChipSection("Sort by", listOf(Sort.Date to "Date", Sort.Title to "Title"), filter.sort) { onChange(filter.copy(sort = it)) }
-                SwitchLine("Reverse", filter.reverse) { onChange(filter.copy(reverse = it)) }
+                SwitchLine("Reverse order", filter.reverse) { onChange(filter.copy(reverse = it)) }
             }
             ChipSection(
                 "Time", listOf(Time.Any to "Any time", Time.Today to "Today", Time.Week to "Last 7 days", Time.Month to "Last 30 days"), filter.time,

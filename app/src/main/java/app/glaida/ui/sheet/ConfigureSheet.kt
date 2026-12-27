@@ -75,6 +75,7 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.common.count
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.folders.FolderDialog
 import coil.compose.AsyncImage
@@ -214,39 +215,36 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     }
                     AssistChip(onClick = { addFolder = true }, label = { Text("New folder") }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 }
-                Text(
-                    dest?.let { Storage.display(it.path) } ?: "Pick or create a folder to continue",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (dest == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // Without a folder, the button below says to choose one.
+                if (dest != null) Hint(Storage.display(dest.path))
             }
 
             // --- quick options
             Column {
                 if (type != "command") {
-                    ToggleLine("Save thumbnail as image file", saveThumb) { saveThumb = it }
-                    ToggleLine("Embed thumbnail as cover art", embedThumb) { embedThumb = it }
-                    ToggleLine("Skip sponsor segments (SponsorBlock)", sponsor) { sponsor = it }
+                    ToggleLine("Save cover as image file", saveThumb) { saveThumb = it }
+                    ToggleLine("Add cover to file", embedThumb) { embedThumb = it }
+                    ToggleLine("Cut out sponsors (SponsorBlock)", sponsor) { sponsor = it }
                     if (type == "video") ToggleLine("Download subtitles", subs) { subs = it }
                 }
                 if (isPlaylist) {
-                    ToggleLine("Download whole playlist (${info!!.entries.size} items)", wholePlaylist) { wholePlaylist = it }
+                    ToggleLine("Whole playlist (${count(info!!.entries.size, "item")})", wholePlaylist) { wholePlaylist = it }
                     if (wholePlaylist) OutlinedTextField(
-                        items, { items = it }, label = { Text("Only these items (optional)") },
+                        items, { items = it }, label = { Text("Only these items") },
                         placeholder = { Text("1-5, 8, 10") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 if (linkable && dest != null) {
                     ToggleLine("Keep linked to ${dest.name}", keepLinked) { keepLinked = it }
-                    if (keepLinked) Hint("Sync in the folder will download songs added to the playlist later.")
+                    if (keepLinked) Hint("Sync downloads songs added later")
                 }
                 // Opened to link a playlist, so say why this one can't be.
                 if (folder != null && !linkable) info?.let { i ->
                     when {
-                        !i.isPlaylist -> Hint("This isn't a playlist, so it's only downloaded once.")
-                        PlaylistSync.isMix(i.url) -> Hint("YouTube makes up a new Mix every time, so it can't be linked.")
-                        st[P.privateMode] -> Hint("Playlists can't be linked in private mode.")
-                        wantsAll -> Hint("This playlist can't be linked, so it's only downloaded once.")
+                        !i.isPlaylist -> Hint("Not a playlist, so it can't be linked")
+                        PlaylistSync.isMix(i.url) -> Hint("YouTube Mixes can't be linked")
+                        st[P.privateMode] -> Hint("Can't be linked in private mode")
+                        wantsAll -> Hint("This playlist can't be linked")
                     }
                 }
             }
@@ -254,7 +252,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
             if (type == "command") {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                     if (templates.isNotEmpty()) {
-                        Text("Templates", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        Text("Saved commands", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                             templates.forEach { t -> AssistChip(onClick = { command = t.template }, label = { Text(t.name) }) }
                         }
@@ -278,18 +276,18 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 AnimatedVisibility(advanced) {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                         if (type == "audio") {
-                            Labeled("Format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), af, { af = it }) }
-                            Labeled("Convert to") { ChipChoice(listOf("none" to "Keep original", "mp3" to "MP3", "m4a" to "M4A"), ac, { ac = it }) }
-                            Labeled("Quality") { ChipChoice(listOf("320" to "320", "256" to "256", "192" to "192", "128" to "128", "64" to "64"), aq, { aq = it }) }
+                            Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), af, { af = it }) }
+                            Labeled("Convert to") { ChipChoice(listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"), ac, { ac = it }) }
+                            Labeled("Quality (kbps)") { ChipChoice(listOf("320" to "320", "256" to "256", "192" to "192", "128" to "128", "64" to "64"), aq, { aq = it }) }
                         } else {
-                            Labeled("Resolution") {
+                            Labeled("Maximum resolution") {
                                 ChipChoice(
                                     listOf("best" to "Best", "2160" to "4K", "1440" to "1440p", "1080" to "1080p", "720" to "720p", "480" to "480p", "360" to "360p", "worst" to "Lowest"),
                                     vq, { vq = it },
                                 )
                             }
                         }
-                        Labeled("Clip (optional)") {
+                        Labeled("Download only a part") {
                             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                                 OutlinedTextField(clipStart, { clipStart = it }, label = { Text("From") }, placeholder = { Text("0:30") }, singleLine = true, modifier = Modifier.weight(1f))
                                 OutlinedTextField(clipEnd, { clipEnd = it }, label = { Text("To") }, placeholder = { Text("2:00") }, singleLine = true, modifier = Modifier.weight(1f))

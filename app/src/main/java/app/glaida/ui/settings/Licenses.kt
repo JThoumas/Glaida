@@ -28,10 +28,10 @@ internal fun LicensesPage(onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val texts = remember { ctx.assets.list(DIR).orEmpty().filter { it.endsWith(".txt") }.sortedBy { it.lowercase() } }
     GroupCard {
-        RowScaffold(titleOf("LICENSE"), "Version 3, the license of Glaida", onClick = { onOpen("LICENSE") })
-        RowScaffold(titleOf("NOTICES"), "The programs and libraries in Glaida, with their authors and licenses", onClick = { onOpen("NOTICES") })
+        RowScaffold(titleOf("LICENSE"), "Version 3", onClick = { onOpen("LICENSE") })
+        RowScaffold(titleOf("NOTICES"), onClick = { onOpen("NOTICES") })
     }
-    GroupCard("License texts named in the notices") {
+    GroupCard("License texts") {
         texts.forEach { RowScaffold(it, onClick = { onOpen(it) }) }
     }
 }

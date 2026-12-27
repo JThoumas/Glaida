@@ -69,12 +69,10 @@ fun FolderDialog(
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = path, onValueChange = { path = it }, label = { Text("Folder") },
+                    value = path, onValueChange = { path = it }, label = { Text("Location") },
                     placeholder = { Text("Music/Lo-fi") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     isError = clash != null,
-                    supportingText = {
-                        Text(if (clash != null) "Already saved as “$clash”" else "Relative to internal storage, or browse for any folder.")
-                    },
+                    supportingText = clash?.let { { Text("Already saved as “$it”") } },
                     trailingIcon = {
                         IconButton({ picker.launch(null) }) { Icon(Icons.Rounded.FolderOpen, "Browse") }
                     },
@@ -85,14 +83,7 @@ fun FolderDialog(
                     kind, { kind = it },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Playlist subfolders")
-                        Text(
-                            "Put playlist downloads in a folder named after the playlist",
-                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text("Subfolder for each playlist", Modifier.weight(1f))
                     Switch(sub, { sub = it }, modifier = Modifier.padding(start = 8.dp))
                 }
             }

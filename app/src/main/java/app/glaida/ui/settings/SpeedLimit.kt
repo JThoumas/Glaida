@@ -80,7 +80,6 @@ internal fun SpeedLimitRow() {
             text = {
                 OutlinedTextField(
                     text, { text = it }, singleLine = true, suffix = { Text("KB/s") },
-                    supportingText = { Text("1000 KB/s is 1 MB/s") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             },

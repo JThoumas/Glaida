@@ -35,24 +35,24 @@ internal fun FolderViewSheet(order: SongOrder, onSort: (SongSort) -> Unit, onDis
             Column {
                 Text("View options", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "For all folders. Songs play in the order shown.",
+                    "Applies to all folders",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Column {
                 ChipSection("Sort by", SongSort.entries.map { it to it.label }, order.sort, onSort)
                 if (custom) Text(
-                    "Only for this folder. Hold a song, then drag it by its handle.",
+                    "Only this folder. Hold a song, then drag its handle.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SwitchLine("Reverse", order.reverse, enabled = !custom) { st.set(P.songSortReverse, it) }
+                SwitchLine("Reverse order", order.reverse, enabled = !custom) { st.set(P.songSortReverse, it) }
             }
             Column {
                 Text("Layout", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                SwitchLine("Compact header", st[P.compactHeader]) { st.set(P.compactHeader, it) }
-                SwitchLine("Show titles only", st[P.titlesOnly]) { st.set(P.titlesOnly, it) }
+                SwitchLine("Small title bar", st[P.compactHeader]) { st.set(P.compactHeader, it) }
+                SwitchLine("Hide artist and length", st[P.titlesOnly]) { st.set(P.titlesOnly, it) }
             }
-            ChipSection("View as", SongView.entries.map { it to it.label }, SongView.of(st[P.songView])) { st.set(P.songView, it.id) }
+            ChipSection("View", SongView.entries.map { it to it.label }, SongView.of(st[P.songView])) { st.set(P.songView, it.id) }
         }
     }
 }

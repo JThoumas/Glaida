@@ -22,7 +22,7 @@ enum class SongSort(val id: String, val label: String, val fromTags: Boolean = f
 enum class SongView(val id: String, val label: String, val grid: Boolean = false) {
     List("list", "List"),
     Compact("compact", "Compact list"),
-    Text("text", "List without images"),
+    Text("text", "List without covers"),
     Grid("grid", "Grid", grid = true),
     SmallGrid("small_grid", "Small grid", grid = true);
 
