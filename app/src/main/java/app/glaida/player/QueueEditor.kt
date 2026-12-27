@@ -55,14 +55,15 @@ class QueueEditor(private val player: ExoPlayer) {
         val ids = now.map { it.mediaId }
         val added = now.filter(::isAdded)
         val hand = added.mapTo(hashSetOf()) { it.mediaId }
-        val (next, last) = PlayQueue.handPlaced(shuffled(), current, hand)
+        val order = shuffled()
+        val (next, last) = PlayQueue.handPlaced(order, current, hand)
         val byId = (target + added).associateBy { it.mediaId }
         val change = PlayQueue.change(ids, player.currentMediaItemIndex, PlayQueue.withAdded(ids, hand, target.map { it.mediaId }))
         if (change.keep.last < player.mediaItemCount - 1) player.removeMediaItems(change.keep.last + 1, player.mediaItemCount)
         if (change.keep.first > 0) player.removeMediaItems(0, change.keep.first)
         if (change.after.isNotEmpty()) player.addMediaItems(change.after.map(byId::getValue))
         if (change.before.isNotEmpty()) player.addMediaItems(0, change.before.map(byId::getValue))
-        if (hand.isNotEmpty()) shuffleTo(PlayQueue.arrange(shuffled(), current, next, last))
+        shuffleTo(PlayQueue.arrange(PlayQueue.reshuffle(order, current, items.map { it.mediaId }), current, next, last))
         return true
     }
 

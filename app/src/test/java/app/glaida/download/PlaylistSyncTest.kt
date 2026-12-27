@@ -1,12 +1,15 @@
 package app.glaida.download
 
+import app.glaida.data.db.LinkedSong
 import app.glaida.download.PlaylistSync.Outcome
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class PlaylistSyncTest {
     private fun entry(id: String, title: String = "Song $id", index: Int = 1) = PlaylistEntry(index, title, 10, "youtube $id")
@@ -33,6 +36,64 @@ class PlaylistSyncTest {
 
     @Test fun `a video listed twice is one download`() =
         assertEquals(1, PlaylistSync.plan(listOf(entry("a", index = 1), entry("a", index = 2)), emptySet()).new.size)
+
+    // --- which files its songs are ---
+
+    private val archive = setOf("youtube a", "youtube b", "youtube c")
+
+    private fun names(
+        printed: Map<String, String> = emptyMap(), earlier: List<LinkedSong> = emptyList(), files: List<String> = emptyList(),
+        entries: List<PlaylistEntry> = songs, archive: Set<String> = this.archive, others: List<LinkedSong> = emptyList(),
+        read: (suspend (File) -> ExistingSongs.SavedFile)? = null,
+    ) = runBlocking { PlaylistSync.songs(entries, archive, printed, earlier, others, files.map(::File), read) }.map { "${it.key.substringAfter(' ')}=${it.name}" }
+
+    /** Reads a file whose tags have [title], and that's as long as an [entry]. */
+    private fun tagged(vararg titles: Pair<String, String>): suspend (File) -> ExistingSongs.SavedFile =
+        { f -> ExistingSongs.SavedFile(f, titles.toMap()[f.name], null, 10_000) }
+
+    @Test fun `songs keep the order of the playlist, wherever their names come from`() {
+        val read = mutableListOf<String>()
+        val found = names(
+            printed = mapOf("youtube c" to "C.m4a"), earlier = listOf(LinkedSong("youtube a", "A.m4a")),
+            files = listOf("A.m4a", "B.m4a", "C.m4a", "Song d.m4a"), entries = songs + entry("d"), archive = archive + "youtube d",
+        ) { f -> read += f.name; tagged("B.m4a" to "Song b")(f) }
+        assertEquals(listOf("a=A.m4a", "b=B.m4a", "c=C.m4a", "d=Song d.m4a"), found)
+        assertEquals("only for the rest", listOf("B.m4a"), read)
+    }
+
+    @Test fun `without tags, files still count by their name`() =
+        assertEquals(listOf("a=Song a.m4a", "c=C.m4a"), names(mapOf("youtube c" to "C.m4a"), files = listOf("B.m4a", "C.m4a", "Song a.m4a")))
+
+    @Test fun `a name that differs from the file's only by case is the file's`() {
+        assertEquals(listOf("a=Song A.m4a"), names(mapOf("youtube a" to "Song a.m4a"), files = listOf("Song A.m4a")))
+        assertEquals(listOf("a=new.M4A"), names(earlier = listOf(LinkedSong("youtube a", "New.m4a")), files = listOf("new.M4A")))
+    }
+
+    @Test fun `a deleted song doesn't take a similar file of another song or playlist`() {
+        val red = entry("a", "Red Car Driving")
+        val file = listOf("Red Car.m4a")
+        val read = tagged("Red Car.m4a" to "Red Car")
+        assertEquals("nobody else's", listOf("a=Red Car.m4a"), names(files = file, entries = listOf(red), read = read))
+        assertEquals(emptyList<String>(), names(files = file, entries = listOf(red), others = listOf(LinkedSong("youtube z", "Red Car.m4a")), read = read))
+        // One of the same playlist that isn't in the archive.
+        assertEquals(emptyList<String>(), names(files = file, entries = listOf(red, entry("n", "Red Car", 2)), read = read))
+    }
+
+    @Test fun `a song that another playlist has too is the same file`() {
+        val others = listOf(LinkedSong("youtube a", "Renamed.m4a"), LinkedSong("youtube z", "Song b.m4a"))
+        val files = listOf("Renamed.m4a", "Song b.m4a")
+        assertEquals("by its key, or by its name", listOf("a=Renamed.m4a", "b=Song b.m4a"), names(files = files, others = others, read = tagged()))
+    }
+
+    @Test fun `a new place in the playlist counts, and a name whose file is gone doesn't`() {
+        val earlier = listOf("a", "b", "c").map { LinkedSong("youtube $it", "$it.m4a") }
+        assertEquals(listOf("c=c.m4a", "a=a.m4a"), names(earlier = earlier, files = listOf("a.m4a", "c.m4a"), entries = songs.reversed()))
+        assertEquals(listOf("a=new.m4a"), names(mapOf("youtube a" to "new.m4a"), earlier, listOf("a.m4a", "new.m4a"), archive = setOf("youtube a")))
+    }
+
+    @Test fun `songs that were never downloaded are left out, and one listed twice counts once`() {
+        assertEquals(listOf("a=A"), names(mapOf("youtube a" to "A", "youtube z" to "Z"), entries = songs + songs, archive = setOf("youtube a")))
+    }
 
     // --- what can be linked ---
 

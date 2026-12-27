@@ -1,5 +1,6 @@
 package app.glaida.download
 
+import app.glaida.data.db.LinkedSong
 import java.io.File
 import java.io.IOException
 
@@ -39,6 +40,43 @@ object PlaylistSync {
      */
     fun saved(entries: List<PlaylistEntry>, archive: Set<String>): List<PlaylistEntry> =
         entries.filter { it.archiveKey in archive && !isHidden(it) && !it.isUntitled }.distinctBy { it.archiveKey }
+
+    /**
+     * The songs of a playlist that its folder has now, in the playlist's order. [printed] are the
+     * file names that yt-dlp has just told, by archive key, and [earlier] is what the last sync found, which counts while
+     * those files are among [files]. [others] are the songs of the folder's other playlists. The rest is looked for by name
+     * and then, with [read], by the tags of the files that are left.
+     */
+    suspend fun songs(
+        entries: List<PlaylistEntry>, archive: Set<String>, printed: Map<String, String>, earlier: List<LinkedSong>, others: List<LinkedSong>,
+        files: List<File>, read: (suspend (File) -> ExistingSongs.SavedFile)?,
+    ): List<LinkedSong> {
+        val there = files.mapTo(hashSetOf()) { it.name }
+        // Shared storage ignores case, so yt-dlp can tell a name that differs from the file's by that.
+        val byLowercase = files.associate { it.name.lowercase() to it.name }
+        fun real(name: String) = if (name in there) name else byLowercase[name.lowercase()]
+        fun names(songs: List<LinkedSong>) = songs.mapNotNull { s -> real(s.name)?.let { s.key to it } }.toMap()
+
+        val keys = entries.mapNotNullTo(hashSetOf()) { it.archiveKey }
+        val theirs = names(others)
+        val known = theirs.filterKeys { it in keys } + names(earlier) + printed.mapValues { real(it.value) ?: it.value }
+        val taken = known.values.toSet()
+        val songs = entries.filter { it.archiveKey in archive }.distinctBy { it.archiveKey }
+        val found = hashMapOf<String, File>()
+        fun missing() = songs.filter { it.archiveKey !in known && it.archiveKey !in found }
+        // Matched with all songs of the playlist, so a file that belongs to one isn't taken for another.
+        fun left() = entries.filter { it.archiveKey !in known && it.archiveKey !in found }
+        val free = files.filter { it.name !in taken }
+        // The names are mostly enough. Reading the tags of a big folder takes a while.
+        if (missing().isNotEmpty()) found += ExistingSongs.filesOf(left(), free.map { ExistingSongs.SavedFile(it, null, null, 0) })
+        // Without a title, tags are no help either.
+        if (read != null && missing().any { !it.isUntitled && !isHidden(it) }) {
+            // By tags a file can also be only similar, so one that another playlist has isn't for a song that was deleted here.
+            val used = found.values.mapTo(hashSetOf()) { it.name } + theirs.values
+            found += ExistingSongs.filesOf(left(), free.filter { it.name !in used }.map { read(it) })
+        }
+        return songs.mapNotNull { e -> e.archiveKey?.let { key -> (known[key] ?: found[key]?.name)?.let { LinkedSong(key, it) } } }
+    }
 
     /** The text of an archive without [keys], so that the next sync downloads those again. */
     fun forget(archive: String, keys: Set<String>): String = (parseArchive(archive) - keys).joinToString("") { "$it\n" }

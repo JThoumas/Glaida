@@ -15,6 +15,7 @@ import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.data.db.LinkedSong
 import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
@@ -106,20 +107,45 @@ class DownloadManager(
 
     private suspend fun savedFile(f: File) = FileInfo.load(ctx, f).let { ExistingSongs.SavedFile(f, it.title, it.artist, it.durationMs) }
 
-    /** The songs of the playlist that the link once had in its folder and that aren't there any more. */
-    private suspend fun deleted(info: MediaInfo, o: DownloadOptions, link: LinkedPlaylist): List<PlaylistEntry> {
-        val saved = PlaylistSync.saved(info.entries, archived(Files.playlistArchive(ctx, link.id)))
-        if (saved.isEmpty()) return emptyList()
-        val sites = saved.mapNotNullTo(hashSetOf()) { it.archiveKey?.substringBefore(' ') }
+    /** The files that songs of the playlist may be in, also from before the link's options were changed. */
+    private suspend fun filesFor(info: MediaInfo, o: DownloadOptions): List<File> {
+        val sites = info.entries.mapNotNullTo(hashSetOf()) { it.archiveKey?.substringBefore(' ') }
         val others = db.destinations().getAll().mapTo(hashSetOf()) { it.path }
         // Songs and videos, because the link may have saved the other kind before.
-        val files = ExistingSongs.withMoved(
-            ExistingSongs.dirsEver(File(o.destinationPath), info.title, sites, o.playlistSubfolder, others).flatMap(MediaFiles::list),
-            db.history().forDestination(o.destinationId).map { it.filePath },
-        )
+        return ExistingSongs.dirsEver(File(o.destinationPath), info.title, sites, o.playlistSubfolder, others).flatMap(MediaFiles::list)
+    }
+
+    /** The songs of the playlist that the link once had in its folder and that aren't there any more. [inFolder] are the [filesFor] it. */
+    private suspend fun deleted(info: MediaInfo, o: DownloadOptions, link: LinkedPlaylist, inFolder: List<File>): List<PlaylistEntry> {
+        val saved = PlaylistSync.saved(info.entries, archived(Files.playlistArchive(ctx, link.id)))
+        if (saved.isEmpty()) return emptyList()
+        val files = ExistingSongs.withMoved(inFolder, db.history().forDestination(o.destinationId).map { it.filePath })
         // The names are mostly enough. Reading the tags of a big folder takes a while.
         val unnamed = ExistingSongs.missing(saved, info.entries, files.map { ExistingSongs.SavedFile(it, null, null, 0) })
         return if (unnamed.isEmpty()) unnamed else ExistingSongs.missing(unnamed, info.entries, files.map { savedFile(it) })
+    }
+
+    /**
+     * The songs of the playlist that are in the folder, with their files. [printed] are the names yt-dlp has just told, by
+     * archive key. Without [readTags] it's quick, but doesn't find files that are named differently.
+     */
+    private suspend fun songs(
+        info: MediaInfo, link: LinkedPlaylist, inFolder: List<File>, printed: Map<String, String>, readTags: Boolean = true,
+    ): List<LinkedSong> {
+        val archive = archived(Files.playlistArchive(ctx, link.id))
+        val others = db.playlists().forDestination(link.destinationId).filter { it.id != link.id }.flatMap { it.songs }
+        return PlaylistSync.songs(info.entries, archive, printed, link.songs, others, inFolder, if (readTags) ::savedFile else null)
+    }
+
+    /** Keeps the [names] that yt-dlp told before a sync was canceled. It doesn't tell them again. */
+    private suspend fun saveNames(id: Long, info: MediaInfo, o: DownloadOptions, names: Map<String, String>) = withContext(NonCancellable) {
+        if (names.isEmpty()) return@withContext
+        // What the cancel is about counts more than this.
+        runCatching {
+            val link = db.playlists().get(id) ?: return@withContext
+            db.playlists().setSongs(id, songs(info, link, filesFor(info, o), names, readTags = false))
+        }
+        Unit
     }
 
     /** Looks [link] up and returns its deleted songs. What it throws has a message for the user. */
@@ -128,7 +154,8 @@ class DownloadManager(
             val o = optionsOf(link)
             checkFolder(o)
             (ctx.applicationContext as? GlaidaApp)?.awaitReady()
-            deleted(lookUp(link, settings.snapshot()), o, link)
+            val info = lookUp(link, settings.snapshot())
+            deleted(info, o, link, filesFor(info, o))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -300,13 +327,23 @@ class DownloadManager(
         end(id) { it.ended(TaskStatus.Failed, "").copy(error = msg) }
     }
 
-    /** Ends a sync. Only a sync that got through counts as one, so a failure keeps the old "last synced" time. */
+    /**
+     * Ends a sync. Only a sync that got through counts as one, so a failure keeps the old "last synced" time. [names] are
+     * the names of the files yt-dlp told, by archive key.
+     */
     private suspend fun finishSync(
         task: TaskState, link: LinkedPlaylist, info: MediaInfo, o: DownloadOptions, result: PlaylistSync.Outcome, files: List<String>,
+        names: Map<String, String> = emptyMap(),
     ) {
-        if (result is PlaylistSync.Outcome.Failed) error(result.text)
-        val deleted = deleted(info, o, link).size
-        db.playlists().setSynced(link.id, info.title, System.currentTimeMillis())
+        val inFolder = filesFor(info, o)
+        val songs = songs(info, link, inFolder, names)
+        if (result is PlaylistSync.Outcome.Failed) {
+            // One song that never works must not keep the others from their order.
+            db.playlists().setSongs(link.id, songs)
+            error(result.text)
+        }
+        val deleted = deleted(info, o, link, inFolder).size
+        db.playlists().setSynced(link.id, info.title, System.currentTimeMillis(), songs)
         end(task.id) {
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
@@ -381,6 +418,7 @@ class DownloadManager(
 
         val started = System.currentTimeMillis()
         val printed = linkedSetOf<String>()
+        val names = hashMapOf<String, String>()
         // One playlist can be linked to two folders. Their own temp folders keep parallel syncs of it apart.
         val request = if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"))
         else RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
@@ -419,8 +457,10 @@ class DownloadManager(
                         it.copy(progress = at, indeterminate = at <= 0, line = line.takeIf { l -> l.isNotEmpty() && !saved } ?: it.line)
                     }
                 } else {
-                    if (saved) tracker.saved(isNew = line.lowercase() !in before)
-                    else if (!tracker.accept(line) && line.isNotEmpty() && !line.startsWith("frame=") && !line.startsWith("size=")) {
+                    if (saved) {
+                        tracker.key?.let { names[it] = File(line).name }
+                        tracker.saved(isNew = line.lowercase() !in before)
+                    } else if (!tracker.accept(line) && line.isNotEmpty() && !line.startsWith("frame=") && !line.startsWith("size=")) {
                         messages.appendLine(line)
                         if (line.startsWith("ERROR:")) tracker.error(line)
                     }
@@ -430,8 +470,10 @@ class DownloadManager(
             // What yt-dlp says about itself is for the tracker.
             out = if (tracker == null) resp.out else resp.out.lineSequence().filterNot { it.startsWith("[") }.joinToString("\n")
         } catch (e: YoutubeDL.CanceledException) {
+            if (link != null && playlist != null) saveNames(link.id, playlist, o, names)
             throw e
         } catch (e: CancellationException) {
+            if (link != null && playlist != null) saveNames(link.id, playlist, o, names)
             throw e
         } catch (e: YoutubeDLException) {
             // Its own message is empty when the errors came with the output.
@@ -455,7 +497,12 @@ class DownloadManager(
             }
             val error = failure?.let { it.message ?: it.javaClass.simpleName }
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
-            return finishSync(task, link, playlist, o, result, produced)
+            try {
+                return finishSync(task, link, playlist, o, result, produced, names)
+            } catch (e: CancellationException) {
+                saveNames(link.id, playlist, o, names)
+                throw e
+            }
         }
 
         if (produced.isEmpty()) {

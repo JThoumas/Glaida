@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
@@ -37,10 +39,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.glaida.data.db.LinkedPlaylist
 import app.glaida.download.TaskState
@@ -49,19 +56,60 @@ import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LinkKeyboard
 import app.glaida.ui.common.LocalApp
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. [onLink] adds one. */
+/**
+ * The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. Two or more
+ * can be dragged into the order that the folder's "Original" sort shows their songs in. [onLink] adds one.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onLink: () -> Unit, onDismiss: () -> Unit) {
+    val app = LocalApp.current
+    // The ids as on the screen, which is ahead of the saved order while a playlist is dragged. Only the ids, because a sync
+    // can change the links meanwhile.
+    var order by remember { mutableStateOf(links.map { it.id }) }
+    val shown = links.inOrder(order)
+    val rows = rememberLazyListState()
+    /** Puts the playlist [id] in the place of the one [at]. */
+    fun move(id: Long, at: Long) {
+        val ids = links.inOrder(order).map { it.id }
+        val to = ids.indexOf(at)
+        if (id in ids && to >= 0) order = ids.filter { it != id }.toMutableList().apply { add(to, id) }
+    }
+    val drag = rememberReorderableLazyListState(rows) { from, to -> move(from.key as Long, to.key as Long) }
+    // Not this sheet's scope, which ends when it's closed.
+    fun saveOrder() {
+        val folder = links.firstOrNull()?.destinationId ?: return
+        val ids = links.inOrder(order).map { it.id }
+        app.appScope.launch { app.db.playlists().reorder(folder, ids) }
+    }
+    // A drag handle keeps the function it got first, and that one would save the order from before the last drag.
+    val saveDragged by rememberUpdatedState { saveOrder() }
+
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text(
-            "Linked playlists", style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
-        )
+        Column(Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner)) {
+            Text("Linked playlists", style = MaterialTheme.typography.titleLarge)
+            if (shown.size > 1) Text(
+                "Drag to change the order of their songs",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         // Only as high as its rows, and never so high that the button below leaves the screen.
-        LazyColumn(Modifier.weight(1f, fill = false)) {
-            items(links, key = { it.id }) { link -> PlaylistRow(link, tasks.syncOf(link)) }
+        LazyColumn(Modifier.weight(1f, fill = false), rows) {
+            itemsIndexed(shown, key = { _, link -> link.id }) { i, link ->
+                ReorderableItem(drag, key = link.id) { dragging ->
+                    PlaylistRow(
+                        link, tasks.syncOf(link), lifted = dragging,
+                        handle = if (shown.size > 1) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
+                        actions = listOfNotNull(
+                            if (i > 0) CustomAccessibilityAction("Move up") { move(link.id, shown[i - 1].id); saveOrder(); true } else null,
+                            if (i < shown.lastIndex) CustomAccessibilityAction("Move down") { move(link.id, shown[i + 1].id); saveOrder(); true } else null,
+                        ),
+                    )
+                }
+            }
         }
         FilledTonalButton(onLink, Modifier.padding(Dimens.Gutter).fillMaxWidth().height(Dimens.ActionHeight)) {
             Icon(Icons.Rounded.Add, null)
@@ -71,15 +119,21 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
     }
 }
 
+/** In the order of [ids]. One that was linked since is last. */
+internal fun List<LinkedPlaylist>.inOrder(ids: List<Long>): List<LinkedPlaylist> = sortedBy { p -> ids.indexOf(p.id).let { if (it < 0) ids.size else it } }
+
+/** With a [handle] it can be dragged by that. It's [lifted] while it is, and TalkBack also offers the [actions]. */
 @Composable
-private fun PlaylistRow(link: LinkedPlaylist, task: TaskState?) {
+private fun PlaylistRow(link: LinkedPlaylist, task: TaskState?, lifted: Boolean, handle: Modifier?, actions: List<CustomAccessibilityAction>) {
     val app = LocalApp.current
     var unlinking by remember { mutableStateOf(false) }
     val failed = task?.status == TaskStatus.Failed
 
     ListItem(
-        modifier = Modifier.fillMaxWidth(),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth().semantics { customActions = actions },
+        colors = ListItemDefaults.colors(containerColor = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
+        // A button, because it keeps the press to itself. TalkBack has the actions instead.
+        leadingContent = handle?.let { { IconButton({}, it.clearAndSetSemantics {}) { Icon(Icons.Rounded.DragHandle, null) } } },
         headlineContent = { Text(link.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Column {

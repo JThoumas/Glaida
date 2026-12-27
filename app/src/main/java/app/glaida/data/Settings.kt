@@ -143,7 +143,7 @@ object P {
     val prefsVersion = int("prefs_version", 1)
 
     // Folders: the same for all of them
-    val songSort = str("song_sort", "name")                  // the ids in SongSort
+    val songSort = str("song_sort", "original")              // the ids in SongSort
     val songSortReverse = bool("song_sort_reverse", false)
     val songView = str("song_view", "list")                  // the ids in SongView
     val compactHeader = bool("compact_header", false)
@@ -196,7 +196,7 @@ internal fun MutablePreferences.remember(o: DownloadOptions) {
     }
 }
 
-/** One-off upgrades of stored prefs, oldest first, so that nothing changes for someone who updates the app. */
+/** One-off upgrades of stored prefs, oldest first, so that what they're about stays as it was for someone who updates the app. */
 internal fun MutablePreferences.migrate() {
     val from = this[P.prefsVersion.key] ?: 1
     // v1.0.x used the "last used" folder as the default.

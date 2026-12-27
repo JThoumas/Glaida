@@ -2,12 +2,15 @@ package app.glaida.data
 
 import app.glaida.GlaidaApp
 import app.glaida.data.db.FolderOrder
+import app.glaida.data.db.LinkedPlaylist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /** What the songs in a folder can be sorted by. [fromTags] says that the files have to be read for it. */
 enum class SongSort(val id: String, val label: String, val fromTags: Boolean = false) {
+    /** As in the folder's linked playlists, and then as downloaded. */
+    Original("original", "Original"),
     Name("name", "Name"),
     Title("title", "Title", fromTags = true),
     Artist("artist", "Artist", fromTags = true),
@@ -33,14 +36,15 @@ enum class SongView(val id: String, val label: String, val grid: Boolean = false
 
 /**
  * The order of the songs in a folder, which is also the one they play in. The list and the queue both get it from here.
- * [names] are the files in the order of [SongSort.Custom].
+ * [names] are the files in the order of [SongSort.Custom] or, for [SongSort.Original], in that of the playlists.
  */
-data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = false, val names: List<String> = emptyList()) {
+data class SongOrder(val sort: SongSort = SongSort.Original, val reverse: Boolean = false, val names: List<String> = emptyList()) {
     /** What a file can be sorted by. [addedAt] and [lengthMs] are 0 when they aren't known. */
     class Song(val file: File, val title: String, val artist: String?, val lengthMs: Long, val addedAt: Long, val bytes: Long)
 
     /** Text goes from A to Z, and the newest, longest and largest come first. Songs without what it's sorted by are always last. */
     fun sorted(songs: List<Song>): List<Song> = when (sort) {
+        SongSort.Original -> custom(songs).let { if (reverse) it.reversed() else it }
         SongSort.Name -> by(songs, MediaFiles.naturalOrder) { it.file.name }
         // In lower case, so that songs by "ABBA" and "Abba" aren't apart.
         SongSort.Title -> by(songs, MediaFiles.naturalOrder) { it.title.lowercase() }
@@ -51,7 +55,7 @@ data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = 
         SongSort.Custom -> custom(songs)
     }
 
-    /** Songs that came after the order was made go to the end, the oldest first. */
+    /** Songs that aren't in [names], such as those that came after an order was made by hand, go to the end, the oldest first. */
     private fun custom(songs: List<Song>): List<Song> {
         val place = names.withIndex().associate { (i, name) -> name to i }
         val (known, new) = songs.partition { it.file.name in place }
@@ -71,7 +75,7 @@ data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = 
         if (sort == SongSort.Name) return@withContext if (reverse) files.reversed() else files
         val tags = if (sort.fromTags) SongTags.load(app, dir, files) else emptyMap()
         // The history knows when a file was downloaded, also after something else has changed it.
-        val saved = if (sort == SongSort.Added || sort == SongSort.Custom) app.db.history().savedAt().associate { it.path to it.at } else emptyMap()
+        val saved = if (sort == SongSort.Added || sort == SongSort.Custom || sort == SongSort.Original) app.db.history().savedAt().associate { it.path to it.at } else emptyMap()
         sorted(files.map { f ->
             val t = tags[f]
             Song(f, t?.title ?: MediaFiles.baseName(f.name), t?.artist, t?.lengthMs ?: 0, saved[f.path] ?: f.lastModified(), f.length())
@@ -79,11 +83,13 @@ data class SongOrder(val sort: SongSort = SongSort.Name, val reverse: Boolean = 
     }
 
     companion object {
-        /** The order for all folders, or the folder's [own] one while that's in use. */
-        fun of(s: Settings, own: FolderOrder? = null): SongOrder {
+        /** The order for all folders, or the folder's [own] one while that's in use. [links] are the folder's playlists, in their order. */
+        fun of(s: Settings, own: FolderOrder? = null, links: List<LinkedPlaylist> = emptyList()): SongOrder {
             if (own?.active == true) return SongOrder(SongSort.Custom, names = own.names)
-            val sort = SongSort.entries.firstOrNull { it.id == s[P.songSort] && it != SongSort.Custom }
-            return SongOrder(sort ?: SongSort.Name, s[P.songSortReverse])
+            val sort = SongSort.entries.firstOrNull { it.id == s[P.songSort] && it != SongSort.Custom } ?: SongSort.Original
+            // A song that's in two playlists has its place in the first.
+            val names = if (sort == SongSort.Original) links.flatMap { l -> l.songs.map { it.name } }.distinct() else emptyList()
+            return SongOrder(sort, s[P.songSortReverse], names)
         }
     }
 }

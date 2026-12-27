@@ -21,6 +21,13 @@ class SyncStatusTest {
 
     private val now = noon(21)
 
+    @Test fun `playlists stay where they were dragged when a sync changes them`() {
+        fun link(id: Long, title: String = "$id") = LinkedPlaylist(id, 1, "u$id", title, "{}")
+        val dragged = listOf(3L, 1L, 2L)
+        assertEquals(listOf("3", "New", "2", "4"), listOf(link(1, "New"), link(2), link(3), link(4)).inOrder(dragged).map { it.title })
+        assertEquals(listOf(3L, 2L), listOf(link(2), link(3)).inOrder(dragged).map { it.id })
+    }
+
     @Test fun `phrases fit after Last synced`() {
         assertEquals("just now", ago(now - 5_000, now))
         assertEquals("5 minutes ago", ago(now - 5 * 60_000, now))

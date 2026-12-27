@@ -108,14 +108,18 @@ interface FolderOrderDao {
 }
 
 @Dao
+@TypeConverters(LinkedSongList::class)
 interface LinkedPlaylistDao {
-    @Query("SELECT * FROM linked_playlists ORDER BY id")
+    @Query("SELECT * FROM linked_playlists ORDER BY sortOrder, id")
     fun observeAll(): Flow<List<LinkedPlaylist>>
 
-    @Query("SELECT * FROM linked_playlists WHERE destinationId = :id ORDER BY id")
+    @Query("SELECT * FROM linked_playlists ORDER BY sortOrder, id")
+    suspend fun getAll(): List<LinkedPlaylist>
+
+    @Query("SELECT * FROM linked_playlists WHERE destinationId = :id ORDER BY sortOrder, id")
     fun observeFor(id: Long): Flow<List<LinkedPlaylist>>
 
-    @Query("SELECT * FROM linked_playlists WHERE destinationId = :id")
+    @Query("SELECT * FROM linked_playlists WHERE destinationId = :id ORDER BY sortOrder, id")
     suspend fun forDestination(id: Long): List<LinkedPlaylist>
 
     @Query("SELECT * FROM linked_playlists WHERE id = :id")
@@ -124,23 +128,40 @@ interface LinkedPlaylistDao {
     @Query("SELECT * FROM linked_playlists WHERE destinationId = :destinationId AND url = :url")
     suspend fun find(destinationId: Long, url: String): LinkedPlaylist?
 
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM linked_playlists WHERE destinationId = :destinationId")
+    suspend fun nextOrder(destinationId: Long): Int
+
+    @Query("UPDATE linked_playlists SET sortOrder = :order WHERE id = :id")
+    suspend fun setOrder(id: Long, order: Int)
+
+    /** Puts the playlists of a folder in the order of [ids], as [DestinationDao.reorder] does with folders. */
+    @Transaction
+    suspend fun reorder(destinationId: Long, ids: List<Long>) {
+        val place = ids.withIndex().associate { (i, id) -> id to i }
+        forDestination(destinationId).sortedBy { place[it.id] ?: Int.MAX_VALUE }.forEachIndexed { i, p -> if (p.sortOrder != i) setOrder(p.id, i) }
+    }
+
     @Insert
     suspend fun insert(p: LinkedPlaylist): Long
 
     @Update
     suspend fun update(p: LinkedPlaylist)
 
-    /** Links [url] to a folder, or updates the title and options when it's already linked there. */
+    /** Links [url] to a folder, after its other playlists, or updates the title and options when it's already linked there. */
     @Transaction
     suspend fun save(destinationId: Long, url: String, title: String, options: String): LinkedPlaylist {
         val old = find(destinationId, url)
         if (old != null) return old.copy(title = title, options = options).also { update(it) }
-        val new = LinkedPlaylist(destinationId = destinationId, url = url, title = title, options = options)
+        val new = LinkedPlaylist(destinationId = destinationId, url = url, title = title, options = options, sortOrder = nextOrder(destinationId))
         return new.copy(id = insert(new))
     }
 
-    @Query("UPDATE linked_playlists SET title = :title, lastSyncedAt = :at WHERE id = :id")
-    suspend fun setSynced(id: Long, title: String, at: Long)
+    @Query("UPDATE linked_playlists SET title = :title, lastSyncedAt = :at, songs = :songs WHERE id = :id")
+    suspend fun setSynced(id: Long, title: String, at: Long, songs: List<LinkedSong>)
+
+    /** For a sync that didn't get through, but knows more about the songs than before. */
+    @Query("UPDATE linked_playlists SET songs = :songs WHERE id = :id")
+    suspend fun setSongs(id: Long, songs: List<LinkedSong>)
 
     @Query("DELETE FROM linked_playlists WHERE id = :id")
     suspend fun delete(id: Long)

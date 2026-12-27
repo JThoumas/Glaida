@@ -1,5 +1,7 @@
 package app.glaida.player
 
+import kotlin.random.Random
+
 /** Works out which files are in the queue, and how to change it without touching the song that's playing. */
 object PlayQueue {
     /** Every folder's files in the folders' order, each file once. */
@@ -52,6 +54,19 @@ object PlayQueue {
     fun folderSong(current: List<String>, added: Set<String>, index: Int): String? =
         (index downTo 0).firstOrNull { current[it] !in added }?.let(current::get)
             ?: current.drop(index + 1).firstOrNull { it !in added }
+
+    /**
+     * The shuffled [order] for a queue that now has the songs in [queue]. Those that were there keep their turn, so none that
+     * was heard already comes again. New ones get a random turn after the [current] song.
+     */
+    fun reshuffle(order: List<String>, current: String, queue: List<String>, random: Random = Random): List<String> {
+        val songs = queue.toSet()
+        val kept = order.filter { it in songs }
+        val heard = kept.indexOf(current) + 1
+        val ahead = kept.drop(heard).toMutableList()
+        (songs - kept.toSet()).forEach { ahead.add(random.nextInt(ahead.size + 1), it) }
+        return kept.take(heard) + ahead
+    }
 
     /** The songs [added] by hand that play right after the [current] one, and those that play at the very end. */
     fun handPlaced(order: List<String>, current: String, added: Set<String>): Pair<List<String>, List<String>> {
