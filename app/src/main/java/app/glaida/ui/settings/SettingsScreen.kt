@@ -610,13 +610,13 @@ private fun AboutPage(onOpenLicenses: () -> Unit) {
     val uris = LocalUriHandler.current
     GroupCard {
         RowScaffold("Glaida", "Version ${BuildConfig.VERSION_NAME}")
-        RowScaffold("Powered by", "yt-dlp, FFmpeg, aria2, youtubedl-android")
+        RowScaffold("Uses", "yt-dlp, FFmpeg, aria2, youtubedl-android")
         RowScaffold("Responsible use", "Only download content you have the right to save.")
     }
     GroupCard("License") {
         RowScaffold(
             "Copyright (C) 2026 JThoumas",
-            "Glaida is free software. You may share and change it under the GNU General Public License, version 3. It comes with no warranty.",
+            "Free software under the GNU General Public License, version 3 only. You may share and change it under that license. No warranty.",
         )
         RowScaffold("Open-source licenses", onClick = onOpenLicenses) {
             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
