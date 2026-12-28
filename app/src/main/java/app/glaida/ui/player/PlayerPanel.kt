@@ -79,8 +79,6 @@ import androidx.core.view.WindowCompat
 import app.glaida.data.P
 import app.glaida.player.NowPlaying
 import app.glaida.ui.common.LocalSettingsState
-import app.glaida.ui.folders.EditTagsPage
-import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -125,7 +123,7 @@ internal fun PlayerPanel(
     if (equalizer) EqualizerPage(onDismiss = { equalizer = false })
     // The song that gets lyrics.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    editing?.let { EditTagsPage(remember(it) { listOf(File(it)) }, onDismiss = { editing = null }) }
+    editing?.let { EditLyricsSheet(it, onDismiss = { editing = null }) }
 
     Layout(
         listOf(
@@ -147,7 +145,8 @@ internal fun PlayerPanel(
         val height = bar + navHeight
         val travel = (c.maxHeight - height - top).coerceAtLeast(1).toFloat()
         state.height = travel
-        lyrics.height = (c.maxHeight - top).coerceAtLeast(1).toFloat()
+        // Half of it is the whole way to the lyrics, which come without moving up themselves.
+        lyrics.height = ((c.maxHeight - top) / 2).coerceAtLeast(1).toFloat()
         drag.height = bar.coerceAtLeast(1).toFloat()
         drag.bar = (panel?.get(BarBottom) ?: 1).toFloat()
 
@@ -199,7 +198,7 @@ private fun Panel(
     val scope = rememberCoroutineScope()
     val cover = rememberCover(path)
     val colors = playerColors(cover, solid = if (sheet) BottomSheetDefaults.ContainerColor else MaterialTheme.colorScheme.surface)
-    val flight = remember(state) { CoverFlight(state) }
+    val flight = remember(state, lyrics) { CoverFlight(state, lyrics) }
     val gradient = LocalSettingsState.current[P.playerBackground] == "gradient"
     val gestures = WindowInsets.navigationBars
     val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -216,23 +215,27 @@ private fun Panel(
             {
                 Box(Modifier.fillMaxSize().background(barColor)) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = part(state.progress, 0f, 0.25f) }.background(colors.background)) {
-                        if (gradient) Backdrop(cover, colors)
+                        if (gradient) {
+                            Backdrop(cover, colors)
+                            // Darker behind the lyrics.
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.35f * lyrics.progress }.background(Color.Black))
+                        }
                     }
                 }
             },
             {
                 if (ready || state.visible) CompositionLocalProvider(LocalContentColor provides colors.content) {
-                    PanelContents(state, lyrics, drag, sheet, onMinimize = { scope.launch { state.go(false) } }, onEqualizer, onMenu) {
+                    PanelContents(state, lyrics, flight, drag, sheet, onMinimize = { scope.launch { state.go(false) } }, onEqualizer, onMenu) {
                         if (classic) ClassicPlayer(np, colors, state, flight) else ModernPlayer(np, colors, state, flight)
                     }
                 }
             },
             { PlayerBar(np, state, flight, onOpen = { scope.launch { state.go(true) } }) },
-            { FlyingCover(path, classic, flight) },
+            { FlyingCover(path, classic, colors.content, flight) },
             {
                 // Built as soon as the player is open, so the first swipe doesn't have to.
                 if (lyrics.visible || (state.settled && drag.hasLyrics)) CompositionLocalProvider(LocalContentColor provides colors.content) {
-                    LyricsPage(np, path, cover, colors, gradient, lyrics, sheet, onMenu, onAddLyrics, onClose = { scope.launch { lyrics.go(false) } })
+                    LyricsPage(np, path, colors, lyrics, flight, sheet, onMenu, onAddLyrics, onClose = { scope.launch { lyrics.go(false) } })
                 }
             },
         ),
@@ -258,7 +261,7 @@ private fun Panel(
             flying.forEach { it.place(0, 0) }
             // Above the flying cover, because the player can also close with its lyrics open. They fade like the player then.
             if (state.visible && lyrics.visible) page.forEach {
-                it.placeWithLayer(0, 0) { translationY = (1f - lyrics.progress) * c.maxHeight; alpha = part(state.progress, 0.3f, 0.8f) }
+                it.placeWithLayer(0, 0) { alpha = part(state.progress, 0.3f, 0.8f); compositingStrategy = CompositingStrategy.ModulateAlpha }
             }
         }
     }
@@ -267,7 +270,7 @@ private fun Panel(
 /** Everything of the open player except its background: the row at the top, and the [design] in the rest. */
 @Composable
 private fun PanelContents(
-    state: PlayerOverlayState, lyrics: PlayerOverlayState, drag: MiniPlayerDrag, sheet: Boolean,
+    state: PlayerOverlayState, lyrics: PlayerOverlayState, flight: CoverFlight, drag: MiniPlayerDrag, sheet: Boolean,
     onMinimize: () -> Unit, onEqualizer: () -> Unit, onMenu: () -> Unit, design: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -284,9 +287,10 @@ private fun PanelContents(
     // There's no button for the lyrics. TalkBack, which can't swipe, finds them in the actions of the buttons at the top.
     val action = if (!drag.hasLyrics) Modifier
     else Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Show lyrics") { scope.launch { lyrics.go(true) }; true }) }
-    val minimize = @Composable { IconButton(onMinimize, action) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimize player") } }
-    val sound = @Composable { IconButton(onEqualizer) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
-    val more = @Composable { IconButton(onMenu, action) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
+    val minimize = @Composable { IconButton(onMinimize, action.leavesForLyrics(flight)) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimize player") } }
+    val sound = @Composable { IconButton(onEqualizer, Modifier.leavesForLyrics(flight)) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
+    // The page with the lyrics has its own in the same place.
+    val more = @Composable { IconButton(onMenu, action.graphicsLayer { alpha = if (flight.onLyrics) 0f else 1f }) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
     // On its side, the height is what's short.
     if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(modifier) {
         Box(Modifier.fillMaxHeight().padding(4.dp)) { minimize() }

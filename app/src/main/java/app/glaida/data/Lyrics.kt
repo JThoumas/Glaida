@@ -2,7 +2,9 @@ package app.glaida.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.util.Locale
@@ -21,8 +23,13 @@ data class Lyrics(val lines: List<Line>, val timed: Boolean) {
         return if (last < 0) -1 else lines.indexOfFirst { it.timeMs == lines[last].timeMs }
     }
 
+    /** Lyrics as they're written, in [file] or in the song's own tags. */
+    data class Source(val text: String, val file: File?) {
+        internal val lyrics by lazy { parse(text) }
+    }
+
     companion object {
-        private const val MAX_BYTES = 1_000_000L
+        private const val MAX_BYTES = 1_000_000
 
         /** "[01:02.34]". Some files have a colon before the decimals as well. */
         private const val TIME = """(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?"""
@@ -94,26 +101,65 @@ data class Lyrics(val lines: List<Line>, val timed: Boolean) {
             }
         }
 
-        /** Timed lyrics are better than plain ones, and the song's own tags better than a file. */
-        suspend fun load(song: File): Lyrics? = withContext(Dispatchers.IO) {
+        /** What the player shows for [song]. */
+        suspend fun load(song: File): Lyrics? = source(song)?.lyrics
+
+        /**
+         * The lyrics of [song] as they're written. Timed ones are better than plain ones, and the song's own tags better than
+         * a file, unless they can't be changed: then a file is the only place for the user's own.
+         */
+        suspend fun source(song: File): Source? = withContext(Dispatchers.IO) {
             // The queue can still hold a song that was deleted.
             if (!song.isFile) return@withContext null
-            val own = SongDetails.read(song).tags[SongDetails.Tag.Lyrics]?.let(::parse)
-            if (own?.timed == true) return@withContext own
-            val file = file(song)
-            if (file?.timed == true) file else own ?: file
+            val own = SongDetails.read(song).tags[SongDetails.Tag.Lyrics]?.takeIf { it.isNotBlank() }?.let { Source(newlines(it), null) }
+            val ownFirst = TagWriter.canEdit(song.name)
+            if (ownFirst && own?.lyrics?.timed == true) return@withContext own
+            val files = find(song.name, song.parentFile?.list()?.toList().orEmpty()).asSequence().map { File(song.parentFile, it) }
+                .mapNotNull { f -> readFile(f)?.takeIf { it.isNotBlank() }?.let { Source(it, f) } }
+            // Reads no more files than it has to.
+            val seen = mutableListOf<Source>()
+            files.firstOrNull { seen += it; it.lyrics?.timed == true }?.let { return@withContext it }
+            val all = if (ownFirst) listOfNotNull(own) + seen else seen + listOfNotNull(own)
+            all.firstOrNull { it.lyrics?.timed == true } ?: all.firstOrNull { it.lyrics != null } ?: all.firstOrNull()
         }
 
-        /** The first file with timed lyrics, or else the first one with any. */
-        private fun file(song: File): Lyrics? {
-            var plain: Lyrics? = null
-            for (name in find(song.name, song.parentFile?.list()?.toList().orEmpty())) {
-                val f = File(song.parentFile, name)
-                val lyrics = runCatching { f.takeIf { it.length() <= MAX_BYTES }?.readBytes() }.getOrNull()?.let { parse(decode(it)) }
-                if (lyrics?.timed == true) return lyrics
-                plain = plain ?: lyrics
-            }
-            return plain
+        /** Where the lyrics of [song] are saved that were [from] there before: a file, or null for the song's own tags. */
+        fun target(song: File, from: Source?): File? =
+            from?.file ?: if (TagWriter.canEdit(song.name)) null else File(song.parentFile, "${MediaFiles.baseName(song.name)}.lrc")
+
+        /**
+         * Saves [text] as [file], or deletes it if there's no text. Only if the file still has the text from [before], or is
+         * new if that's null. Returns whether it worked.
+         */
+        internal fun write(file: File, text: String, before: String?): Boolean {
+            if (if (before == null) file.exists() || text.isBlank() else readFile(file) != before) return false
+            if (text.isBlank()) return file.delete()
+            val part = File(file.parentFile, "${SongEdit.COPY}${file.name.hashCode()}.lrc")
+            val ok = runCatching {
+                part.outputStream().use { it.write(text.toByteArray()); it.fd.sync() }
+                part.renameTo(file)
+            }.getOrDefault(false)
+            if (!ok) part.delete()
+            return ok
         }
+
+        private fun readFile(file: File): String? = runCatching { file.inputStream().use(::read) }.getOrNull()
+
+        /** The text of a file that the user chose, or null if it's too large or something else than text. */
+        fun readChosen(input: InputStream): String? = read(input)?.takeIf { t -> t.none { it < ' ' && it !in "\t\n\u000B\u000C\u001A" } }
+
+        private fun read(input: InputStream): String? {
+            val bytes = ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                bytes.write(buffer, 0, n)
+                if (bytes.size() > MAX_BYTES) return null
+            }
+            return newlines(decode(bytes.toByteArray()))
+        }
+
+        private fun newlines(text: String) = text.replace("\r\n", "\n").replace('\r', '\n')
     }
 }

@@ -73,6 +73,8 @@ class SongEditTest {
     @Test fun `it says how it went`() {
         val (ok, bad, full) = listOf(Result.Done, Result.Failed, Result.NoSpace)
         assertEquals("Tags saved", editText(listOf(ok)))
+        assertEquals("Lyrics saved", editText(listOf(ok), "Lyrics saved"))
+        assertEquals("Couldn't change 1 song", editText(listOf(bad), "Lyrics saved"))
         assertEquals("Changed 2 songs", editText(listOf(ok, ok)))
         assertEquals("Changed 1 of 2 songs", editText(listOf(ok, bad)))
         assertEquals("Couldn't change 1 song", editText(listOf(bad)))

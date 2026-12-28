@@ -7,7 +7,8 @@ import java.io.RandomAccessFile
 internal object SongEdit {
     enum class Result { Done, NoSpace, Failed }
 
-    private const val COPY = ".glaida-edit-"
+    /** How the names of copies start. */
+    const val COPY = ".glaida-edit-"
     /** Room for the longer tags and for the phone itself. */
     private const val SPARE_BYTES = 10_000_000L
     /** SD cards only store every other second. */

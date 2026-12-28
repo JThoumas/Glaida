@@ -145,4 +145,72 @@ class LyricsTest {
     }
 
     @Test fun `a song that's gone has no lyrics`() = assertNull(load(File(tmp.root, "gone.mp3")))
+
+    private fun source(f: File) = runBlocking { Lyrics.source(f) }
+
+    @Test fun `for editing, there's the text as it's written and the file it's from`() {
+        val f = song()
+        assertEquals("La la\nla" to null, source(f)!!.let { it.text to it.file })
+        val lrc = File(tmp.root, "song.lrc").apply { writeText("\uFEFF[ar:Someone]\r\n[00:01.00]timed\r\n") }
+        assertEquals(Lyrics.Source("[ar:Someone]\n[00:01.00]timed\n", lrc), source(f))
+        assertNull(source(File(tmp.root, "gone.mp3")))
+    }
+
+    @Test fun `text that shows nothing can still be edited`() {
+        val f = File(tmp.root, "none.wav").apply { writeText("not a song") }
+        assertNull(source(f))
+        val lrc = File(tmp.root, "none.lrc").apply { writeText("[ar:Someone]") }
+        assertNull(load(f))
+        assertEquals(Lyrics.Source("[ar:Someone]", lrc), source(f))
+    }
+
+    @Test fun `new lyrics go to the tags, or to a file if the tags can't be changed`() {
+        val (mp3, wav) = listOf("One.mp3", "One.wav").map { File(tmp.root, it) }
+        val lrc = File(tmp.root, "One.lrc")
+        val other = File(tmp.root, "One.en.lrc")
+        assertNull(Lyrics.target(mp3, null))
+        assertNull(Lyrics.target(mp3, Lyrics.Source("a", null)))
+        assertEquals(lrc, Lyrics.target(wav, null))
+        assertEquals("they go back to where they're from", other, Lyrics.target(mp3, Lyrics.Source("a", other)))
+        assertEquals(other, Lyrics.target(wav, Lyrics.Source("a", other)))
+        assertEquals(lrc, Lyrics.target(wav, Lyrics.Source("a", null)))
+    }
+
+    private fun left() = tmp.root.list()!!.sorted()
+
+    @Test fun `lyrics are saved in a file, which is replaced in one step`() {
+        val lrc = File(tmp.root, "One.lrc")
+        assertTrue(Lyrics.write(lrc, "[00:01.00]Größe", before = null))
+        assertEquals("[00:01.00]Größe", lrc.readText())
+        assertTrue(Lyrics.write(lrc, "new", before = "[00:01.00]Größe"))
+        assertEquals("new", lrc.readText())
+        assertEquals(listOf("One.lrc"), left())
+    }
+
+    @Test fun `a file that's in the way, or changed meanwhile, is never overwritten or deleted`() {
+        val lrc = File(tmp.root, "One.lrc").apply { writeText("from another app") }
+        assertFalse(Lyrics.write(lrc, "new", before = null))
+        assertFalse(Lyrics.write(lrc, "new", before = "old"))
+        assertFalse(Lyrics.write(lrc, "", before = "old"))
+        assertEquals("from another app", lrc.readText())
+        assertEquals(listOf("One.lrc"), left())
+        assertFalse("gone", Lyrics.write(File(tmp.root, "Two.lrc"), "new", before = "old"))
+    }
+
+    @Test fun `without any text the file is deleted`() {
+        val lrc = File(tmp.root, "One.lrc").apply { writeText("a\r\nb") }
+        assertTrue(Lyrics.write(lrc, " \n", before = "a\nb"))
+        assertEquals(emptyList<String>(), left())
+        assertFalse("nothing to delete or save", Lyrics.write(lrc, "", before = null))
+    }
+
+    @Test fun `a chosen file has to be text and not too large`() {
+        fun read(bytes: ByteArray) = Lyrics.readChosen(bytes.inputStream())
+        assertEquals("a\n\tb\n", read("\uFEFFa\r\n\tb\r".toByteArray()))
+        assertEquals("Größe", read("Größe".toByteArray(charset("windows-1252"))))
+        assertEquals("[00:01.00]a", read("[00:01.00]a".toByteArray(Charsets.UTF_16LE)))
+        assertNull("a picture", read(byteArrayOf(-1, -40, -1, -32, 0, 16, 74, 70, 73, 70, 0, 1)))
+        assertNull("too large", read(ByteArray(1_000_001) { 'a'.code.toByte() }))
+        assertEquals("just right", 1_000_000, read(ByteArray(1_000_000) { 'a'.code.toByte() })!!.length)
+    }
 }

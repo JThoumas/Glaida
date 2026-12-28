@@ -94,6 +94,9 @@ object MediaInfo {
         versions[file.path] = version(file.path) + 1
     }
 
+    /** After a file with the lyrics of [song] was changed. */
+    fun lyricsChanged(song: File) { versions[song.path] = version(song.path) + 1 }
+
     private fun read(ctx: Context, file: File, key: String): Info {
         val dir = File(ctx.cacheDir, "artwork").apply { mkdirs() }
         val art = File(dir, "$key.jpg")

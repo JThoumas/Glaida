@@ -1,9 +1,11 @@
 package app.glaida.ui.player
 
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,8 +58,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
@@ -64,72 +68,85 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.glaida.data.Cover
+import androidx.core.net.toUri
 import app.glaida.data.Lyrics
 import app.glaida.data.MediaInfo
-import app.glaida.data.TagWriter
+import app.glaida.data.savingLyrics
 import app.glaida.player.NowPlaying
 import app.glaida.ui.common.Dimens
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
-private class Loaded(val lyrics: Lyrics?)
+/** Whether it was read [whileSaving] others, which come next. */
+private class Loaded(val lyrics: Lyrics?, val whileSaving: Boolean)
 
 /**
- * The lyrics of the song at [path], on a page that slides up over the open player. Its text scrolls on its own, and
- * every other swipe on it moves the page.
+ * The lyrics of the song at [path], on a page that the open player turns into: its cover, title and artist move to the top,
+ * the rest fades, and the background is still the player's. The text scrolls on its own, and every other swipe on the page
+ * goes back to the player.
  */
 @Composable
 internal fun LyricsPage(
-    np: NowPlaying, path: String, cover: Cover?, colors: PlayerColors, gradient: Boolean, state: PlayerOverlayState, sheet: Boolean,
+    np: NowPlaying, path: String, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, sheet: Boolean,
     onMenu: () -> Unit, onAdd: () -> Unit, onClose: () -> Unit,
 ) {
     // Null while loading. Read again each time the page opens, because a file next to the song can be new.
     var loaded by remember(path) { mutableStateOf<Loaded?>(null) }
-    LaunchedEffect(path, MediaInfo.version(path), state.visible) { loaded = if (state.visible) Loaded(Lyrics.load(File(path))) else null }
+    val saving = savingLyrics(path)
+    LaunchedEffect(path, MediaInfo.version(path), state.visible, saving) { loaded = if (state.visible) Loaded(Lyrics.load(File(path)), saving) else null }
+    val comes = Modifier.graphicsLayer {
+        translationY = (1f - state.progress) * 24.dp.toPx()
+        alpha = part(state.progress, 0.65f, 1f) // The title has almost arrived by then.
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
 
-    Box(Modifier.fillMaxSize().background(colors.background).semantics { paneTitle = "Lyrics"; dismiss { onClose(); true } }) {
-        if (gradient) {
-            Backdrop(cover, colors)
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-        }
+    Box(Modifier.fillMaxSize().windowInsetsPadding(playerInsets(sheet)).semantics { paneTitle = "Lyrics"; dismiss { onClose(); true } }) {
         val text = @Composable { modifier: Modifier ->
-            Box(modifier, contentAlignment = Alignment.Center) {
-                loaded?.lyrics.let { l ->
-                    if (l == null) { if (loaded != null) NoLyrics(np, path, colors, state, onAdd) }
+            Box(modifier.then(comes), contentAlignment = Alignment.Center) {
+                val now = loaded
+                now?.lyrics.let { l ->
+                    if (l == null) { if (now != null) NoLyrics(np, saving || now.whileSaving, colors, state, onAdd) }
                     else if (l.timed) TimedLines(np, l, colors, state)
                     else PlainLines(l, state)
                 }
             }
         }
-        val menu = @Composable { IconButton(onMenu) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
+        val picture = @Composable { size: Dp, corner: Dp ->
+            SideEffect { flight.pageCorner = corner }
+            Artwork(path, size, Modifier.onPlaced(flight::pageIsAt).graphicsLayer { alpha = if (flight.flying) 0f else 1f }, corner = corner)
+        }
+        val name = @Composable { modifier: Modifier -> SongName(np, colors, modifier.fliesToLyrics(flight, MaterialTheme.typography.titleMedium.fontSize, onPage = true)) }
         val edge = Dimens.Gutter + Dimens.Inner
-        val inner = Modifier.fillMaxSize().windowInsetsPadding(playerInsets(sheet))
-        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(inner) {
+        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(Modifier.fillMaxSize().padding(end = MENU)) {
             Column(Modifier.weight(0.8f).fillMaxHeight().padding(start = edge).padding(vertical = Dimens.Inner)) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                    Artwork(path, minOf(maxWidth, maxHeight, 200.dp), corner = 16.dp)
+                    picture(minOf(maxWidth, maxHeight, 200.dp), 16.dp)
                 }
-                Row(Modifier.padding(top = Dimens.Inner), verticalAlignment = Alignment.CenterVertically) { SongName(np, colors, Modifier.weight(1f)); menu() }
-                Controls(np, colors, state)
+                name(Modifier.fillMaxWidth().padding(vertical = Dimens.Inner))
+                Controls(np, colors, state, comes)
             }
             text(Modifier.weight(1.2f).fillMaxHeight())
-        } else Column(inner) {
+        } else Column(Modifier.fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().padding(start = edge, end = 4.dp).padding(vertical = Dimens.Gap),
+                Modifier.fillMaxWidth().padding(start = edge, end = MENU).padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
-            ) { Artwork(path, 56.dp); SongName(np, colors, Modifier.weight(1f)); menu() }
+            ) { picture(48.dp, 8.dp); name(Modifier.weight(1f)) }
             text(Modifier.weight(1f).fillMaxWidth())
-            Controls(np, colors, state, Modifier.padding(horizontal = Dimens.Gutter).padding(top = Dimens.Inner, bottom = Dimens.Gutter))
+            Controls(np, colors, state, comes.padding(horizontal = Dimens.Gutter).padding(top = Dimens.Inner, bottom = Dimens.Gutter))
         }
+        IconButton(onMenu, Modifier.align(Alignment.TopEnd).padding(4.dp)) { Icon(Icons.Rounded.MoreVert, "Song menu") }
     }
 }
 
+/** The width of the button for the song menu, which is in the same place as in the player. */
+private val MENU = 56.dp
+
 @Composable
 private fun SongName(np: NowPlaying, colors: PlayerColors, modifier: Modifier) = Column(modifier) {
-    Text(np.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(np.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     np.artist?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
@@ -208,25 +225,27 @@ private fun PlainLines(lyrics: Lyrics, state: PlayerOverlayState) = LazyColumn(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoLyrics(np: NowPlaying, path: String, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
-    val uris = LocalUriHandler.current
+private fun NoLyrics(np: NowPlaying, saving: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
+    val ctx = LocalContext.current
     Column(
         Modifier.scrollsPlayer(state).verticalScroll(rememberScrollState()).fillMaxWidth().padding(horizontal = Dimens.Gutter * 2, vertical = Dimens.Gutter),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
     ) {
-        Text("No lyrics found", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(if (saving) "Saving…" else "No lyrics found", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        if (saving) return@Column
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner, Alignment.CenterHorizontally)) {
             val button = ButtonDefaults.textButtonColors(contentColor = colors.accent)
-            if (remember(path) { TagWriter.canEdit(File(path).name) }) TextButton(onAdd, colors = button) { Text("Add lyrics") }
-            TextButton({ runCatching { uris.openUri(lyricsSearch(np.title, np.artist)) } }, colors = button) { Text("Search the web") }
+            TextButton(onAdd, colors = button) { Text("Add lyrics") }
+            TextButton({ openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text("Open lyrics app") }
         }
-        Text(
-            "A .lrc file with the song's name in the same folder works too.",
-            style = MaterialTheme.typography.bodyMedium, color = colors.dim, textAlign = TextAlign.Center,
-        )
     }
 }
 
-/** Opened in the phone's browser. Glaida itself never looks up lyrics. */
-private fun lyricsSearch(title: String, artist: String?): String =
-    "https://www.google.com/search?q=" + Uri.encode(listOfNotNull(title, artist, "lyrics").joinToString(" "))
+/** Searches for the lyrics in the browser that the user picks. Glaida itself never looks them up. */
+private fun openLyricsApp(ctx: Context, title: String, artist: String?) {
+    val search = "https://www.google.com/search?q=" + Uri.encode(listOfNotNull(title, artist, "lyrics").joinToString(" "))
+    val view = Intent(Intent.ACTION_VIEW, search.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+    // By itself, Android only lists the default browser, if there is one.
+    val apps = ctx.packageManager.queryIntentActivities(view, PackageManager.MATCH_ALL).map { Intent(view).setClassName(it.activityInfo.packageName, it.activityInfo.name) }
+    runCatching { ctx.startActivity(Intent.createChooser(view, null).putExtra(Intent.EXTRA_ALTERNATE_INTENTS, apps.toTypedArray())) }
+}

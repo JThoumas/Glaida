@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -60,42 +59,46 @@ internal fun ModernPlayer(np: NowPlaying, colors: PlayerColors, state: PlayerOve
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             CoverPager(np, flight, Modifier.weight(1f).fillMaxHeight())
             Column(Modifier.weight(1f).fillMaxHeight().padding(end = edge), verticalArrangement = Arrangement.Center) {
-                Controls(np, colors, state, compact = true)
+                Controls(np, colors, state, flight, compact = true)
             }
         } else Column(Modifier.fillMaxSize()) {
             CoverPager(np, flight, Modifier.weight(1f).fillMaxWidth())
             Column(Modifier.fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
-                Controls(np, colors, state, compact = short)
+                Controls(np, colors, state, flight, compact = short)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, compact: Boolean) {
+private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, compact: Boolean) {
     val player = LocalPlayer.current
     val gap = if (compact) Dimens.Inner / 2 else Dimens.Gutter
 
-    Title(np.title, moving = state.settled)
-    // Always there, so the controls don't move between songs with and without an artist.
-    Text(np.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    Spacer(Modifier.height(gap))
-    Seek(np, colors, state)
-    Spacer(Modifier.height(gap))
-    val name = rememberModeName()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ModeButton(name, colors)
-        ModeName(name, colors, Modifier.weight(1f))
-        ShuffleButton(np, colors)
+    Column(Modifier.fillMaxWidth().fliesToLyrics(flight, MaterialTheme.typography.headlineSmall.fontSize)) {
+        Title(np.title, moving = state.settled && !flight.lyricsOpen)
+        // Always there, so the controls don't move between songs with and without an artist.
+        Text(np.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    Spacer(Modifier.height(gap))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        val big = if (compact) 64.dp else 88.dp
-        Transport(Icons.Rounded.FastRewind, "Previous", big - 16.dp, onClick = player::previous)
-        Transport(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play", big, onClick = player::togglePlay)
-        Transport(Icons.Rounded.FastForward, "Next", big - 16.dp, enabled = np.nextPath != null, onClick = player::next)
+    Column(Modifier.fillMaxWidth().leavesForLyrics(flight)) {
+        Spacer(Modifier.height(gap))
+        Seek(np, colors, state)
+        Spacer(Modifier.height(gap))
+        val name = rememberModeName()
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ModeButton(name, colors)
+            ModeName(name, colors, Modifier.weight(1f))
+            ShuffleButton(np, colors)
+        }
+        Spacer(Modifier.height(gap))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            val big = if (compact) 64.dp else 88.dp
+            Transport(Icons.Rounded.FastRewind, "Previous", big - 16.dp, onClick = player::previous)
+            Transport(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play", big, onClick = player::togglePlay)
+            Transport(Icons.Rounded.FastForward, "Next", big - 16.dp, enabled = np.nextPath != null, onClick = player::next)
+        }
+        Volume(colors, Modifier.padding(top = gap))
     }
-    Volume(colors, Modifier.padding(top = gap))
 }
 
 /** A long title moves through, but not while nobody can see it. */
