@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import app.glaida.player.eq.EqProfile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -90,3 +91,14 @@ data class CommandTemplate(
     val name: String,
     val template: String,
 )
+
+/** An equalizer preset that the user saved, for the [advanced] tab or the simple one. */
+@Entity(tableName = "eq_presets")
+@TypeConverters(EqProfileJson::class)
+data class EqPreset(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val advanced: Boolean, val profile: EqProfile)
+
+/** A profile in a column, as JSON. */
+class EqProfileJson {
+    @TypeConverter fun toJson(profile: EqProfile): String = profile.encode()
+    @TypeConverter fun fromJson(json: String): EqProfile = EqProfile.decode(json) ?: EqProfile()
+}

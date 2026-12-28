@@ -3,6 +3,9 @@ package app.glaida.data.db
 import android.app.Application
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import app.glaida.player.eq.EqBand
+import app.glaida.player.eq.EqBandType
+import app.glaida.player.eq.EqProfile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -77,7 +80,7 @@ class MigrationTest {
         }
 
         val db = openWithRoom().openHelper.writableDatabase
-        assertEquals(7, db.version)
+        assertEquals(8, db.version)
         db.query("SELECT id FROM destinations ORDER BY id").use { c ->
             assertEquals(listOf(1L, 3L, 4L), buildList { while (c.moveToNext()) add(c.getLong(0)) })
         }
@@ -180,6 +183,25 @@ class MigrationTest {
         runBlocking {
             assertEquals(listOf(LinkedPlaylist(1, 4, "a", "t", "{}", 9), LinkedPlaylist(3, 4, "c", "t", "{}", 9)), dao.forDestination(4))
             assertEquals("a new one goes last", listOf("a", "c", "b"), dao.save(4, "b", "t", "{}").let { dao.forDestination(4) }.map { it.url })
+        }
+    }
+
+    @Test fun `7 to 8 keeps the playlists and adds an empty table for equalizer presets`() {
+        createFromSchema(7) {
+            execSQL("INSERT INTO linked_playlists (id, destinationId, url, title, options, lastSyncedAt, sortOrder, songs) VALUES (1, 4, 'u', 't', '{}', 9, 2, '[]')")
+        }
+        val db = openWithRoom()
+        runBlocking {
+            assertEquals(LinkedPlaylist(1, 4, "u", "t", "{}", 9, 2), db.playlists().get(1))
+            val dao = db.eqPresets()
+            assertEquals(emptyList<EqPreset>(), dao.observeAll().first())
+            val profile = EqProfile(listOf(EqBand(EqBandType.PEAK, 62.5, -2.5, 1.41)), -3.0)
+            val id = dao.save(EqPreset(name = "b", advanced = true, profile = profile))
+            dao.save(EqPreset(name = "A", advanced = false, profile = EqProfile()))
+            assertEquals(listOf(EqPreset(id + 1, "A", false, EqProfile()), EqPreset(id, "b", true, profile)), dao.observeAll().first())
+            dao.save(EqPreset(id, "c", true, profile))
+            dao.delete(id + 1)
+            assertEquals(listOf(EqPreset(id, "c", true, profile)), dao.observeAll().first())
         }
     }
 }

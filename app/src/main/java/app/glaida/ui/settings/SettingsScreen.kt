@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +80,7 @@ import app.glaida.ui.common.ChoiceRow
 import app.glaida.ui.common.SettingsState
 import app.glaida.ui.common.count
 import app.glaida.ui.folders.ago
+import app.glaida.ui.player.EqualizerPage
 import app.glaida.update.UpdateResult
 import app.glaida.update.YtDlpUpdater
 import com.yausername.youtubedl_android.YoutubeDL
@@ -521,6 +523,7 @@ private val playerSizes = listOf("full" to "Full screen", "sheet" to "Sheet")
 
 @Composable
 private fun PlayerPage() {
+    var equalizer by rememberSaveable { mutableStateOf(false) }
     GroupCard("Player") {
         ChoiceRow("Style", P.playerStyle, playerStyles)
         ChoiceRow("Size", P.playerSize, playerSizes)
@@ -530,7 +533,9 @@ private fun PlayerPage() {
         )
         SwitchRow("Match colors to the cover", P.playerCoverColors)
         SwitchRow("Show volume slider", P.playerVolume)
+        RowScaffold("Equalizer", onOff(LocalSettingsState.current[P.eqOn]), onClick = { equalizer = true })
     }
+    if (equalizer) EqualizerPage(onDismiss = { equalizer = false })
 }
 
 @OptIn(ExperimentalLayoutApi::class)

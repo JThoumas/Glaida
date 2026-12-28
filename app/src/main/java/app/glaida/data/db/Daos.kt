@@ -259,3 +259,16 @@ interface CommandDao {
     @Delete
     suspend fun delete(t: CommandTemplate)
 }
+
+@Dao
+interface EqPresetDao {
+    @Query("SELECT * FROM eq_presets ORDER BY name COLLATE NOCASE, id")
+    fun observeAll(): Flow<List<EqPreset>>
+
+    /** Adds a preset, or replaces the one with the same id. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(p: EqPreset): Long
+
+    @Query("DELETE FROM eq_presets WHERE id = :id")
+    suspend fun delete(id: Long)
+}
