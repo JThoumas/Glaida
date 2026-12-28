@@ -132,10 +132,10 @@ object P {
     // Player
     val playerStyle = str("player_style", "modern")          // modern | classic
     val playerSize = str("player_size", "full")              // full | sheet
+    val playerInfo = str("player_info", "quality")          // the ids in PlayerInfo
     val playerBackground = str("player_background", "gradient") // gradient | solid | black
     val playerCoverColors = bool("player_cover_colors", true)
     val playerVolume = bool("player_volume", true)
-    val playerInfo = str("player_info", "quality")          // the ids in PlayerInfo
     val playMode = str("play_mode", "folder_once")           // the ids in PlayMode
     val eqOn = bool("eq_on", false)
     val eqSetup = str("eq_setup", "")                        // an EqSetup as JSON
