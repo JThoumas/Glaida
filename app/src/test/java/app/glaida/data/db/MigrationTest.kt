@@ -202,6 +202,9 @@ class MigrationTest {
             dao.save(EqPreset(id, "c", true, profile))
             dao.delete(id + 1)
             assertEquals(listOf(EqPreset(id, "c", true, profile)), dao.observeAll().first())
+            dao.rename(id, "d")
+            dao.rename(id + 1, "deleted before")
+            assertEquals(listOf(EqPreset(id, "d", true, profile)), dao.observeAll().first())
         }
     }
 }

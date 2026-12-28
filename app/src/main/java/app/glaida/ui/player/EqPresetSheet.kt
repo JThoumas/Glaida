@@ -93,7 +93,7 @@ internal fun EqPresetSheet(setup: EqSetup, saved: List<EqPreset>, onDismiss: () 
     renaming?.let { p ->
         NameDialog("Rename preset", p.name, { checkPresetName(it, setup.advanced, saved, p) }, onDismiss = { renaming = null }) { name, _ ->
             renaming = null
-            io.launch { dao.save(p.copy(name = name)) }
+            io.launch { dao.rename(p.id, name) }
         }
     }
     deleting?.let { p ->

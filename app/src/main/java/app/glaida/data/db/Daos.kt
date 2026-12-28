@@ -269,6 +269,10 @@ interface EqPresetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(p: EqPreset): Long
 
+    /** Unlike [save], this doesn't bring back a preset that was deleted. */
+    @Query("UPDATE eq_presets SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
     @Query("DELETE FROM eq_presets WHERE id = :id")
     suspend fun delete(id: Long)
 }
