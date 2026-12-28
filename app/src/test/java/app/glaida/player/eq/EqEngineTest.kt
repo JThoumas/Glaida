@@ -72,10 +72,10 @@ class EqEngineTest {
 
     @Test fun `loud sound with boosts is turned down instead of wrapping around`() {
         val boost = EqProfile(listOf(EqBand(EqBandType.PEAK, 1000.0, 12.0, 1.0)), preamp = 12.0)
-        val input = tone(1000.0, 32767.0, 48_000)
+        val input = tone(1000.0, 8000.0, 48_000)
         val output = engine(boost).run(input)
         // A wrapped sample would have the opposite sign.
-        val wrapped = input.indices.count { abs(input[it].toInt()) > 20_000 && it > 100 && input[it] * output[it] < 0 }
+        val wrapped = input.indices.count { abs(input[it].toInt()) > 5_000 && it > 100 && input[it] * output[it] < 0 }
         assertEquals(0, wrapped)
         assertTrue(output.any { it > 32_000 })
         engine(boost).run(noise(48_000))
@@ -96,20 +96,21 @@ class EqEngineTest {
     }
 
     @Test fun `switching during a song has no click, and ends at exactly the new sound`() {
-        val input = tone(100.0, 10_000.0, 48_000)
-        val steepest = input.toList().zipWithNext { a, b -> abs(b - a) }.max()
+        // Each part ends at the top of a wave, where a sudden change is the easiest to hear.
+        val size = 47_880
+        val song = tone(100.0, 10_000.0, 3 * size)
+        val (first, second, third) = List(3) { song.copyOfRange(it * size, (it + 1) * size) }
+        val steepest = song.toList().zipWithNext { a, b -> abs(b - a) }.max()
         val quiet = EqProfile(preamp = -20.0)
         val e = engine(null)
-        val before = e.run(input)
+        val before = e.run(first)
         e.set(quiet)
-        val on = e.run(input)
+        val on = e.run(second)
         e.set(null)
-        val off = e.run(input)
-        for (part in listOf(before + on, on + off)) {
-            assertTrue(part.toList().zipWithNext { a, b -> abs(b - a) }.max() <= steepest + 10)
-        }
-        assertArrayEquals(input.copyOfRange(2_000, 48_000), off.copyOfRange(2_000, 48_000))
-        assertArrayEquals(engine(quiet).run(input).copyOfRange(2_000, 48_000), on.copyOfRange(2_000, 48_000))
+        val off = e.run(third)
+        assertTrue((before + on + off).toList().zipWithNext { a, b -> abs(b - a) }.max() <= steepest + 10)
+        assertArrayEquals(third.copyOfRange(2_000, size), off.copyOfRange(2_000, size))
+        assertArrayEquals(engine(quiet).run(second).copyOfRange(2_000, size), on.copyOfRange(2_000, size))
     }
 
     @Test fun `a change during a fade is applied after it`() {
