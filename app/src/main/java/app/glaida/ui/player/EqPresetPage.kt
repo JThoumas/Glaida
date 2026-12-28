@@ -132,7 +132,7 @@ internal fun EqPresetPage(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -
             Column(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).imePadding()) {
                 OutlinedTextField(
                     query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.Gutter), singleLine = true, shape = MaterialTheme.shapes.extraLarge,
-                    placeholder = { Text("Search your headphones") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    placeholder = { Text("Search presets and headphones") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     // Autocorrect would change names such as "HD".
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
                     trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, "Clear") } }),
