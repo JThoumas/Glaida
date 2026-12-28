@@ -22,8 +22,8 @@ import app.glaida.MainActivity
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
 import app.glaida.player.eq.EqAudioProcessor
-import app.glaida.player.eq.EqProfile
 import app.glaida.player.eq.EqRenderersFactory
+import app.glaida.player.eq.EqSetup
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CancellationException
@@ -72,8 +72,8 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch {
-            (application as GlaidaApp).settings.flow.map { if (it[P.eqOn]) it[P.eqProfile] else null }.distinctUntilChanged()
-                .collect { equalizer.profile = it?.let(EqProfile::decode) }
+            (application as GlaidaApp).settings.flow.map { if (it[P.eqOn]) it[P.eqSetup] else null }.distinctUntilChanged()
+                .collect { equalizer.profile = it?.let(EqSetup::decode)?.profile }
         }
 
         // Here and not in the UI, so songs that start in the background count too.

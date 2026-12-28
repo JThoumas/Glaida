@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.BottomSheetDefaults
@@ -109,11 +110,13 @@ internal fun PlayerPanel(
     // The song it was opened for.
     var menu by rememberSaveable { mutableStateOf<String?>(null) }
     menu?.let { SongMenu(it, onFolder, onDismiss = { menu = null }) }
+    var equalizer by rememberSaveable { mutableStateOf(false) }
+    if (equalizer) EqualizerPage(onDismiss = { equalizer = false })
 
     Layout(
         listOf(
             { if (path != null && sheet) Scrim(state) },
-            { if (path != null) Panel(state, np, path, drag, sheet, classic, onMenu = { menu = path }) },
+            { if (path != null) Panel(state, np, path, drag, sheet, classic, onEqualizer = { equalizer = true }, onMenu = { menu = path }) },
             navigationBar,
         ),
     ) { (scrims, panels, bars), c ->
@@ -170,7 +173,10 @@ private fun Scrim(state: PlayerOverlayState) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Panel(state: PlayerOverlayState, np: NowPlaying, path: String, drag: MiniPlayerDrag, sheet: Boolean, classic: Boolean, onMenu: () -> Unit) {
+private fun Panel(
+    state: PlayerOverlayState, np: NowPlaying, path: String, drag: MiniPlayerDrag, sheet: Boolean, classic: Boolean,
+    onEqualizer: () -> Unit, onMenu: () -> Unit,
+) {
     val player = LocalPlayer.current
     val scope = rememberCoroutineScope()
     val cover = rememberCover(path)
@@ -198,7 +204,7 @@ private fun Panel(state: PlayerOverlayState, np: NowPlaying, path: String, drag:
             },
             {
                 if (ready || state.visible) CompositionLocalProvider(LocalContentColor provides colors.content) {
-                    PanelContents(state, sheet, onMinimize = { scope.launch { state.go(false) } }, onMenu) {
+                    PanelContents(state, sheet, onMinimize = { scope.launch { state.go(false) } }, onEqualizer, onMenu) {
                         if (classic) ClassicPlayer(np, colors, state, flight) else ModernPlayer(np, colors, state, flight)
                     }
                 }
@@ -231,7 +237,9 @@ private fun Panel(state: PlayerOverlayState, np: NowPlaying, path: String, drag:
 
 /** Everything of the open player except its background: the row at the top, and the [design] in the rest. */
 @Composable
-private fun PanelContents(state: PlayerOverlayState, sheet: Boolean, onMinimize: () -> Unit, onMenu: () -> Unit, design: @Composable () -> Unit) {
+private fun PanelContents(
+    state: PlayerOverlayState, sheet: Boolean, onMinimize: () -> Unit, onEqualizer: () -> Unit, onMenu: () -> Unit, design: @Composable () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         .only(if (sheet) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical)
@@ -244,14 +252,15 @@ private fun PanelContents(state: PlayerOverlayState, sheet: Boolean, onMinimize:
         .scrollsPlayer(state)
         .windowInsetsPadding(insets)
     val minimize = @Composable { IconButton(onMinimize) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimize player") } }
+    val sound = @Composable { IconButton(onEqualizer) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
     val more = @Composable { IconButton(onMenu) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
     // On its side, the height is what's short.
     if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(modifier) {
         Box(Modifier.fillMaxHeight().padding(4.dp)) { minimize() }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { design() }
-        Box(Modifier.fillMaxHeight().padding(4.dp)) { more() }
+        Column(Modifier.fillMaxHeight().padding(4.dp)) { more(); sound() }
     } else Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.SpaceBetween) { minimize(); more() }
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.SpaceBetween) { minimize(); Row { sound(); more() } }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { design() }
     }
 }

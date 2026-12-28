@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import java.nio.ByteBuffer
 
 /**
@@ -62,5 +63,12 @@ class EqRenderersFactory(context: Context, private val equalizer: AudioProcessor
         DefaultAudioSink.Builder(context)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .setAudioProcessors(arrayOf(equalizer))
+            // Half of Media3's default. What's in the buffer already went through the equalizer, so a change is heard after it.
+            .setAudioTrackBufferSizeProvider(
+                DefaultAudioTrackBufferSizeProvider.Builder()
+                    .setMinPcmBufferDurationUs(BUFFER_US).setTargetPcmBufferDurationUs(BUFFER_US).setMaxPcmBufferDurationUs(BUFFER_US).build(),
+            )
             .build()
+
+    private companion object { const val BUFFER_US = 250_000 }
 }

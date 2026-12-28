@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Share
@@ -58,7 +59,7 @@ import app.glaida.ui.folders.TransferSheet
 import kotlinx.coroutines.launch
 import java.io.File
 
-private enum class Step { Menu, Move, Copy, Info, Edit, Delete }
+private enum class Step { Menu, Move, Copy, Info, Edit, Equalizer, Delete }
 
 /** What the three dots in the player offer for the song at [path], which stays the same if the next song starts meanwhile. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,6 +93,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
                 MenuRow("Song info", Icons.Rounded.Info) { leave { step = Step.Info } }
                 val canEdit = remember(file) { TagWriter.canEdit(file.name) }
                 MenuRow("Edit tags", Icons.Rounded.Edit, whyOff = CANT_EDIT.takeIf { !canEdit }) { leave { step = Step.Edit } }
+                MenuRow("Equalizer", Icons.Rounded.Equalizer) { leave { step = Step.Equalizer } }
                 MenuRow("Delete", Icons.Rounded.Delete) { leave { step = Step.Delete } }
                 MenuRow("Close player", Icons.Rounded.Close) { leave { onDismiss(); player.close() } }
             }
@@ -99,6 +101,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
         Step.Move, Step.Copy -> TransferSheet(remember { Transfer(listOf(file), copy = step == Step.Copy) }, onDismiss)
         Step.Info -> SongInfoSheet(file, folder?.let { { onDismiss(); onFolder(it.id) } }, onDismiss)
         Step.Edit -> EditTagsPage(remember(file) { listOf(file) }, onDismiss)
+        Step.Equalizer -> EqualizerPage(onDismiss)
         Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
     }
 }
