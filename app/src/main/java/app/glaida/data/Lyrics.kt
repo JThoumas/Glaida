@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
+import java.util.Locale
 
 /**
  * The lyrics of a song, from its tags or from a file next to it. Glaida never looks them up online. If they're [timed],
@@ -30,10 +31,8 @@ data class Lyrics(val lines: List<Line>, val timed: Boolean) {
         private val wordTime = Regex("""<$TIME>|\[$TIME]""")
         private val spaces = Regex("""[ \t]+""")
         private val offset = Regex("""^\s*\[offset:\s*([+-]?\d{1,9})\s*]\s*$""", RegexOption.IGNORE_CASE)
-        /** Such as "[ar:Someone]". */
-        private val info = Regex("""^\s*\[[a-z#][a-z_]*:.*]\s*$""", RegexOption.IGNORE_CASE)
-        /** Plain lyrics can have headings such as "[Chorus: Someone]", so there only the usual names count. */
-        private val knownInfo = Regex("""^\s*\[(?:ar|al|ti|au|by|re|ve|la|id|tool|length|offset|#):.*]\s*$""", RegexOption.IGNORE_CASE)
+        /** Such as "[ar:Someone]". Only the usual names count, because lyrics can have headings such as "[Chorus: Someone]". */
+        private val info = Regex("""^\s*\[(?:ar|al|ti|au|by|re|ve|la|id|tool|length|offset|#):.*]\s*$""", RegexOption.IGNORE_CASE)
 
         /** Lyrics as plain text or in the LRC format. Null when there's nothing to show. */
         fun parse(text: String): Lyrics? {
@@ -50,7 +49,7 @@ data class Lyrics(val lines: List<Line>, val timed: Boolean) {
             val lines = found.flatMap { (at, words) -> at.map { Line(it, words.toString().trim()) } }.sortedBy { it.timeMs }
             // Plain lyrics can be saved with the same time on every line.
             return if (lines.size == 1 || lines.distinctBy { it.timeMs }.size > 1) Lyrics(lines, timed = true).takeIf { l -> l.lines.any { it.text.isNotEmpty() } }
-            else plain(if (lines.isEmpty()) rows.filterNot(knownInfo::matches) else lines.map { it.text })
+            else plain(if (lines.isEmpty()) rows.filterNot(info::matches) else lines.map { it.text })
         }
 
         private fun plain(rows: List<String>): Lyrics? = rows.map { it.trimEnd() }
@@ -79,13 +78,20 @@ data class Lyrics(val lines: List<Line>, val timed: Boolean) {
             return text.removePrefix("\uFEFF")
         }
 
-        /** The LRC file of [mediaName] among the folder's [siblings]: "Song.lrc", or else one with a language, as "Song.en.lrc". */
-        internal fun find(mediaName: String, siblings: Collection<String>): String? {
+        /**
+         * The LRC files of [mediaName] among the folder's [siblings], the best one first: "Song.lrc", then those with a
+         * language, as "Song.en.lrc", where the phone's own [language] goes before the others.
+         */
+        internal fun find(mediaName: String, siblings: Collection<String>, language: String = Locale.getDefault().language): List<String> {
             val base = MediaFiles.baseName(mediaName)
             val files = siblings.filter { it.substringAfterLast('.', "").equals("lrc", ignoreCase = true) }.sorted()
-            files.firstOrNull { MediaFiles.baseName(it) == base }?.let { return it }
             val songs = siblings.filter(MediaFiles::isMedia).mapTo(hashSetOf(), MediaFiles::baseName)
-            return files.firstOrNull { f -> MediaFiles.baseName(f).let { it !in songs && it.replace(MediaDelete.LANGUAGE, "") == base } }
+            val (own, others) = files.filter { f ->
+                MediaFiles.baseName(f).let { it == base || (it !in songs && it.replace(MediaDelete.LANGUAGE, "") == base) }
+            }.partition { MediaFiles.baseName(it) == base }
+            return own + others.sortedByDescending {
+                MediaFiles.baseName(it).removePrefix("$base.").substringBefore('-').equals(language, ignoreCase = true)
+            }
         }
 
         /** Timed lyrics are better than plain ones, and the song's own tags better than a file. */
@@ -98,10 +104,16 @@ data class Lyrics(val lines: List<Line>, val timed: Boolean) {
             if (file?.timed == true) file else own ?: file
         }
 
+        /** The first file with timed lyrics, or else the first one with any. */
         private fun file(song: File): Lyrics? {
-            val name = find(song.name, song.parentFile?.list()?.toList().orEmpty()) ?: return null
-            val f = File(song.parentFile, name)
-            return runCatching { f.takeIf { it.length() <= MAX_BYTES }?.readBytes() }.getOrNull()?.let { parse(decode(it)) }
+            var plain: Lyrics? = null
+            for (name in find(song.name, song.parentFile?.list()?.toList().orEmpty())) {
+                val f = File(song.parentFile, name)
+                val lyrics = runCatching { f.takeIf { it.length() <= MAX_BYTES }?.readBytes() }.getOrNull()?.let { parse(decode(it)) }
+                if (lyrics?.timed == true) return lyrics
+                plain = plain ?: lyrics
+            }
+            return plain
         }
     }
 }

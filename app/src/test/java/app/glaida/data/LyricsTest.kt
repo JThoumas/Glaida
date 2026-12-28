@@ -56,6 +56,13 @@ class LyricsTest {
         assertEquals(listOf(1_000L to "a\nmore", 2_000L to "b"), lines("intro\n[00:01.00]a\nmore\n[00:02.00]b"))
     }
 
+    @Test fun `a heading between timed lines stays, information about the song doesn't`() {
+        assertEquals(
+            listOf(1_000L to "a\n[Chorus: Someone]", 2_000L to "b"),
+            lines("[00:01.00]a\n[Chorus: Someone]\n[by:Nobody]\n[00:02.00]b"),
+        )
+    }
+
     @Test fun `text without any times is plain, with its headings and gaps`() {
         val l = Lyrics.parse("\uFEFF\n[Verse 1]\r\nla la  \r\n\r\n[Chorus: Everyone]\rla\n\n")!!
         assertFalse(l.timed)
@@ -93,11 +100,14 @@ class LyricsTest {
         assertEquals("", Lyrics.decode(ByteArray(0)))
     }
 
-    @Test fun `the file with the song's own name goes first, then one with a language`() {
-        assertEquals("One.LRC", Lyrics.find("One.mp3", listOf("One.en.lrc", "One.LRC", "One.mp3", "Two.lrc")))
-        assertEquals("One.de.lrc", Lyrics.find("One.mp3", listOf("One.en.lrc", "One.de.lrc", "One.srt", "One.mp3")))
-        assertNull(Lyrics.find("One.mp3", listOf("One.mp3", "One.jpg", "One more.lrc", "Two.lrc")))
-        assertNull("another song's", Lyrics.find("One.mp3", listOf("One.mp3", "One.en.mp3", "One.en.lrc")))
+    @Test fun `the file with the song's own name goes first, then the phone's language, then the others`() {
+        fun find(vararg siblings: String, language: String = "en") = Lyrics.find("One.mp3", siblings.toList(), language)
+        assertEquals(listOf("One.LRC", "One.en.lrc"), find("One.en.lrc", "One.LRC", "One.mp3", "Two.lrc"))
+        assertEquals(listOf("One.en.lrc", "One.de.lrc", "One.fr.lrc"), find("One.fr.lrc", "One.en.lrc", "One.de.lrc", "One.srt", "One.mp3"))
+        assertEquals(listOf("One.pt-BR.lrc", "One.en.lrc"), find("One.en.lrc", "One.pt-BR.lrc", "One.mp3", language = "pt"))
+        assertEquals("none in the phone's language", listOf("One.de.lrc", "One.fr.lrc"), find("One.fr.lrc", "One.de.lrc", "One.mp3"))
+        assertEquals(emptyList<String>(), find("One.mp3", "One.jpg", "One more.lrc", "Two.lrc"))
+        assertEquals("another song's", emptyList<String>(), find("One.mp3", "One.en.mp3", "One.en.lrc"))
     }
 
     private fun song(name: String = "song.mp3") = File(tmp.root, name).apply {
@@ -113,6 +123,15 @@ class LyricsTest {
         lrc.writeText("plain")
         assertEquals(listOf("La la", "la"), load(f)!!.lines.map { it.text })
         lrc.writeText("[00:01.00]timed")
+        assertEquals(listOf(Line(1_000, "timed")), load(f)!!.lines)
+    }
+
+    @Test fun `a timed file with a language wins over a plain one with the song's name`() {
+        val f = File(tmp.root, "none.mp3").apply { writeText("not a song") }
+        File(tmp.root, "none.lrc").writeText("plain")
+        val other = File(tmp.root, "none.en.lrc").apply { writeText("also plain") }
+        assertEquals(listOf("plain"), load(f)!!.lines.map { it.text })
+        other.writeText("[00:01.00]timed")
         assertEquals(listOf(Line(1_000, "timed")), load(f)!!.lines)
     }
 
