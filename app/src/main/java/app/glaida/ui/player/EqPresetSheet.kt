@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -56,10 +59,10 @@ internal fun checkPresetName(name: String, advanced: Boolean, saved: List<EqPres
     return if (renaming == null) PresetName.Replaces(old) else PresetName.Taken
 }
 
-/** The presets for the open tab, and the buttons to save, rename and delete the user's own. */
+/** The presets for the open tab, the way to those for headphones, and the buttons to save, rename and delete the user's own. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EqPresetSheet(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -> Unit, onSelect: (EqProfile) -> Unit) {
+internal fun EqPresetSheet(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -> Unit, onHeadphones: () -> Unit, onSelect: (EqProfile) -> Unit) {
     val dao = LocalApp.current.db.eqPresets()
     // Not the sheet's own scope, which ends when it closes.
     val io = LocalApp.current.appScope
@@ -69,14 +72,26 @@ internal fun EqPresetSheet(setup: EqSetup, saved: List<EqPreset>, onDismiss: () 
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<EqPreset?>(null) }
     var deleting by remember { mutableStateOf<EqPreset?>(null) }
-    fun choose(profile: EqProfile) { scope.launch { sheet.hide() }.invokeOnCompletion { if (it == null) { onDismiss(); onSelect(profile) } } }
+    val headphone = setup.unsavedHeadphone(saved)
+    val headphoneHeard = headphone != null && headphone == setup.heardHeadphone
+    fun close(then: () -> Unit) { scope.launch { sheet.hide() }.invokeOnCompletion { if (it == null) { onDismiss(); then() } } }
+    fun choose(profile: EqProfile) = close { onSelect(profile) }
 
     ModalBottomSheet(onDismiss, sheetState = sheet) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Dimens.Inner)) {
             Row(Modifier.fillMaxWidth().padding(start = Dimens.RowInset, end = Dimens.Inner), verticalAlignment = Alignment.CenterVertically) {
                 Text("Presets", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton({ adding = true }, enabled = current == null) { Text("Save current") }
+                TextButton({ adding = true }, enabled = current == null || headphoneHeard) { Text("Save current") }
             }
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { close(onHeadphones) }.padding(horizontal = Dimens.RowInset, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // As wide as the radio buttons below.
+                Icon(Icons.Rounded.Search, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                Text("Find your headphones", Modifier.padding(start = Dimens.Gutter), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            headphone?.let { PresetRow(it.name, headphoneHeard, { choose(it.profile) }) }
             EqSetup.builtIn(setup.advanced).forEach { (name, profile) -> PresetRow(name, name == current, { choose(profile) }) }
             saved.filter { it.advanced == setup.advanced }.forEach { p ->
                 PresetRow(p.name, p.name == current, { choose(p.profile) }) {
@@ -86,7 +101,7 @@ internal fun EqPresetSheet(setup: EqSetup, saved: List<EqPreset>, onDismiss: () 
             }
         }
     }
-    if (adding) NameDialog("Save preset", "", { checkPresetName(it, setup.advanced, saved) }, onDismiss = { adding = false }) { name, check ->
+    if (adding) NameDialog("Save preset", if (headphoneHeard) headphone.name.take(40) else "", { checkPresetName(it, setup.advanced, saved) }, onDismiss = { adding = false }) { name, check ->
         adding = false
         io.launch { dao.save(EqPreset((check as? PresetName.Replaces)?.old?.id ?: 0, name, setup.advanced, setup.profile)) }
     }

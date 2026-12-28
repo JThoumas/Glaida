@@ -416,8 +416,28 @@ Material Color Utilities
                        https://github.com/material-foundation/material-color-utilities
 
 
-Logo in the app
----------------
+Headphone presets for the equalizer
+-----------------------------------
+
+OPRA (CC BY-SA 4.0), by the OPRA contributors, AutoEQ, oratory1990 and others
+  https://github.com/opra-project/OPRA
+  The data of 2026-12-23. The app names the author of each preset.
+  Glaida has it in another format (app/src/main/assets/headphones.tsv, made by
+  tools/headphones.py), without preamps, pictures, links, repeated presets and
+  presets that use other kinds of filters. That file has the same license. On the Simple tab, the
+  app calculates the sliders from the preset.
+  Glaida is not affiliated with or endorsed by OPRA or Roon Labs.
+  CC-BY-SA-4.0.txt
+
+Most of these presets come from AutoEq. OPRA names the MIT License for them, which
+is below.
+
+
+Logos in the app
+----------------
+
+OPRA logo, shown in the list of headphones, as OPRA asks for
+  https://github.com/opra-project/OPRA
 
 Opus logo, shown in the info of songs in this format (BSD-3-Clause)
   By Xiph.Org, from doc/opus_logo.svg in https://github.com/xiph/opus
@@ -425,13 +445,15 @@ Opus logo, shown in the info of songs in this format (BSD-3-Clause)
   opus.txt
 
 
-App libraries under the MIT License
------------------------------------
+App libraries and data under the MIT License
+-------------------------------------------
 
 MaterialKolor, Copyright (c) 2026 Jordon de Hoog
   https://github.com/jordond/MaterialKolor
 Colormath, Copyright 2021 AJ Alt
   https://github.com/ajalt/colormath
+AutoEq, Copyright (c) 2018-2022 Jaakko Pasanen
+  https://github.com/jaakkopasanen/AutoEq
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
