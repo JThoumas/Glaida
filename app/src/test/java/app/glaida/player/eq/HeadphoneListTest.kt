@@ -48,6 +48,23 @@ class HeadphoneListTest {
         assertEquals(listOf("AKG K371", "Samsung Galaxy Buds2"), names("oratory1990"))
     }
 
+    @Test fun `signs, spaces and accents in the source don't matter either`() {
+        val list = HeadphoneList.read(">One\nAutoEQ\tMeasured by Headphone.com Legacy\tP100,1,1\n>Two\nRenée\tRtings com target\tP100,1,1".byteInputStream())
+        for (query in listOf("headphone.com", "Headphonecom", "headphone com")) assertEquals(query, listOf("One"), list.search(query).map { it.name })
+        for (query in listOf("rtings.com", "renee")) assertEquals(query, listOf("Two"), list.search(query).map { it.name })
+        assertTrue(shipped.search("headphone.com").sumOf { it.presets.size } >= 300)
+    }
+
+    @Test fun `only the chosen preset is marked, also when another has the same source`() {
+        val headphone = HeadphoneList.read(">One\nAutoEQ\tMeasured by Rtings\tP100,1,1\nAutoEQ\tMeasured by Rtings\tP100,1.01,1".byteInputStream()).all.single()
+        val sliders = headphone.presets.map { SimpleEq.closest(it.profile) }
+        assertEquals("they can even have the same sliders", sliders[0], sliders[1])
+        for (advanced in listOf(false, true)) for (chosen in headphone.presets) {
+            val setup = EqSetup.decode(EqSetup(advanced).with(headphone, chosen).encode())
+            assertEquals(listOf(chosen), headphone.presets.filter { setup.heardHeadphone!!.isFrom(headphone, it) })
+        }
+    }
+
     @Test fun `every preset in the app can be read and used`() {
         assertTrue("${shipped.all.size}", shipped.all.size > 6000)
         for (h in shipped.all) for (p in h.presets) {

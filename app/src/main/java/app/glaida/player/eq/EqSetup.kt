@@ -28,7 +28,7 @@ data class EqSetup(
     /** On the Simple tab, with the sliders that come closest to the preset. */
     fun with(headphone: Headphone, preset: Headphone.Preset): EqSetup {
         val profile = if (advanced) preset.profile else SimpleEq.closest(preset.profile)
-        val new = EqHeadphone(headphone.name, preset.author, preset.details, profile)
+        val new = EqHeadphone(headphone.name, preset.author, preset.details, profile, preset.filters)
         return with(profile).let { if (advanced) it.copy(ownHeadphone = new) else it.copy(simpleHeadphone = new) }
     }
 

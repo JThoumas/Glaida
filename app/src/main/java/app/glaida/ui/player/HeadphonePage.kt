@@ -109,8 +109,7 @@ internal fun HeadphonePage(setup: EqSetup, onDismiss: () -> Unit, onSelect: (Hea
                         Text("No matches.", Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Gutter), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     items(found) { (headphone, preset) ->
-                        val selected = current != null && current.name == headphone.name && current.author == preset.author && current.details == preset.details
-                        HeadphoneRow(headphone, preset, selected) { onSelect(headphone, preset) }
+                        HeadphoneRow(headphone, preset, current?.isFrom(headphone, preset) == true) { onSelect(headphone, preset) }
                     }
                     if (query.isNotBlank()) item { AboutOpra() }
                 }

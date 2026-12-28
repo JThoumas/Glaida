@@ -4,16 +4,23 @@ import kotlinx.serialization.Serializable
 import java.io.InputStream
 import java.text.Normalizer
 
-/** A preset for a headphone that was chosen: which one, who made it, and the [profile] that it set. */
+/**
+ * A preset for a headphone that was chosen: which one, who made it, and the [profile] that it set. Its [filters] are the ones in the
+ * list, because some presets only differ in them, and the sliders can be the same for both.
+ */
 @Serializable
-data class EqHeadphone(val name: String, val author: String, val details: String, val profile: EqProfile)
+data class EqHeadphone(val name: String, val author: String, val details: String, val profile: EqProfile, val filters: String = "") {
+    fun isFrom(headphone: Headphone, preset: Headphone.Preset) =
+        name == headphone.name && author == preset.author && details == preset.details && filters == preset.filters
+}
 
 /** A headphone in the list, with the presets that people made for it. */
 class Headphone(val name: String, val presets: List<Preset>) {
     internal val key = searchKey(name)
 
     /** [details] says what it was made for or whose measurements it uses. */
-    class Preset(val author: String, val details: String, private val filters: String) {
+    class Preset(val author: String, val details: String, internal val filters: String) {
+        internal val key = searchKey(author + details)
         val profile by lazy(LazyThreadSafetyMode.NONE) { EqProfile(filters.split(' ').map(::band)).limited() }
 
         val source get() = "$author · $details"
@@ -30,7 +37,7 @@ class HeadphoneList(val all: List<Headphone>) {
         return all.mapNotNull { headphone ->
             val rest = words.filter { it !in headphone.key }
             if (rest.isEmpty()) return@mapNotNull headphone
-            val presets = headphone.presets.filter { p -> rest.all { p.source.contains(it, ignoreCase = true) } }
+            val presets = headphone.presets.filter { p -> rest.all { it in p.key } }
             if (presets.isEmpty()) null else Headphone(headphone.name, presets)
         }.sortedWith(compareBy({ phrase !in it.key }, { it.key.length }))
     }
