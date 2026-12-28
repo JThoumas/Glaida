@@ -136,6 +136,8 @@ object P {
     val playerCoverColors = bool("player_cover_colors", true)
     val playerVolume = bool("player_volume", true)
     val playMode = str("play_mode", "folder_once")           // the ids in PlayMode
+    val eqOn = bool("eq_on", false)
+    val eqProfile = str("eq_profile", "")                    // an EqProfile as JSON
 
     // Default folders (Settings > General). -1 = the last used one.
     val defaultAudioDestination = long("default_audio_destination", -1L)
