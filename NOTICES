@@ -1,7 +1,7 @@
 Glaida third-party notices
 ==========================
 
-Glaida is licensed under the GNU General Public License, version 3 (see LICENSE).
+Glaida is licensed under the GNU General Public License, version 3 only (see LICENSE).
 Its APKs also contain the software below, which keeps its own licenses. Library
 versions are in gradle/libs.versions.toml.
 
