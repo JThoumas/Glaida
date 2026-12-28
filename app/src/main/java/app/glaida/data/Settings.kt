@@ -135,6 +135,7 @@ object P {
     val playerBackground = str("player_background", "gradient") // gradient | solid | black
     val playerCoverColors = bool("player_cover_colors", true)
     val playerVolume = bool("player_volume", true)
+    val playerLyrics = bool("player_lyrics", true)
     val playMode = str("play_mode", "folder_once")           // the ids in PlayMode
     val eqOn = bool("eq_on", false)
     val eqSetup = str("eq_setup", "")                        // an EqSetup as JSON

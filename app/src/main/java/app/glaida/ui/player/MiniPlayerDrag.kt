@@ -22,9 +22,18 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
-/** A finger on the player: up and down moves [panel], and further down from the closed bar closes the player altogether. */
+/**
+ * A finger on the player: up and down moves [panel], and further down from the closed bar closes the player altogether.
+ * In the open player, up opens the page with the [lyrics], and down closes that first.
+ */
 @Stable
-class MiniPlayerDrag(private val panel: PlayerOverlayState) {
+class MiniPlayerDrag(private val panel: PlayerOverlayState, private val lyrics: PlayerOverlayState = PlayerOverlayState(false)) {
+    /** Whether swiping up in the open player does anything. */
+    var hasLyrics = false
+
+    /** Whether this drag moves the lyrics and not the player. Its first movement decides, null until then. */
+    private var onLyrics: Boolean? = null
+
     /** How far the bar is pulled down, in pixels. */
     var down by mutableFloatStateOf(0f)
         private set
@@ -50,6 +59,7 @@ class MiniPlayerDrag(private val panel: PlayerOverlayState) {
         animation?.cancel()
         panel.grab()
         fromBar = !opening
+        onLyrics = null
     }
 
     /**
@@ -57,6 +67,8 @@ class MiniPlayerDrag(private val panel: PlayerOverlayState) {
      * the part that's left over is a rounded number, and isn't always 0 when it should be.
      */
     fun dragBy(dy: Float) {
+        val page = onLyrics ?: (panel.settled && (lyrics.visible || (hasLyrics && dy < 0))).also { onLyrics = it }
+        if (page) { lyrics.dragBy(dy); return }
         if (dy > 0) {
             val rest = dy - panel.dragBy(dy)
             if (panel.progress == 0f) pull(rest)
@@ -77,6 +89,13 @@ class MiniPlayerDrag(private val panel: PlayerOverlayState) {
 
     /** The finger let go. A quick flick decides by its direction; otherwise half the bar is enough. Returns whether it's closed. */
     suspend fun stop(velocity: Float, flick: Float): Boolean {
+        if (onLyrics == true) {
+            coroutineScope {
+                if (!panel.open) launch { panel.go(true) } // It was caught just as it started to close.
+                lyrics.settle(velocity, flick)
+            }
+            return false
+        }
         if (down == 0f || panel.progress > 0f) {
             coroutineScope {
                 if (down > 0f) launch { slide(0f, 0f) } // The panel was opened while the bar was still sliding back.

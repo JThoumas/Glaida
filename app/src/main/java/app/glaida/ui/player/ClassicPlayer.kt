@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -101,7 +102,7 @@ private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: Pl
 
 /** The slider and the times below it. On its own, so that only this recomposes as the position moves. */
 @Composable
-private fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, name: ModeNameState) {
+internal fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, name: ModeNameState? = null) {
     val player = LocalPlayer.current
     val pos = rememberPosition(player, np, smooth = state.settled, active = state.visible)
     // While dragging, the slider shows the drag position and seeks once on release.
@@ -132,7 +133,7 @@ private fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverla
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(time, style = MaterialTheme.typography.labelMedium, color = colors.dim)
-            ModeName(name, colors, Modifier.weight(1f))
+            if (name != null) ModeName(name, colors, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
             Text(total, style = MaterialTheme.typography.labelMedium, color = colors.dim)
         }
     }

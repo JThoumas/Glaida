@@ -180,6 +180,90 @@ class MiniPlayerDragTest {
         assertEquals(0f, d.down, 0f)
     }
 
+    /** The open player with its lyrics page, and a finger that has just started to drag. */
+    private fun page(lyrics: PlayerOverlayState, full: PlayerOverlayState = overlay(open = true), on: Boolean = true) =
+        MiniPlayerDrag(full, lyrics).apply { height = 100f; bar = 100f; hasLyrics = on; grab() }
+
+    @Test fun `swiping up in the open player opens the lyrics`() {
+        val full = overlay(open = true)
+        val lyrics = overlay()
+        val d = page(lyrics, full)
+        d.dragBy(-300f)
+        assertEquals(0.3f, lyrics.progress, 0.001f)
+        assertFalse(d.letGo())
+        assertTrue(lyrics.open)
+        assertEquals(1f, lyrics.progress, 0f)
+        assertEquals(1f, full.progress, 0f)
+    }
+
+    @Test fun `swiping down closes only the lyrics, however far it goes`() {
+        val full = overlay(open = true)
+        val lyrics = overlay(open = true)
+        val d = page(lyrics, full)
+        d.dragBy(1500f)
+        d.dragBy(200f)
+        assertFalse(d.letGo(velocity = 3000f))
+        assertEquals(0f, lyrics.progress, 0f)
+        assertEquals(1f, full.progress, 0f)
+        assertTrue(full.open)
+        d.grab()
+        d.dragBy(600f)
+        assertFalse(d.letGo())
+        assertFalse("the next one closes the player", full.open)
+    }
+
+    @Test fun `a swipe up that turns around doesn't pull the player down`() {
+        val full = overlay(open = true)
+        val lyrics = overlay()
+        val d = page(lyrics, full)
+        d.dragBy(-100f)
+        d.dragBy(600f)
+        assertFalse(d.letGo(velocity = 900f))
+        assertEquals(1f, full.progress, 0f)
+        assertFalse(lyrics.open)
+    }
+
+    @Test fun `a swipe down that turns around doesn't open the lyrics`() {
+        val full = overlay(open = true)
+        val lyrics = overlay()
+        val d = page(lyrics, full)
+        d.dragBy(100f)
+        d.dragBy(-600f)
+        assertFalse(d.letGo(velocity = -900f))
+        assertEquals(1f, full.progress, 0f)
+        assertEquals(0f, lyrics.progress, 0f)
+    }
+
+    @Test fun `opening the player in one long swipe stops at the player`() {
+        val full = overlay()
+        val lyrics = overlay()
+        val d = page(lyrics, full)
+        d.dragBy(-900f)
+        d.dragBy(-900f)
+        assertFalse(d.letGo(velocity = -900f))
+        assertTrue(full.open)
+        assertEquals(0f, lyrics.progress, 0f)
+    }
+
+    @Test fun `nothing happens with the lyrics turned off`() {
+        val full = overlay(open = true)
+        val lyrics = overlay()
+        val d = page(lyrics, full, on = false)
+        d.dragBy(-600f)
+        assertFalse(d.letGo(velocity = -900f))
+        assertEquals(0f, lyrics.progress, 0f)
+        assertEquals(1f, full.progress, 0f)
+    }
+
+    @Test fun `catching the player while it closes with its lyrics moves the player`() {
+        val full = overlay(open = true).apply { dragBy(200f) }
+        val lyrics = overlay(open = true)
+        val d = page(lyrics, full)
+        d.dragBy(-100f)
+        assertEquals(0.9f, full.progress, 0.001f)
+        assertEquals(1f, lyrics.progress, 0f)
+    }
+
     @Test fun `the speed is the finger's, and nothing once it rests`() {
         val speed = DragSpeed(100)
         for (i in 1..20) speed.add(-50f, 100L + i * 10)

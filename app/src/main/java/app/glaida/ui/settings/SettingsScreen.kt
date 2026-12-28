@@ -537,6 +537,7 @@ private fun PlayerPage() {
         )
         SwitchRow("Match colors to the cover", P.playerCoverColors)
         SwitchRow("Show volume slider", P.playerVolume)
+        SwitchRow("Lyrics", P.playerLyrics, "Swipe up in the player to see them")
     }
 }
 

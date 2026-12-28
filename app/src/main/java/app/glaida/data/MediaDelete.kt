@@ -7,7 +7,7 @@ object MediaDelete {
     private val COVERS = setOf("jpg", "jpeg", "webp", "png")
     private val SUBTITLES = setOf("srt", "vtt", "ass", "ssa", "lrc", "ttml", "srv1", "srv2", "srv3", "json3")
     /** yt-dlp puts the language before the ending, as in "Song.en.srt" or "Song.pt-BR.vtt". */
-    private val LANGUAGE = Regex("\\.[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$")
+    internal val LANGUAGE = Regex("\\.[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$")
 
     /** What deleting the media of a folder would remove. */
     data class Size(val media: Int, val extras: Int, val bytes: Long)
