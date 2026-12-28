@@ -1,5 +1,6 @@
 package app.glaida.player.eq
 
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The ten sliders of the Simple tab. They're filters like any others, only with a fixed frequency and width. */
@@ -26,6 +27,33 @@ object SimpleEq {
     /** [profile] if it fits the sliders, and otherwise the flat one. */
     fun fit(profile: EqProfile): EqProfile =
         if (profile.bands.map { it.hz } == HZ) profile(*DoubleArray(HZ.size) { snap(profile.bands[it].db) }) else FLAT
+
+    /** The sliders that sound most like [profile]. They're too coarse for the same sound, mainly with narrow filters. */
+    fun closest(profile: EqProfile): EqProfile {
+        // Not above the last slider, or it would be set too far to make up for its slope there.
+        val points = List(91) { 20 * (HZ.last() / 20).pow(it / 90.0) }
+        // How far off each point still is.
+        val rest = EqCurve(profile).let { curve -> DoubleArray(points.size) { curve.db(points[it]) } }
+        val steps = (-MAX_DB * 2).toInt()..(MAX_DB * 2).toInt()
+        val curves = HZ.map { hz ->
+            steps.map { step -> EqCurve(EqProfile(listOf(EqBand(EqBandType.PEAK, hz, step / 2.0, Q)))).let { curve -> DoubleArray(points.size) { curve.db(points[it]) } } }
+        }
+        val chosen = IntArray(HZ.size) { steps.indexOf(0) }
+        // Neighbors overlap, so each slider is set again until none gets better.
+        do {
+            var better = false
+            for ((i, options) in curves.withIndex()) {
+                val now = options[chosen[i]]
+                val errors = options.map { option -> rest.indices.sumOf { (rest[it] + now[it] - option[it]).pow(2) } }
+                val best = errors.indices.minBy { errors[it] }
+                if (errors[best] > errors[chosen[i]] - 1e-6) continue
+                for (p in rest.indices) rest[p] += now[p] - options[best][p]
+                chosen[i] = best
+                better = true
+            }
+        } while (better)
+        return profile(*DoubleArray(HZ.size) { steps.elementAt(chosen[it]) / 2.0 })
+    }
 
     /** The nearest value that a slider can have. */
     fun snap(db: Double): Double = (db.coerceIn(-MAX_DB, MAX_DB) * 2).roundToInt() / 2.0

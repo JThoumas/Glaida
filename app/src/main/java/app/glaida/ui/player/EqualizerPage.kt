@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -96,6 +97,7 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
     var setup by remember { mutableStateOf(EqSetup.decode(st[P.eqSetup])) }
     val saved by app.db.eqPresets().observeAll().collectAsState(null)
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
     /** The filter that's open for changes. */
     var open by rememberSaveable { mutableIntStateOf(-1) }
 
@@ -148,7 +150,11 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
                     }
                 }
             }
-            val preset = @Composable { PresetLine(setup, saved, onChoose = { choosing = true }) }
+            val preset = @Composable {
+                PresetLine(setup, saved, onChoose = { choosing = true })
+                val heard = setup.heardHeadphone
+                if (heard != null) HeadphoneCredit(heard, setup.advanced, Modifier.padding(start = Dimens.Gap, bottom = Dimens.Inner))
+            }
             val controls = @Composable {
                 if (setup.advanced) Filters(
                     setup.own, open, onOpen = { open = it }, onImport = { picker.launch(arrayOf("text/*", "application/octet-stream")) },
@@ -174,7 +180,11 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
                 }
             }
         }
-        if (choosing) EqPresetSheet(setup, saved.orEmpty(), onDismiss = { choosing = false }) { replace(setup.with(it)) }
+        if (choosing) EqPresetSheet(setup, saved.orEmpty(), onDismiss = { choosing = false }, onHeadphones = { searching = true }) { replace(setup.with(it)) }
+        if (searching) HeadphonePage(setup, onDismiss = { searching = false }) { headphone, preset ->
+            searching = false
+            scope.launch { replace(withContext(Dispatchers.Default) { setup.with(headphone, preset) }) }
+        }
     }
 }
 
@@ -188,7 +198,7 @@ private fun PresetLine(setup: EqSetup, saved: List<EqPreset>?, onChoose: () -> U
     // Empty for the moment until the saved ones are read, instead of a wrong name.
     val name = if (saved == null) "" else setup.presetName(saved) ?: "Custom"
     TextButton(onChoose, Modifier.semantics { contentDescription = "Preset: $name" }) {
-        Text(name)
+        Text(name, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Icon(Icons.Rounded.ArrowDropDown, null)
     }
 }
