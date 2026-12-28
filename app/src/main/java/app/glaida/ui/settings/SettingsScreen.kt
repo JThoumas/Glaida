@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
@@ -108,6 +109,7 @@ private val pages = listOf(
     Page("commands", "Custom commands", Icons.Rounded.Cloud),
     Page("ytdlp", "yt-dlp updates", Icons.Rounded.Update) { "Keeps downloads working when sites change" },
     Page("updates", "App updates", Icons.Rounded.SystemUpdate) { nameOf(appUpdateModes, it[P.appUpdateMode]) },
+    Page("equalizer", "Equalizer", Icons.Rounded.Equalizer) { onOff(it[P.eqOn]) },
     Page("player", "Player", Icons.Rounded.MusicNote) { "${nameOf(playerStyles, it[P.playerStyle])} · ${nameOf(playerSizes, it[P.playerSize])}" },
     Page("appearance", "Appearance", Icons.Rounded.Palette),
     Page("about", "About", Icons.Rounded.Info) { "Version ${BuildConfig.VERSION_NAME}" },
@@ -116,11 +118,14 @@ private val pages = listOf(
 @Composable
 fun SettingsHome(onOpen: (String) -> Unit) {
     val st = LocalSettingsState.current
+    var equalizer by rememberSaveable { mutableStateOf(false) }
     PageScaffold("Settings", onBack = null) {
         GroupCard {
-            pages.forEach { NavRow(it.title, it.summary(st), it.icon) { onOpen(it.id) } }
+            // The equalizer is the same page that opens over the player.
+            pages.forEach { NavRow(it.title, it.summary(st), it.icon) { if (it.id == "equalizer") equalizer = true else onOpen(it.id) } }
         }
     }
+    if (equalizer) EqualizerPage(onDismiss = { equalizer = false })
 }
 
 @Composable
@@ -523,7 +528,6 @@ private val playerSizes = listOf("full" to "Full screen", "sheet" to "Sheet")
 
 @Composable
 private fun PlayerPage() {
-    var equalizer by rememberSaveable { mutableStateOf(false) }
     GroupCard("Player") {
         ChoiceRow("Style", P.playerStyle, playerStyles)
         ChoiceRow("Size", P.playerSize, playerSizes)
@@ -533,9 +537,7 @@ private fun PlayerPage() {
         )
         SwitchRow("Match colors to the cover", P.playerCoverColors)
         SwitchRow("Show volume slider", P.playerVolume)
-        RowScaffold("Equalizer", onOff(LocalSettingsState.current[P.eqOn]), onClick = { equalizer = true })
     }
-    if (equalizer) EqualizerPage(onDismiss = { equalizer = false })
 }
 
 @OptIn(ExperimentalLayoutApi::class)
