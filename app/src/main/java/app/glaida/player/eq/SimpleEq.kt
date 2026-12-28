@@ -3,7 +3,7 @@ package app.glaida.player.eq
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** The ten sliders of the Simple tab. They're filters like any others, only with a fixed frequency and width. */
+/** The ten sliders of the Graphic tab. They're filters like any others, only with a fixed frequency and width. */
 object SimpleEq {
     const val MAX_DB = 12.0
     private const val Q = 1.41
@@ -24,9 +24,9 @@ object SimpleEq {
 
     fun profile(vararg db: Double) = EqProfile(HZ.mapIndexed { i, hz -> EqBand(EqBandType.PEAK, hz, db[i], Q) })
 
-    /** [profile] if it fits the sliders, and otherwise the flat one. */
+    /** [profile] if it fits the sliders, and otherwise the flat one. A preamp set by hand stays. */
     fun fit(profile: EqProfile): EqProfile =
-        if (profile.bands.map { it.hz } == HZ) profile(*DoubleArray(HZ.size) { snap(profile.bands[it].db) }) else FLAT
+        if (profile.bands.map { it.hz } == HZ) profile(*DoubleArray(HZ.size) { snap(profile.bands[it].db) }).copy(preamp = profile.preamp).limited() else FLAT
 
     /** The sliders that sound most like [profile]. They're too coarse for the same sound, mainly with narrow filters. */
     fun closest(profile: EqProfile): EqProfile {

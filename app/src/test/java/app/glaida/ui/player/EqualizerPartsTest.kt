@@ -2,6 +2,7 @@ package app.glaida.ui.player
 
 import app.glaida.data.db.EqPreset
 import app.glaida.player.eq.EqProfile
+import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -56,5 +57,14 @@ class EqualizerPartsTest {
         assertEquals(PresetName.Taken, checkPresetName("bass", false, saved))
         assertEquals("renaming never replaces", PresetName.Taken, checkPresetName("Other", false, saved, renaming = mine))
         assertEquals("other capitals", PresetName.New, checkPresetName("MINE", false, saved, renaming = mine))
+    }
+
+    @Test fun `a knob turns with the finger, on every side and past the seam`() {
+        assertEquals(90f, turned(Offset(0f, -50f), Offset(50f, 0f)), 0.01f)
+        assertEquals(-90f, turned(Offset(0f, 50f), Offset(50f, 0f)), 0.01f)
+        // On the left, the angle jumps from 180 to -180.
+        assertEquals(20f, turned(Offset(-50f, 8.816f), Offset(-50f, -8.816f)), 0.01f)
+        assertEquals(-20f, turned(Offset(-50f, -8.816f), Offset(-50f, 8.816f)), 0.01f)
+        assertEquals("next to the middle", 0f, turned(Offset(0.2f, 0f), Offset(0f, 50f)), 0f)
     }
 }

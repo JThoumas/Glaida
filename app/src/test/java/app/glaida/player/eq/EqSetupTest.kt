@@ -66,4 +66,11 @@ class EqSetupTest {
         // -0.0 would be another value than 0.0 in a comparison of profiles.
         assertEquals(0.0.toBits(), SimpleEq.snap(-0.1).toBits())
     }
+
+    @Test fun `a preamp set by hand is kept with the sliders`() {
+        val setup = EqSetup(simple = SimpleEq.PRESETS[1].second.copy(preamp = -3.0))
+        assertEquals(setup, EqSetup.decode(setup.encode()))
+        assertEquals(-3.0, setup.copyToAdvanced().own.preamp!!, 0.0)
+        assertEquals("not the preset anymore", null, setup.presetName(emptyList()))
+    }
 }
