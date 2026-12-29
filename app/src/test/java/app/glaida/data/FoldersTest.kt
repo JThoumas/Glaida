@@ -54,7 +54,12 @@ class FoldersTest {
 
     @Test fun `all of the last used that still fit`() {
         assertEquals(listOf(audio, any), Folders.preselect("audio", all, defaultId = -1, last = listOf(3, 2, 1, 99)))
-        assertEquals(listOf(any), Folders.preselect("audio", all, defaultId = 3, last = listOf(1, 3)))
+    }
+
+    @Test fun `the default comes with the others it was last used with`() {
+        assertEquals(listOf(audio, any), Folders.preselect("audio", all, defaultId = 3, last = listOf(1, 3)))
+        assertEquals(listOf(any), Folders.preselect("video", all, defaultId = 3, last = listOf(1, 3)))
+        assertEquals(listOf(any), Folders.preselect("audio", all, defaultId = 3, last = listOf(3)))
     }
 
     @Test fun `no folders`() = assertEquals(emptyList<Destination>(), Folders.preselect("audio", emptyList(), 1, listOf(1)))

@@ -270,8 +270,10 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
 }
 
 /** The folder to open for a download: the first one that still has a file of it. */
-private fun folderOf(t: TaskState, all: List<Destination>): Long =
-    t.options.folders.firstOrNull { f -> all.firstOrNull { it.id == f.id }?.let { t.isIn(Target(it)) } == true }?.id ?: t.options.destinationId
+private fun folderOf(t: TaskState, all: List<Destination>): Long {
+    val targets = all.map(::Target)
+    return t.options.folders.firstOrNull { t.isIn(it.id, targets) }?.id ?: t.options.destinationId
+}
 
 /** Download without the sheet, using remembered folders and the saved defaults. */
 private fun quickEnqueue(

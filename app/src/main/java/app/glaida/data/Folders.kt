@@ -11,10 +11,15 @@ object Folders {
     fun fits(kind: String, type: String): Boolean =
         type == "command" || kind == "any" || kind == (if (type == "video") "video" else "audio")
 
-    /** The folders to preselect: the default for this type, then the [last] used ones, then the first that fits. */
+    /**
+     * The folders to preselect: the default for this type, with the others if it was one of the [last] used ones. Without a
+     * default, all of the last used ones, or else the first that fits.
+     */
     fun preselect(type: String, all: List<Destination>, defaultId: Long, last: List<Long>): List<Destination> {
         val fits = all.filter { fits(it.kind, type) }
-        return fits.filter { it.id == defaultId }.ifEmpty { fits.filter { it.id in last } }.ifEmpty { fits.take(1) }
+        val default = fits.filter { it.id == defaultId }
+        val used = fits.filter { it.id in last }
+        return if (default.isEmpty() || default[0] in used) used.ifEmpty { fits.take(1) } else default
     }
 
     /** The folders that the last download of this [type] was saved to. */

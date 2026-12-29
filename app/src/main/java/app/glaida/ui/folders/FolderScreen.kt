@@ -102,8 +102,9 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
         app.downloads.tasks.map { all -> all.count { t -> !t.active && t.options.folders.any { it.id == id } } }.distinctUntilChanged()
     }.collectAsState(0)
     // Newest first, until they're dismissed, as on Home.
-    val tasks by remember(id, folder) {
-        app.downloads.tasks.map { all -> folder?.let(::Target)?.let { f -> all.filter { it.isIn(f) } }.orEmpty().reversed() }.distinctUntilChanged()
+    val tasks by remember(id, folders) {
+        val targets = folders.orEmpty().map(::Target)
+        app.downloads.tasks.map { all -> all.filter { it.isIn(id, targets) }.reversed() }.distinctUntilChanged()
     }.collectAsState(emptyList())
     // Null while loading.
     val linked by remember(id) { app.db.playlists().observeFor(id) }.collectAsState(null)

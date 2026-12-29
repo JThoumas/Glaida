@@ -9,6 +9,7 @@ class SeveralFoldersTest {
     private val music = Target(1, "Music", "/m", playlistSubfolder = false)
     private val podcasts = Target(2, "Podcasts", "/p", playlistSubfolder = false)
     private val mixes = Target(3, "Mixes", "/x", playlistSubfolder = true)
+    private val all = listOf(music, podcasts, mixes)
     private val options = DownloadOptions(
         type = "audio", destinationId = 9, destinationName = "Old", destinationPath = "/old", playlistSubfolder = false,
         saveThumbnail = false, embedThumbnail = false, sponsorBlock = false, subtitles = false, videoQuality = "best",
@@ -38,18 +39,32 @@ class SeveralFoldersTest {
 
     @Test fun `the card is in each folder that still has a file of it`() {
         val both = task("/m/A.m4a", "/p/A.m4a")
-        assertTrue(both.isIn(music)); assertTrue(both.isIn(podcasts)); assertFalse(both.isIn(mixes))
+        assertTrue(both.isIn(music.id, all)); assertTrue(both.isIn(podcasts.id, all)); assertFalse(both.isIn(mixes.id, all))
         val one = listOf(both).without(setOf("/m/A.m4a")).single()
-        assertFalse(one.isIn(music)); assertTrue(one.isIn(podcasts))
+        assertFalse(one.isIn(music.id, all)); assertTrue(one.isIn(podcasts.id, all))
         assertEquals(emptyList<TaskState>(), listOf(one).without(setOf("/p/A.m4a")))
     }
 
-    @Test fun `the card is in all folders while it's active or has no files`() {
-        assertTrue(task("/m/A.m4a", status = TaskStatus.Running).isIn(podcasts))
-        assertTrue(task(status = TaskStatus.Failed).isIn(podcasts))
+    @Test fun `a copy in a folder inside the other is only in that one`() {
+        val inner = Target(4, "Inner", "/m/Inner", playlistSubfolder = false)
+        val both = task("/m/A.m4a", "/M/inner/A.m4a", to = listOf(music, inner))
+        assertEquals("Music, Inner", both.savedTo)
+        assertTrue(both.isIn(1, all + inner)); assertTrue(both.isIn(4, all + inner))
+        val one = listOf(both).without(setOf("/m/A.m4a")).single()
+        assertFalse(one.isIn(1, all + inner)); assertTrue(one.isIn(4, all + inner))
     }
 
-    @Test fun `with one folder the card stays there, also if the song was moved`() = assertTrue(task("/x/A.m4a", to = listOf(music)).isIn(music))
+    @Test fun `a folder that was moved with its files keeps the card`() {
+        val t = listOf(task("/m/A.m4a", "/p/A.m4a")).moved(mapOf("/p/A.m4a" to "/q/A.m4a")).single()
+        assertTrue(t.isIn(2, listOf(music, podcasts.copy(path = "/q"))))
+    }
+
+    @Test fun `the card is in all folders while it's active or has no files`() {
+        assertTrue(task("/m/A.m4a", status = TaskStatus.Running).isIn(podcasts.id, all))
+        assertTrue(task(status = TaskStatus.Failed).isIn(podcasts.id, all))
+    }
+
+    @Test fun `with one folder the card stays there, also if the song was moved`() = assertTrue(task("/x/A.m4a", to = listOf(music)).isIn(music.id, all))
 
     @Test fun `the notification names the folders that got it`() {
         assertEquals("Saved to Music, Podcasts", summary(listOf(task("/m/A.m4a", "/p/A.m4a")))!!.title)
@@ -59,11 +74,11 @@ class SeveralFoldersTest {
     }
 
     @Test fun `says what became of songs that the first folder had`() {
-        val all = listOf("Music", "Podcasts", "Car")
+        val names = listOf("Music", "Podcasts", "Car")
         assertEquals("Already in Music", alreadyText(listOf("Music"), emptySet(), emptySet(), false))
         assertEquals("Already in Music, some items failed", alreadyText(listOf("Music"), emptySet(), emptySet(), true))
-        assertEquals("Already in Music, Podcasts, Car", alreadyText(all, emptySet(), emptySet(), false))
-        assertEquals("Already in Music, Car · copied to Podcasts", alreadyText(all, setOf("Podcasts"), emptySet(), false))
-        assertEquals("Already in Music, Podcasts", alreadyText(all, emptySet(), setOf("Car"), false))
+        assertEquals("Already in Music, Podcasts, Car", alreadyText(names, emptySet(), emptySet(), false))
+        assertEquals("Already in Music, Car · copied to Podcasts", alreadyText(names, setOf("Podcasts"), emptySet(), false))
+        assertEquals("Already in Music, Podcasts", alreadyText(names, emptySet(), setOf("Car"), false))
     }
 }

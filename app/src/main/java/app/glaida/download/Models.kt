@@ -167,10 +167,20 @@ data class TaskState(
 ) {
     val active get() = status == TaskStatus.Queued || status == TaskStatus.Running
 
-    /** Whether it belongs in the list of [folder]. One that was saved to several is only in those that still have a file of it. */
-    fun isIn(folder: Target): Boolean = options.folders.any { it.id == folder.id } &&
-        (active || options.alsoTo.isEmpty() || files.isEmpty() || files.any(folder::holds))
+    /**
+     * Whether it belongs in the list of the folder with this [id]. One that was saved to several is only in those that still have
+     * a file of it. [all] are the saved folders, with the paths they have now.
+     */
+    fun isIn(id: Long, all: List<Target>): Boolean = options.folders.any { it.id == id } &&
+        (active || options.alsoTo.isEmpty() || files.isEmpty() || having(all).any { it.id == id })
 
     /** The names of the folders that got it, which can be fewer than it was meant for. */
-    val savedTo get() = options.folders.filter { f -> options.alsoTo.isEmpty() || files.any(f::holds) }.joinToString { it.name }.ifEmpty { options.destinationName }
+    val savedTo get() = if (options.alsoTo.isEmpty()) options.destinationName else having(options.folders).joinToString { it.name }.ifEmpty { options.destinationName }
+
+    /** Its folders among [all] that have any of its files. With one inside another, a file is only in the inner one. */
+    private fun having(all: List<Target>): List<Target> {
+        val own = all.filter { f -> options.folders.any { it.id == f.id } }
+        val holders = files.mapNotNull { file -> own.filter { it.holds(file) }.maxByOrNull { it.path.length } }
+        return own.filter { it in holders }
+    }
 }
