@@ -623,7 +623,7 @@ class DownloadManager(
                 if (texts.isNotEmpty()) {
                     unsaved = withContext(NonCancellable) { app.addLyrics(texts.flatMap { (song, text) -> songs.getValue(song).map { it to text } }.toMap()) }
                     // The download doesn't wait for the copies from earlier.
-                    app.appScope.launch { app.addToCopies(texts) }
+                    app.appScope.launch { app.addToCopies(texts.keys) }
                 }
             }
             songs.entries.associate { (song, all) ->

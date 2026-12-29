@@ -55,7 +55,7 @@ fun GlaidaApp.saveLyrics(song: File, text: String, from: Lyrics.Source?) {
         fun say(what: String) = Toast.makeText(this@saveLyrics, what, Toast.LENGTH_LONG).show()
         val said = try { own.await() } finally { savingLyrics.merge(song.path, -1) { a, b -> (a + b).takeIf { it > 0 } } }
         if (said != LYRICS_SAVED || text.isBlank()) return@launch say(if (said == LYRICS_SAVED) "Lyrics removed" else said)
-        val copies = appScope.async { addToCopies(mapOf(song to text)) }
+        val copies = appScope.async { addToCopies(listOf(song)) }
         // Finding them can take a while the first time, and the song itself is saved already.
         val soon = withTimeoutOrNull(1000) { copies.await() }
         say(lyricsSavedText(soon ?: 0))
@@ -71,14 +71,16 @@ internal fun lyricsSavedText(copies: Int): String = LYRICS_SAVED + if (copies ==
 private val copyWork = Mutex()
 
 /**
- * Saves the lyrics in [texts] also for the copies of these songs in all of Glaida's folders, if they have none. Returns how
- * many got some. The songs themselves are done, so nothing that goes wrong here matters to them.
+ * Saves the lyrics of these [songs] also for their copies in all of Glaida's folders, if they have none. Returns how many got
+ * some. The songs themselves are done, so nothing that goes wrong here matters to them.
  */
-suspend fun GlaidaApp.addToCopies(texts: Map<File, String>): Int = copyWork.withLock {
+suspend fun GlaidaApp.addToCopies(songs: Collection<File>): Int = copyWork.withLock {
     try {
         val open = linkedMapOf<File, String>()
-        SongCopies.find(this, texts.keys, db.destinations().getAll().map { File(it.path) }).forEach { (song, copies) ->
-            copies.filter { Lyrics.load(it) == null }.forEach { open.putIfAbsent(it, texts.getValue(song)) }
+        SongCopies.find(this, songs, db.destinations().getAll().map { File(it.path) }).forEach { (song, copies) ->
+            // The ones it has now, because the user can have changed or removed them during the search.
+            val text = if (copies.isEmpty()) null else Lyrics.source(song)?.text
+            if (text != null) copies.filter { Lyrics.load(it) == null }.forEach { open.putIfAbsent(it, text) }
         }
         if (open.isEmpty()) 0 else open.size - addLyrics(open).size
     } catch (e: CancellationException) {
