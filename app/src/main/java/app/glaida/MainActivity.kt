@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -157,6 +158,18 @@ private const val FOLDER = "folder/{id}"
 internal fun selectedTab(route: String?, inFolders: Boolean): String? =
     if (route == FOLDER) "folders".takeIf { inFolders } else route.takeIf { r -> tabs.any { it.route == r } }
 
+/** Goes to the tab with this [route], to where it was left. Home always shows itself, and never a folder that was opened from it. */
+internal fun NavController.openTab(route: String) {
+    // It's always at the bottom. What lies on it is saved for the other tabs.
+    if (route == "home") { popBackStack("home", inclusive = false, saveState = true); return }
+    // Inside a folder, Folders leads to the list of folders and not back to this folder.
+    val up = route == "folders" && currentDestination?.route == FOLDER
+    if (!up || !popBackStack("folders", inclusive = false)) navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true; restoreState = !up
+    }
+}
+
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
@@ -213,14 +226,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
                     tabs.forEach { t ->
                         NavigationBarItem(
                             selected = tab == t.route,
-                            onClick = {
-                                // Inside a folder, Folders leads to the list of folders and not back to this folder.
-                                val up = t.route == "folders" && route == FOLDER
-                                if (!up || !nav.popBackStack("folders", inclusive = false)) nav.navigate(t.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true; restoreState = !up
-                                }
-                            },
+                            onClick = { nav.openTab(t.route) },
                             icon = { Icon(t.icon, null) }, label = { Text(t.label) },
                         )
                     }
