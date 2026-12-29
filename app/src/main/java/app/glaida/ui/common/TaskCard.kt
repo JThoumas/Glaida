@@ -59,7 +59,6 @@ import app.glaida.download.LyricsResult
 import app.glaida.download.TaskItem
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
-import app.glaida.ui.folders.DeleteFilesDialog
 import app.glaida.ui.theme.success
 import coil.compose.AsyncImage
 import java.io.File
