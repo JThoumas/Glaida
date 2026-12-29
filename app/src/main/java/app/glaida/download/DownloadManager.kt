@@ -333,11 +333,11 @@ class DownloadManager(
 
     /**
      * Ends a sync. Only a sync that got through counts as one, so a failure keeps the old "last synced" time. [names] are
-     * the names of the files yt-dlp told, by archive key, and [lyrics] is what to say about those of the new songs.
+     * the names of the files yt-dlp told, by archive key, and [lyrics] is what came of those of the new files, by path.
      */
     private suspend fun finishSync(
         task: TaskState, link: LinkedPlaylist, info: MediaInfo, o: DownloadOptions, result: PlaylistSync.Outcome, files: List<String>,
-        names: Map<String, String> = emptyMap(), lyrics: String? = null,
+        names: Map<String, String> = emptyMap(), lyrics: Map<String, LyricsResult> = emptyMap(),
     ) {
         val inFolder = filesFor(info, o)
         val songs = songs(info, link, inFolder, names)
@@ -352,7 +352,7 @@ class DownloadManager(
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
                 title = info.title, progress = 100f, files = files,
-                line = PlaylistSync.line(result, task.existing, deleted, lyrics),
+                line = PlaylistSync.line(result, task.existing, deleted, lyricsText(lyrics.values)), items = it.items.withLyrics(names, lyrics),
             )
         }
     }
@@ -524,23 +524,28 @@ class DownloadManager(
         val lyrics = getLyrics(task.id, o, produced)
         end(task.id) {
             val saved = savedText(produced.size, it.items, failure != null)
-            it.copy(status = TaskStatus.Done, progress = 100f, files = produced, line = listOfNotNull(saved, lyrics).joinToString(" · "))
+            val one = lyrics.values.singleOrNull().takeIf { _ -> !it.isPlaylist }
+            it.copy(
+                status = TaskStatus.Done, progress = 100f, files = produced, lyrics = one, items = it.items.withLyrics(names, lyrics),
+                // For one song, the card shows it with an icon.
+                line = listOfNotNull(saved, if (one == null) lyricsText(lyrics.values) else null).joinToString(" · "),
+            )
         }
     }
 
     /**
-     * Adds lyrics to the new [files], if [o] asks for them, and returns what to say about it. The songs are saved already, so
-     * nothing that goes wrong here makes the download fail.
+     * Adds lyrics to the new [files], if [o] asks for them, and returns what came of each song, by path. The songs are saved
+     * already, so nothing that goes wrong here makes the download fail.
      */
-    private suspend fun getLyrics(id: String, o: DownloadOptions, files: List<String>): String? {
-        if (!o.isAudio || !o.getLyrics) return null
-        val app = ctx.applicationContext as? GlaidaApp ?: return null
+    private suspend fun getLyrics(id: String, o: DownloadOptions, files: List<String>): Map<String, LyricsResult> {
+        if (!o.isAudio || !o.getLyrics) return emptyMap()
+        val app = ctx.applicationContext as? GlaidaApp ?: return emptyMap()
         val songs = files.map(::File).filter { MediaFiles.isMedia(it.name) }
         return try {
             // One that was downloaded before can still have its file with lyrics.
             val open = songs.filter { Lyrics.load(it) == null }
             val texts = linkedMapOf<File, String>()
-            var unsaved = 0
+            var unsaved = emptySet<File>()
             val found = try {
                 findLyrics(open, { LrcLib.song(ctx, it) }, LrcLib::search, texts) { n ->
                     val line = "Looking for lyrics…" + if (open.size > 1) " $n of ${open.size}" else ""
@@ -550,12 +555,12 @@ class DownloadManager(
                 // Also when it's canceled, because the songs are there and aren't looked up again.
                 if (texts.isNotEmpty()) unsaved = withContext(NonCancellable) { app.addLyrics(texts) }
             }
-            lyricsText(songs.size, found.without, found.failed + unsaved)
+            songs.associate { it.path to if (it in unsaved) LyricsResult.Failed else found.results[it] ?: LyricsResult.Saved }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w("DownloadManager", "Lyrics", e)
-            lyricsText(songs.size, 0, songs.size)
+            songs.associate { it.path to LyricsResult.Failed }
         }
     }
 

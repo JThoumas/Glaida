@@ -89,11 +89,18 @@ enum class ItemStatus {
     val open get() = this == Waiting || this == Downloading
 }
 
-/** One song or video of a playlist download. [index] is its place in the playlist, [key] its [PlaylistEntry.archiveKey]. */
+/** Whether a downloaded song has lyrics now. [None] if LRCLIB has no clear match, [Failed] if they couldn't be looked up or saved. */
+enum class LyricsResult { Saved, None, Failed }
+
+/**
+ * One song or video of a playlist download. [index] is its place in the playlist, [key] its [PlaylistEntry.archiveKey], and
+ * [lyrics] is null unless they were looked for.
+ */
 data class TaskItem(
     val index: Int, val title: String, val key: String?, val status: ItemStatus = ItemStatus.Waiting, val reason: String? = null,
+    val lyrics: LyricsResult? = null,
 ) {
-    fun reset() = copy(status = ItemStatus.Waiting, reason = null)
+    fun reset() = copy(status = ItemStatus.Waiting, reason = null, lyrics = null)
 }
 
 data class TaskState(
@@ -120,6 +127,8 @@ data class TaskState(
     val line: String = "",
     val error: String? = null,
     val files: List<String> = emptyList(),
+    /** For a single song, if its lyrics were looked for. In a playlist, each of the [items] has its own. */
+    val lyrics: LyricsResult? = null,
     /** The songs of a playlist. Empty until they're known. */
     val items: List<TaskItem> = emptyList(),
     /** [items] is every song it will try, and not only the ones that have started. */

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -52,9 +53,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.download.ItemStatus
+import app.glaida.download.LyricsResult
 import app.glaida.download.TaskItem
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
+import app.glaida.ui.theme.success
 import coil.compose.AsyncImage
 
 /**
@@ -113,10 +116,17 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
             }
             Text(
                 if (failed) t.error.orEmpty() else if (t.status == TaskStatus.Queued) "Waiting…" else t.line,
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = t.lyrics == null),
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (t.active) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
             )
+            t.lyrics?.let {
+                Text(
+                    if (it == LyricsResult.Failed) "Couldn't get lyrics" else "Lyrics",
+                    Modifier.padding(start = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                )
+                LyricsIcon(it, if (it == LyricsResult.Saved) "Saved" else if (it == LyricsResult.None) "None found" else null)
+            }
             // As far from the edge as the buttons above it.
             if (hasList) Icon(
                 if (unfolded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null,
@@ -172,8 +182,16 @@ private fun ItemRow(item: TaskItem) {
                 )
             }
         }
+        item.lyrics?.let {
+            LyricsIcon(it, if (it == LyricsResult.Saved) "Lyrics saved" else if (it == LyricsResult.None) "No lyrics found" else "Couldn't get lyrics")
+        }
     }
 }
+
+@Composable
+private fun LyricsIcon(result: LyricsResult, description: String?) =
+    if (result == LyricsResult.Saved) StatusIcon(Icons.Rounded.Check, description, MaterialTheme.colorScheme.success)
+    else StatusIcon(Icons.Rounded.Close, description, MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun StatusIcon(icon: ImageVector, description: String?, tint: Color) = Icon(icon, description, Modifier.size(18.dp), tint)

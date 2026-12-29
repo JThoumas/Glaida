@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.glaida.data.P
@@ -34,6 +35,9 @@ private fun paletteStyle(name: String) = when (name) {
     "mono" -> PaletteStyle.Monochrome
     else -> PaletteStyle.TonalSpot
 }
+
+/** For something that worked. The theme's own colors can be any, also red. */
+val ColorScheme.success: Color get() = if (surface.luminance() < 0.5f) Color(0xFF81C995) else Color(0xFF146C2E)
 
 @Composable
 fun GlaidaTheme(settings: Settings, content: @Composable () -> Unit) {
