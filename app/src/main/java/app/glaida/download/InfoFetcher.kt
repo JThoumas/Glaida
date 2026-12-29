@@ -23,7 +23,7 @@ import java.net.URI
 /** A text that is only an email address. archive.org names the uploader by theirs. Read by Kotlin and by yt-dlp (Python). */
 internal const val EMAIL_PATTERN = """[^@\s]+@[^@\s]+\.[^@\s]+"""
 
-private val YOUTUBE_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com")
+internal val YOUTUBE_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com")
 
 /** Whether [url] can only be one video, and no playlist. False when that can't be told from the link. */
 internal fun isSingleVideo(url: String): Boolean {
@@ -101,12 +101,20 @@ object InfoFetcher {
         return PlaylistSync.archiveKey(ie, id)
     }
 
+    private fun uploader(o: JsonObject): String? = listOf("uploader", "channel", "uploader_id").firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) }
+
+    /** The smallest picture that is sharp in a list. The sizes aren't always known, and the last one is the largest. */
+    private fun picture(e: JsonObject): String? {
+        val all = (e["thumbnails"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        return (all.firstOrNull { (it.num("width") ?: 0) >= 320 } ?: all.lastOrNull())?.str("url") ?: e.str("thumbnail")
+    }
+
     internal fun parse(url: String, o: JsonObject): MediaInfo {
         val isPlaylist = o.str("_type") == "playlist"
         val entries = if (isPlaylist) {
             ((o["entries"] as? JsonArray) ?: JsonArray(emptyList())).mapIndexedNotNull { i, e ->
                 val eo = e as? JsonObject ?: return@mapIndexedNotNull null
-                PlaylistEntry(i + 1, eo.str("title") ?: PlaylistEntry.untitled(i + 1), eo.num("duration") ?: 0, archiveKey(eo))
+                PlaylistEntry(i + 1, eo.str("title") ?: PlaylistEntry.untitled(i + 1), eo.num("duration") ?: 0, archiveKey(eo), picture(eo), uploader(eo))
             }
         } else emptyList()
         val thumb = o.str("thumbnail")
@@ -133,7 +141,7 @@ object InfoFetcher {
         return MediaInfo(
             url = if (isPlaylist) o.str("webpage_url") ?: url else url,
             title = o.str("title") ?: url,
-            uploader = listOf("uploader", "channel", "uploader_id").firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) } ?: "",
+            uploader = uploader(o) ?: "",
             thumbnail = thumb,
             durationSec = o.num("duration") ?: 0,
             isPlaylist = isPlaylist,

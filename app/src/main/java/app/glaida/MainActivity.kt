@@ -65,8 +65,8 @@ import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.theme.GlaidaTheme
 import kotlinx.coroutines.launch
 
-/** A link shared to Glaida. Not a data class: sharing the same link twice is two shares, each with its own sheet. */
-private class Share(val url: String) {
+/** A link shared to Glaida. The [id] is for sharing the same link twice: that's two shares, each with its own sheet. */
+private class Share(val url: String, val id: Long = System.nanoTime()) {
     /** Its download has started, though the sheet may still be closing. */
     var queued = false
 }
@@ -80,7 +80,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // A recreation (rotation, theme change) must not replay a share that was already handled.
-        shared = (if (savedInstanceState == null) extractUrl(intent) else savedInstanceState.getString(KEY_SHARED))?.let(::Share)
+        shared = if (savedInstanceState == null) extractUrl(intent)?.let { Share(it) }
+        else savedInstanceState.getString(KEY_SHARED)?.let { Share(it, savedInstanceState.getLong(KEY_SHARED_ID)) }
         if (savedInstanceState == null) folder = extractFolder(intent)
         val app = application as GlaidaApp
         setContent {
@@ -115,11 +116,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SHARED, shared?.takeIf { !it.queued }?.url)
+        shared?.takeIf { !it.queued }?.let {
+            outState.putString(KEY_SHARED, it.url)
+            outState.putLong(KEY_SHARED_ID, it.id)
+        }
     }
 
     companion object {
         private const val KEY_SHARED = "shared_url"
+        private const val KEY_SHARED_ID = "shared_id"
         const val ACTION_OPEN_FOLDER = "app.glaida.OPEN_FOLDER"
         const val EXTRA_FOLDER = "folder"
     }
@@ -259,9 +264,9 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
         } }
     }
 
-    // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet.
+    // Here and not in a screen, so a share opens it wherever the app was. The key gives each share its own sheet, also after turning the phone.
     shared?.let { share ->
-        key(share) {
+        key(share.id) {
             ConfigureSheet(
                 share.url, onDismiss = { onConsumed(share) }, onStarted = { share.queued = true },
                 // Home shows the download's progress.

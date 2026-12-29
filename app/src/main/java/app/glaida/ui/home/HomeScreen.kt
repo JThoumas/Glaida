@@ -85,6 +85,7 @@ import app.glaida.ui.player.rememberFileInfo
 import app.glaida.ui.player.rememberPlayFile
 import app.glaida.ui.sheet.ConfigureSheet
 import app.glaida.ui.sheet.defaultDestination
+import app.glaida.ui.sheet.rememberSheetLink
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Calendar
@@ -104,7 +105,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     var url by remember { mutableStateOf("") }
-    var sheetUrl by remember { mutableStateOf<String?>(null) }
+    val sheet = rememberSheetLink()
     val tasks by app.downloads.tasks.collectAsState()
     // Null while loading.
     val saved by app.db.destinations().observeAll().collectAsState(null)
@@ -118,7 +119,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     fun start(link: String) {
         val clean = link.trim()
         if (clean.isBlank()) return
-        if (st[P.configureBefore]) sheetUrl = clean else quickEnqueue(app, st.snapshot, clean, folders, onNeedFolder = onOpenFolders)
+        if (st[P.configureBefore]) sheet.open(clean) else quickEnqueue(app, st.snapshot, clean, folders, onNeedFolder = onOpenFolders)
     }
 
     /** Null when the folder is no longer saved in Glaida. */
@@ -223,8 +224,8 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
         }
     }
 
-    sheetUrl?.let { link ->
-        ConfigureSheet(link, onDismiss = { sheetUrl = null }, onQueued = { sheetUrl = null; url = "" })
+    sheet.url?.let { link ->
+        ConfigureSheet(link, onDismiss = sheet::close, onQueued = { sheet.close(); url = "" }, onStarted = { sheet.started = true })
     }
 }
 

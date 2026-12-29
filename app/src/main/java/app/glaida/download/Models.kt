@@ -56,7 +56,9 @@ data class FormatInfo(
 }
 
 /** [archiveKey] is the line yt-dlp writes to an archive file for this video, or null when it can't be known. */
-data class PlaylistEntry(val index: Int, val title: String, val durationSec: Long, val archiveKey: String? = null) {
+data class PlaylistEntry(
+    val index: Int, val title: String, val durationSec: Long, val archiveKey: String? = null, val thumbnail: String? = null, val uploader: String? = null,
+) {
     /** The playlist didn't give a title, so [title] is made up. */
     val isUntitled get() = title == untitled(index)
 
