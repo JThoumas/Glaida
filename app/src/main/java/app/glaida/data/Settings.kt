@@ -60,6 +60,7 @@ object P {
     val embedThumbnail = bool("embed_thumbnail", true)
     val cropArtwork = bool("crop_artwork", true)
     val embedMetadata = bool("embed_metadata", true)
+    val getLyrics = bool("get_lyrics", false)                // only for audio
 
     // Format
     val videoPreference = str("video_preference", "compat")  // compat | quality
@@ -197,6 +198,7 @@ internal fun MutablePreferences.remember(o: DownloadOptions) {
         this[P.audioFormat.key] = o.audioFormat
         this[P.audioConvert.key] = o.audioConvert
         this[P.audioQuality.key] = o.audioQuality
+        this[P.getLyrics.key] = o.getLyrics
     }
 }
 

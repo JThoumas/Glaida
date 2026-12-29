@@ -92,7 +92,7 @@ private class Loaded(val lyrics: Lyrics?, val whileSaving: Boolean)
 @Composable
 internal fun LyricsPage(
     np: NowPlaying, path: String, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, sheet: Boolean,
-    onEqualizer: () -> Unit, onMenu: () -> Unit, onAdd: () -> Unit, onClose: () -> Unit,
+    onEqualizer: () -> Unit, onMenu: () -> Unit, onAdd: (find: Boolean) -> Unit, onClose: () -> Unit,
 ) {
     val swipe = rememberSongSwipe(np.path)
     val comes = Modifier.graphicsLayer {
@@ -148,7 +148,7 @@ private val BUTTON = 48.dp
  * start of its lyrics, and keeps what it has loaded when it becomes the current song.
  */
 @Composable
-private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
+private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: (find: Boolean) -> Unit) {
     // Null while loading. Read again each time the page opens, because a file next to the song can be new.
     var loaded by remember { mutableStateOf<Loaded?>(null) }
     val saving = savingLyrics(path)
@@ -253,7 +253,7 @@ private fun PlainLines(lyrics: Lyrics, playing: Boolean, state: PlayerOverlaySta
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoLyrics(np: NowPlaying, playing: Boolean, saving: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
+private fun NoLyrics(np: NowPlaying, playing: Boolean, saving: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: (find: Boolean) -> Unit) {
     val ctx = LocalContext.current
     Column(
         Modifier.scrollsPlayer(state).verticalScroll(rememberScrollState()).fillMaxWidth().padding(horizontal = Dimens.Gutter * 2, vertical = Dimens.Gutter),
@@ -263,14 +263,15 @@ private fun NoLyrics(np: NowPlaying, playing: Boolean, saving: Boolean, colors: 
         if (saving) return@Column
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner, Alignment.CenterHorizontally)) {
             val button = ButtonDefaults.textButtonColors(contentColor = colors.accent)
-            // Both are about the current song, so they do nothing while a neighbor slides in.
-            TextButton({ if (playing) onAdd() }, colors = button) { Text("Add lyrics") }
+            // All are about the current song, so they do nothing while a neighbor slides in.
+            TextButton({ if (playing) onAdd(true) }, colors = button) { Text("Find lyrics") }
+            TextButton({ if (playing) onAdd(false) }, colors = button) { Text("Add lyrics") }
             TextButton({ if (playing) openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text("Open lyrics app") }
         }
     }
 }
 
-/** Searches for the lyrics in the browser that the user picks. Glaida itself never looks them up. */
+/** Searches for the lyrics in the browser that the user picks. */
 private fun openLyricsApp(ctx: Context, title: String, artist: String?) {
     val search = "https://www.google.com/search?q=" + Uri.encode(listOfNotNull(title, artist, "lyrics").joinToString(" "))
     val view = Intent(Intent.ACTION_VIEW, search.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
