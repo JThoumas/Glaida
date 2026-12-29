@@ -39,6 +39,7 @@ class SyncSummaryTest {
         assertEquals("Audio · 256 kbps · lyrics", summary(audio.copy(getLyrics = true), customFormat = true))
         assertEquals("Audio · M4A", summary(audio, customSorting = true))
         assertEquals("Audio · M4A", summary(audio.copy(audioQuality = ""), customSorting = true))
+        assertEquals("Audio", summary(audio.copy(audioQuality = ""), customFormat = true))
         assertEquals("Video · subtitles", summary(video, customFormat = true))
     }
 }

@@ -59,7 +59,7 @@ internal fun syncSummary(o: DownloadOptions, customFormat: Boolean, customSortin
         format,
         when {
             !o.isAudio || (customSorting && !converted) -> null
-            o.audioQuality.isBlank() -> "Original"
+            o.audioQuality.isBlank() -> if (customFormat && !converted) null else "Original"
             else -> "${o.audioQuality} kbps"
         },
         if (o.isAudio && o.getLyrics) "lyrics" else null,
