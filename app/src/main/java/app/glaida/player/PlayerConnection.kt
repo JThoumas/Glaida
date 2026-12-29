@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionError
@@ -42,6 +43,9 @@ data class NowPlaying(
     /** The songs that a swipe on the cover goes to. */
     val previousPath: String? = null,
     val nextPath: String? = null,
+    /** Which song of the queue it is, counted from 1 in the order they play, and how many there are. */
+    val place: Int = 0,
+    val count: Int = 0,
     val shuffle: Boolean = false,
     /** Goes up whenever the position jumps (a seek, from here or the notification), so the UI reads it again. */
     val jumps: Int = 0,
@@ -242,11 +246,20 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
             durationMs = p.duration.takeIf { it > 0 } ?: 0L,
             previousPath = pathAt(p.previousMediaItemIndex),
             nextPath = pathAt(p.nextMediaItemIndex),
+            place = placeInQueue(p),
+            count = p.mediaItemCount,
             shuffle = p.shuffleModeEnabled,
             jumps = jumps,
             connected = true,
         )
     }
+}
+
+/** Counted from 1, in the order that shuffle plays the songs if it's on. */
+internal fun placeInQueue(p: Player): Int {
+    val t = p.currentTimeline
+    return generateSequence(p.currentMediaItemIndex) { i -> t.getPreviousWindowIndex(i, Player.REPEAT_MODE_OFF, p.shuffleModeEnabled).takeIf { it != C.INDEX_UNSET } }
+        .take(p.mediaItemCount).count()
 }
 
 /** Says what happened to [count] songs, because the queue itself is nowhere to be seen. */

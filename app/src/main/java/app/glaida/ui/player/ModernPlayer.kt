@@ -2,8 +2,8 @@ package app.glaida.ui.player
 
 import androidx.compose.foundation.MarqueeDefaults
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.glaida.data.MediaQuality
 import app.glaida.data.Waveform
 import app.glaida.player.NowPlaying
 import app.glaida.ui.common.Dimens
@@ -112,7 +111,7 @@ private fun Transport(icon: ImageVector, label: String, size: Dp, enabled: Boole
     IconButton(onClick, Modifier.size(size), enabled = enabled) { Icon(icon, label, Modifier.size(size * 0.8f)) }
 }
 
-/** The waveform, with the times and the quality below it. */
+/** The waveform, with the times and the [InfoBubble] below it. */
 @Composable
 private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
     val player = LocalPlayer.current
@@ -132,7 +131,6 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState
         derivedStateOf { (scrub.value?.let { (it * duration).toLong() } ?: pos.longValue).coerceIn(0L, duration) / 1000 }
     }
     val total = formatDuration(np.durationMs / 1000).ifEmpty { "0:00" }
-    val quality = rememberQuality(np.path)
 
     WaveformBar(
         wave, position = { scrub.value ?: (pos.longValue.toFloat() / duration) }, color = colors.accent, enabled = np.durationMs > 0,
@@ -149,13 +147,10 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState
     )
     Row(Modifier.fillMaxWidth().padding(top = Dimens.Inner).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         val style = MaterialTheme.typography.labelLarge
-        Text(formatDuration(seconds).ifEmpty { "0:00" }, Modifier.weight(1f), style = style, color = colors.dim)
-        quality?.let(MediaQuality::full)?.takeIf { it.isNotEmpty() }?.let {
-            Text(
-                it, Modifier.border(1.dp, colors.content.copy(alpha = 0.25f), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.labelMedium, color = colors.dim, maxLines = 1,
-            )
-        }
-        Text(total, Modifier.weight(1f), style = style, color = colors.dim, textAlign = TextAlign.End)
+        // The times come first, so a long name can't push them away.
+        val time = Modifier.widthIn(min = 56.dp)
+        Text(formatDuration(seconds).ifEmpty { "0:00" }, time, style = style, color = colors.dim, maxLines = 1)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { InfoBubble(np, colors) }
+        Text(total, time, style = style, color = colors.dim, textAlign = TextAlign.End, maxLines = 1)
     }
 }
