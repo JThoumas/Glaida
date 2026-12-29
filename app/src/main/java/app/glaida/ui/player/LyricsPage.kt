@@ -148,7 +148,7 @@ private val BUTTON = 48.dp
  * start of its lyrics, and keeps what it has loaded when it becomes the current song.
  */
 @Composable
-private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
+private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: (find: Boolean) -> Unit) {
     // Null while loading. Read again each time the page opens, because a file next to the song can be new.
     var loaded by remember { mutableStateOf<Loaded?>(null) }
     val saving = savingLyrics(path)
