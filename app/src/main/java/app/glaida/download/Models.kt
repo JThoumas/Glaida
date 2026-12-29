@@ -204,7 +204,7 @@ data class TaskState(
 
     /** The same from the start. What it made stays its own, because the next try finds that already there. */
     fun restarted() = copy(
-        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created,
+        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = null,
         items = if (itemsKnown) items.map(TaskItem::reset) else emptyList(),
     )
 }
