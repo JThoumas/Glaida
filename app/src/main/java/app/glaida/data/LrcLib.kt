@@ -1,5 +1,6 @@
 package app.glaida.data
 
+import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import app.glaida.BuildConfig
@@ -18,6 +19,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -39,7 +41,8 @@ object LrcLib {
 
     sealed interface Answer {
         data class Results(val list: List<Found>) : Answer
-        data class Failed(val message: String) : Answer
+        /** [waitMs] is how long LRCLIB wants no more requests, or 0 if it isn't about that. */
+        data class Failed(val message: String, val waitMs: Long = 0) : Answer
     }
 
     @Serializable
@@ -66,6 +69,9 @@ object LrcLib {
     /** The last search, so that turning the phone or opening the list doesn't repeat it. */
     private var last: Pair<String, List<Found>>? = null
 
+    /** The song in [file], for looking it up. */
+    suspend fun song(ctx: Context, file: File): Song = MediaInfo.load(ctx, file).let { Song(it.title, it.artist, it.durationMs) }
+
     suspend fun search(query: String): Answer = withContext(Dispatchers.IO) {
         lock.withLock {
             last?.let { (q, list) -> if (q == query) return@withLock Answer.Results(list) }
@@ -90,7 +96,7 @@ object LrcLib {
         }
     }
 
-    private fun busy(ms: Long) = Answer.Failed("LRCLIB is getting too many requests. Try again in ${(ms + 999) / 1000} s.")
+    private fun busy(ms: Long) = Answer.Failed("LRCLIB is getting too many requests. Try again in ${(ms + 999) / 1000} s.", ms)
 
     private suspend fun get(url: String): String = withContext(Dispatchers.IO) {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -139,6 +145,9 @@ object LrcLib {
         val (text, lyrics) = all.firstOrNull { it.second.timed } ?: all.firstOrNull() ?: return null
         return Found(r.trackName.trim(), r.artistName.trim(), ((r.duration ?: 0.0) * 1000).toLong(), text, lyrics)
     }
+
+    /** Whether enough is known of [song] for a clear match. */
+    fun canMatch(song: Song): Boolean = song.durationMs > 0 && readings(song).any { it.artist != null }
 
     /** The [list] with the clear matches for [song] first and without copies of the same text, and how many of them are clear. */
     fun rank(song: Song, list: List<Found>): Pair<List<Found>, Int> {

@@ -144,6 +144,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var saveThumb by rememberSaveable { mutableStateOf(st[P.saveThumbnail]) }
     var embedThumb by rememberSaveable { mutableStateOf(st[P.embedThumbnail]) }
     var sponsor by rememberSaveable { mutableStateOf(st[P.sponsorBlock]) }
+    var lyrics by rememberSaveable { mutableStateOf(st[P.getLyrics]) }
     var subs by rememberSaveable { mutableStateOf(st[P.subtitles]) }
     // The songs of a playlist to download.
     val firstChoice = remember(info) { info?.takeIf { it.isPlaylist }?.let { PlaylistChoice.first(url, it, st[P.playlist]) }.orEmpty() }
@@ -250,6 +251,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     ToggleLine("Add cover to file", embedThumb) { embedThumb = it }
                     ToggleLine("Cut out sponsors (SponsorBlock)", sponsor) { sponsor = it }
                     if (type == "video") ToggleLine("Download subtitles", subs) { subs = it }
+                    else ToggleLine("Get lyrics (LRCLIB)", lyrics) { lyrics = it }
                 }
                 if (choosable) Row(
                     Modifier.fillMaxWidth().clickable(onClickLabel = "Choose") { choosing = true }.heightIn(min = 48.dp).padding(vertical = 6.dp),
@@ -358,7 +360,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                         playlistItems = part?.let(PlaylistChoice::ranges),
                         clipStart = clipStart.ifBlank { null }, clipEnd = clipEnd.ifBlank { null },
                         formatId = formatId,
-                        commandTemplate = if (type == "command") command else null,
+                        commandTemplate = if (type == "command") command else null, getLyrics = lyrics,
                     )
                     st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)

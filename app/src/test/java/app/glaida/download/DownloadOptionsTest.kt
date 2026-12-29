@@ -22,6 +22,11 @@ class DownloadOptionsTest {
         assertEquals(plain, DownloadOptions.fromJson(plain.toJson()))
     }
 
+    @Test fun `links from before there were lyrics don't get any`() {
+        assertEquals(false, DownloadOptions.fromJson(options.toJson())!!.getLyrics)
+        assertEquals(true, DownloadOptions.fromJson(options.copy(getLyrics = true).toJson())!!.getLyrics)
+    }
+
     @Test fun `unreadable options are null`() {
         assertNull(DownloadOptions.fromJson("{\"type\":\"audio\"}"))
         assertNull(DownloadOptions.fromJson("not json"))

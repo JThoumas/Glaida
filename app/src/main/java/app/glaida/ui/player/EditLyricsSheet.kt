@@ -57,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
 import app.glaida.data.Lyrics
-import app.glaida.data.MediaInfo
 import app.glaida.data.TagWriter
 import app.glaida.data.saveLyrics
 import app.glaida.ui.common.Dimens
@@ -130,7 +129,7 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
     }
     LaunchedEffect(finding, before) {
         if (finding != Finding.First || before == null) return@LaunchedEffect
-        val about = about(ctx, song)
+        val about = LrcLib.song(ctx, song)
         val answer = LrcLib.search(LrcLib.query(about))
         failed = answer as? Answer.Failed
         val (list, clear) = (answer as? Answer.Results)?.let { LrcLib.rank(about, it.list) } ?: (emptyList<LrcLib.Found>() to 0)
@@ -205,9 +204,6 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
         )
     }
 }
-
-/** The song of [file], for looking it up. */
-internal suspend fun about(ctx: Context, file: File) = MediaInfo.load(ctx, file).let { LrcLib.Song(it.title, it.artist, it.durationMs) }
 
 private suspend fun read(ctx: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     runCatching { ctx.contentResolver.openInputStream(uri)?.use(Lyrics::readChosen) }.getOrNull()
