@@ -41,10 +41,10 @@ import app.glaida.ui.sheet.VideoChoices
 import kotlinx.coroutines.launch
 
 /**
- * What a sync downloads, such as "M4A · 256 kbps · lyrics". With a [customFormat] in the settings, that decides about the
- * format, so it isn't mentioned.
+ * What a sync downloads, such as "Audio · M4A · 256 kbps · lyrics". A [customFormat] or [customSorting] in the settings goes
+ * before the format or quality of a song that isn't converted (see RequestBuilder), so those aren't mentioned then.
  */
-internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): String {
+internal fun syncSummary(o: DownloadOptions, customFormat: Boolean, customSorting: Boolean): String {
     val converted = o.isAudio && o.audioConvert != "none"
     val format = when {
         converted -> o.audioConvert.uppercase()
@@ -57,7 +57,7 @@ internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): String {
     return listOfNotNull(
         if (o.isAudio) "Audio" else "Video",
         format,
-        if (o.isAudio && format != null && o.audioQuality.isNotBlank()) "${o.audioQuality} kbps" else null,
+        if (o.isAudio && (converted || !customSorting) && o.audioQuality.isNotBlank()) "${o.audioQuality} kbps" else null,
         if (o.isAudio && o.getLyrics) "lyrics" else null,
         if (!o.isAudio && o.subtitles) "subtitles" else null,
         if (o.sponsorBlock) "no sponsors" else null,
@@ -110,9 +110,9 @@ internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDi
         }
         Button(
             {
-                // Not this sheet's scope, which ends when it closes.
-                app.appScope.launch { app.db.playlists().setOptions(link.id, o.toJson()) }
-                scope.launch { sheetState.hide(); onDismiss() }
+                // Not this sheet's scope, which can end before it's saved. It closes afterwards, so the next sync has them.
+                val saving = app.appScope.launch { app.db.playlists().setOptions(link.id, o.toJson()) }
+                scope.launch { saving.join(); sheetState.hide(); onDismiss() }
             },
             Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Gutter).fillMaxWidth().height(Dimens.ActionHeight),
         ) { Text("Save") }

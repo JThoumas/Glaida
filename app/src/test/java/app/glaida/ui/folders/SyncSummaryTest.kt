@@ -12,7 +12,8 @@ class SyncSummaryTest {
     )
     private val video = audio.copy(type = "video", getLyrics = true)
 
-    private fun summary(o: DownloadOptions, customFormat: Boolean = false) = syncSummary(o, customFormat)
+    private fun summary(o: DownloadOptions, customFormat: Boolean = false, customSorting: Boolean = false) =
+        syncSummary(o, customFormat, customSorting)
 
     @Test fun `songs have their format, quality and lyrics, but no subtitles`() {
         assertEquals("Audio · M4A · 256 kbps", summary(audio))
@@ -23,7 +24,7 @@ class SyncSummaryTest {
     @Test fun `converting decides about the format`() {
         val mp3 = audio.copy(audioFormat = "opus", audioConvert = "mp3")
         assertEquals("Audio · MP3 · 256 kbps", summary(mp3))
-        assertEquals("Audio · MP3 · 256 kbps", summary(mp3, customFormat = true))
+        assertEquals("Audio · MP3 · 256 kbps", summary(mp3, customFormat = true, customSorting = true))
     }
 
     @Test fun `videos have their resolution and subtitles, but no lyrics`() {
@@ -33,8 +34,9 @@ class SyncSummaryTest {
         assertEquals("Video · Lowest quality", summary(video.copy(videoQuality = "worst", subtitles = false)))
     }
 
-    @Test fun `a format from the settings isn't mentioned`() {
-        assertEquals("Audio · lyrics", summary(audio.copy(getLyrics = true), customFormat = true))
+    @Test fun `what the settings decide isn't mentioned`() {
+        assertEquals("Audio · 256 kbps · lyrics", summary(audio.copy(getLyrics = true), customFormat = true))
+        assertEquals("Audio · M4A", summary(audio, customSorting = true))
         assertEquals("Video · subtitles", summary(video, customFormat = true))
     }
 }
