@@ -6,22 +6,26 @@ import android.widget.Toast
 import androidx.compose.runtime.mutableStateMapOf
 import app.glaida.GlaidaApp
 import app.glaida.update.YtDlpEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
  * Changes the tags and the covers of songs, each in its own way. Songs that can't be changed are left out. It runs in the
- * app scope, so leaving the screen doesn't stop it halfway, and not while songs are moved. [saved] is said about a single song.
+ * app scope, so leaving the screen doesn't stop it halfway, and not while songs are moved.
  */
-fun GlaidaApp.editSongs(changes: Map<File, TagChanges>, saved: String = TAGS_SAVED): Job = appScope.launch {
+fun GlaidaApp.editSongs(changes: Map<File, TagChanges>): Job = appScope.launch {
     val songs = changes.filter { (song, change) -> TagWriter.canEdit(song.name) && !change.isEmpty }
     if (songs.isEmpty()) return@launch
     val results = fileWork.withLock { edit(songs) }
-    withContext(Dispatchers.Main) { Toast.makeText(this@editSongs, editText(results, saved), Toast.LENGTH_LONG).show() }
+    withContext(Dispatchers.Main) { Toast.makeText(this@editSongs, editText(results), Toast.LENGTH_LONG).show() }
 }
 
 private const val TAGS_SAVED = "Tags saved"
@@ -31,20 +35,58 @@ private val savingLyrics = mutableStateMapOf<String, Int>()
 
 fun savingLyrics(path: String): Boolean = path in savingLyrics
 
-/** Saves the lyrics [text] of [song] to where they came [from], see [Lyrics.target]. Without any text they're removed. */
+/**
+ * Saves the lyrics [text] of [song] to where they came [from], see [Lyrics.target], and for the copies of the song that have
+ * none. Without any text they're removed, but only from this one.
+ */
 fun GlaidaApp.saveLyrics(song: File, text: String, from: Lyrics.Source?) {
     savingLyrics.merge(song.path, 1, Int::plus)
-    val said = if (text.isBlank()) "Lyrics removed" else "Lyrics saved"
     val file = Lyrics.target(song, from)
-    val job = if (file == null) editSongs(mapOf(song to TagChanges(mapOf(SongDetails.Tag.Lyrics to text))), said) else appScope.launch {
-        // The lyrics [from] the tags of a song that can't be changed aren't in this file.
-        val ok = fileWork.withLock { withContext(Dispatchers.IO) { Lyrics.write(file, text, from?.takeIf { it.file != null }?.text) } }
-        withContext(Dispatchers.Main) {
-            if (ok) MediaInfo.lyricsChanged(song)
-            Toast.makeText(this@saveLyrics, if (ok) said else "Couldn't save ${file.name}", Toast.LENGTH_LONG).show()
+    val own = appScope.async {
+        if (file == null) editText(fileWork.withLock { edit(mapOf(song to TagChanges(mapOf(SongDetails.Tag.Lyrics to text)))) }, LYRICS_SAVED)
+        else {
+            // The lyrics [from] the tags of a song that can't be changed aren't in this file.
+            val ok = fileWork.withLock { withContext(Dispatchers.IO) { Lyrics.write(file, text, from?.takeIf { it.file != null }?.text) } }
+            if (ok) withContext(Dispatchers.Main) { MediaInfo.lyricsChanged(song) }
+            if (ok) LYRICS_SAVED else "Couldn't save ${file.name}"
         }
     }
-    appScope.launch(Dispatchers.Main) { job.join(); savingLyrics.merge(song.path, -1) { a, b -> (a + b).takeIf { it > 0 } } }
+    appScope.launch(Dispatchers.Main) {
+        fun say(what: String) = Toast.makeText(this@saveLyrics, what, Toast.LENGTH_LONG).show()
+        val said = try { own.await() } finally { savingLyrics.merge(song.path, -1) { a, b -> (a + b).takeIf { it > 0 } } }
+        if (said != LYRICS_SAVED || text.isBlank()) return@launch say(if (said == LYRICS_SAVED) "Lyrics removed" else said)
+        val copies = appScope.async { addToCopies(mapOf(song to text)) }
+        // Finding them can take a while the first time, and the song itself is saved already.
+        val soon = withTimeoutOrNull(1000) { copies.await() }
+        say(lyricsSavedText(soon ?: 0))
+        if (soon == null) copies.await().let { if (it > 0) say(lyricsSavedText(it)) }
+    }
+}
+
+private const val LYRICS_SAVED = "Lyrics saved"
+
+internal fun lyricsSavedText(copies: Int): String = LYRICS_SAVED + if (copies == 0) "" else ", also for ${if (copies == 1) "1 copy" else "$copies copies"}"
+
+/** One search at a time, so that several downloads don't read the same tags at once. */
+private val copyWork = Mutex()
+
+/**
+ * Saves the lyrics in [texts] also for the copies of these songs in all of Glaida's folders, if they have none. Returns how
+ * many got some. The songs themselves are done, so nothing that goes wrong here matters to them.
+ */
+suspend fun GlaidaApp.addToCopies(texts: Map<File, String>): Int = copyWork.withLock {
+    try {
+        val open = linkedMapOf<File, String>()
+        SongCopies.find(this, texts.keys, db.destinations().getAll().map { File(it.path) }).forEach { (song, copies) ->
+            copies.filter { Lyrics.load(it) == null }.forEach { open.putIfAbsent(it, texts.getValue(song)) }
+        }
+        if (open.isEmpty()) 0 else open.size - addLyrics(open).size
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("EditSongs", "Lyrics for copies", e)
+        0
+    }
 }
 
 /** Saves [found] for the songs that still have no lyrics, without a message. Returns the ones that couldn't be saved. */

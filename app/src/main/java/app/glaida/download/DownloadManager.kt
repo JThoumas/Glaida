@@ -16,6 +16,7 @@ import app.glaida.data.Settings
 import app.glaida.data.SettingsRepository
 import app.glaida.data.Storage
 import app.glaida.data.addLyrics
+import app.glaida.data.addToCopies
 import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
@@ -619,8 +620,10 @@ class DownloadManager(
                 }
             } finally {
                 // Also when it's canceled, because the songs are there and aren't looked up again.
-                if (texts.isNotEmpty()) unsaved = withContext(NonCancellable) {
-                    app.addLyrics(texts.flatMap { (song, text) -> songs.getValue(song).map { it to text } }.toMap())
+                if (texts.isNotEmpty()) {
+                    unsaved = withContext(NonCancellable) { app.addLyrics(texts.flatMap { (song, text) -> songs.getValue(song).map { it to text } }.toMap()) }
+                    // The download doesn't wait for the copies from earlier.
+                    app.appScope.launch { app.addToCopies(texts) }
                 }
             }
             songs.entries.associate { (song, all) ->

@@ -149,14 +149,18 @@ object LrcLib {
     /** Whether enough is known of [song] for a clear match. */
     fun canMatch(song: Song): Boolean = song.durationMs > 0 && readings(song).any { it.artist != null }
 
+    /** Whether both are the same recording, as far as their tags tell. Both need what [canMatch] asks for. */
+    fun isSame(a: Song, b: Song): Boolean = isSameLength(a.durationMs, b.durationMs) && readings(a).any { it.isSame(b) }
+
+    /** Timed lyrics for another length would run ahead or behind. */
+    fun isSameLength(a: Long, b: Long): Boolean = a > 0 && b > 0 && abs(a - b) <= SAME_LENGTH_MS
+
     /** The [list] with the clear matches for [song] first and without copies of the same text, and how many of them are clear. */
     fun rank(song: Song, list: List<Found>): Pair<List<Found>, Int> {
         val readings = readings(song)
         fun apart(f: Found) = abs(f.durationMs - song.durationMs)
-        val (clear, others) = list.partition { f ->
-            // Timed lyrics for another length would run ahead or behind.
-            song.durationMs > 0 && f.durationMs > 0 && apart(f) <= SAME_LENGTH_MS && readings.any { it.isSame(f) }
-        }
+        // LRCLIB's titles can be those of uploads as well.
+        val (clear, others) = list.partition { f -> isSameLength(song.durationMs, f.durationMs) && readings.any { it.isSame(Song(f.title, f.artist, 0)) } }
         val first = clear.sortedWith(compareBy({ !it.lyrics.timed }, ::apart)).distinctBy { it.text }
         return (first + others).distinctBy { it.text } to first.size
     }
@@ -167,11 +171,10 @@ object LrcLib {
          * The titles have to be equal without what only describes the upload. So "Live" or "Remix" has to be in both of them
          * or in neither.
          */
-        fun isSame(f: Found): Boolean {
+        fun isSame(other: Song): Boolean {
             val name = key(title)
-            // LRCLIB's titles can be those of uploads as well.
             return artist != null && name.isNotEmpty() &&
-                readings(Song(f.title, f.artist, 0)).any { it.artist != null && name == key(it.title) && sameArtist(artist, it.artist) }
+                readings(other).any { it.artist != null && name == key(it.title) && sameArtist(artist, it.artist) }
         }
     }
 
