@@ -10,6 +10,9 @@ class UploaderTest {
     private fun uploader(vararg fields: Pair<String, String>) =
         InfoFetcher.parse("u", JsonObject(fields.associate { (k, v) -> k to JsonPrimitive(v) })).uploader
 
+    private fun song(vararg fields: Pair<String, Any>) =
+        InfoFetcher.parse("u", JsonObject(fields.associate { (k, v) -> k to if (v is Int) JsonPrimitive(v) else JsonPrimitive(v as String) })).song
+
     @Test fun `an uploader's name is shown`() {
         assertEquals("Some Channel", uploader("uploader" to "Some Channel", "channel" to "Other"))
         assertEquals("@djhome", uploader("uploader_id" to "@djhome"))
@@ -17,13 +20,21 @@ class UploaderTest {
     }
 
     @Test fun `lyrics are looked for with the names that the file will have`() {
-        fun song(vararg fields: Pair<String, Any>) = InfoFetcher.parse("u", JsonObject(fields.associate { (k, v) -> k to if (v is Int) JsonPrimitive(v) else JsonPrimitive(v as String) })).song
         assertEquals(
             LrcLib.Song("Paper Boats", "The Lamps", 200_000),
             song("title" to "The Lamps - Paper Boats (Video)", "track" to "Paper Boats", "artist" to "The Lamps", "uploader" to "Label", "duration" to 200),
         )
-        assertEquals(LrcLib.Song("Paper Boats", "Label", 0), song("title" to "Paper Boats", "artist" to "a@b.com", "uploader" to "Label"))
-        assertEquals(null, song("_type" to "playlist", "title" to "Boats", "uploader" to "Label"))
+        // As in the tags: only the channel and its id stand in for an email address, and not the creator or the uploader.
+        fun artist(vararg fields: Pair<String, Any>) = song("title" to "Paper Boats", "duration" to 200, *fields)?.artist
+        assertEquals("Boats TV", artist("artist" to "a@b.com", "creator" to "The Lamps", "uploader" to "Label", "channel" to "Boats TV"))
+        assertEquals("@boats", artist("artist" to "", "uploader" to "Label", "channel" to "a@b.com", "uploader_id" to "@boats"))
+        assertEquals("The Lamps", artist("creator" to "The Lamps", "uploader" to "Label"))
+        assertEquals(null, artist("uploader" to "a@b.com"))
+    }
+
+    @Test fun `nothing is said about lyrics for playlists or without a length`() {
+        assertEquals(null, song("_type" to "playlist", "title" to "Boats", "uploader" to "Label", "duration" to 200))
+        assertEquals(null, song("title" to "Paper Boats", "artist" to "The Lamps"))
     }
 
     // archive.org gives the address of whoever uploaded the item.

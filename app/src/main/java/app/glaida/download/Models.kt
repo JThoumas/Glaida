@@ -110,7 +110,10 @@ data class MediaInfo(
     val isPlaylist: Boolean,
     val entries: List<PlaylistEntry>,
     val formats: List<FormatInfo>,
-    /** The name of the song and who made it, as the downloaded file will have them. Null for a playlist. */
+    /**
+     * The name of the song and who made it, as the downloaded file will have them. Null for a playlist, and if the length isn't
+     * known yet, because lyrics can't be looked up without it.
+     */
     val song: LrcLib.Song? = null,
 )
 

@@ -102,9 +102,12 @@ object InfoFetcher {
         return PlaylistSync.archiveKey(ie, id)
     }
 
-    private fun uploader(o: JsonObject): String? = name(o, "uploader", "channel", "uploader_id")
+    private fun uploader(o: JsonObject): String? = listOf("uploader", "channel", "uploader_id").firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) }
 
-    private fun name(o: JsonObject, vararg keys: String): String? = keys.firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) }
+    /** The artist that RequestBuilder has yt-dlp write into the file. The first name counts even if it's then left out as an email address. */
+    private fun artist(o: JsonObject): String? =
+        listOf(listOf("artist", "creator", "uploader").firstNotNullOfOrNull { o.str(it) }, o.str("channel"), o.str("uploader_id"))
+            .firstOrNull { !it.isNullOrEmpty() && !email.matches(it) }
 
     /** The smallest picture that is sharp in a list. The sizes aren't always known, and the last one is the largest. */
     private fun picture(e: JsonObject): String? {
@@ -150,10 +153,7 @@ object InfoFetcher {
             isPlaylist = isPlaylist,
             entries = entries,
             formats = formats,
-            // The same order as in yt-dlp and RequestBuilder, which write the tags.
-            song = if (isPlaylist) null else LrcLib.Song(
-                o.str("track") ?: o.str("title") ?: "", name(o, "artist", "creator", "uploader", "channel", "uploader_id"), (o.num("duration") ?: 0) * 1000,
-            ),
+            song = LrcLib.Song(o.str("track") ?: o.str("title") ?: "", artist(o), (o.num("duration") ?: 0) * 1000).takeIf { !isPlaylist && it.durationMs > 0 },
         )
     }
 }
