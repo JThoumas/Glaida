@@ -1,6 +1,7 @@
 package app.glaida.download
 
 import android.content.Context
+import app.glaida.data.LrcLib
 import app.glaida.data.P
 import app.glaida.data.Settings
 import app.glaida.update.YtDlpEngine
@@ -101,7 +102,9 @@ object InfoFetcher {
         return PlaylistSync.archiveKey(ie, id)
     }
 
-    private fun uploader(o: JsonObject): String? = listOf("uploader", "channel", "uploader_id").firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) }
+    private fun uploader(o: JsonObject): String? = name(o, "uploader", "channel", "uploader_id")
+
+    private fun name(o: JsonObject, vararg keys: String): String? = keys.firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) }
 
     /** The smallest picture that is sharp in a list. The sizes aren't always known, and the last one is the largest. */
     private fun picture(e: JsonObject): String? {
@@ -147,6 +150,10 @@ object InfoFetcher {
             isPlaylist = isPlaylist,
             entries = entries,
             formats = formats,
+            // The same order as in yt-dlp and RequestBuilder, which write the tags.
+            song = if (isPlaylist) null else LrcLib.Song(
+                o.str("track") ?: o.str("title") ?: "", name(o, "artist", "creator", "uploader", "channel", "uploader_id"), (o.num("duration") ?: 0) * 1000,
+            ),
         )
     }
 }
