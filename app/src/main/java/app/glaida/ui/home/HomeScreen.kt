@@ -116,7 +116,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     val ready by app.ready.collectAsState()
     val initError by app.initError.collectAsState()
     val checking by app.updater.checking.collectAsState()
-    val recent by app.db.history().observeAll().collectAsState(emptyList())
+    val recent by remember { app.db.history().observeLatest(5) }.collectAsState(emptyList())
 
     fun start(link: String) {
         val clean = link.trim()
@@ -220,7 +220,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
 
             if (st[P.homeRecent] && recent.isNotEmpty()) {
                 SectionHeader("Recently downloaded")
-                recent.take(5).forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(Folders.of(h, folders)?.id)) } }
+                recent.forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(Folders.of(h, folders)?.id)) } }
             }
             Spacer(Modifier.height(Dimens.Inner))
         }
