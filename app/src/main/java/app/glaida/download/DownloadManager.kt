@@ -249,7 +249,7 @@ class DownloadManager(
         val t = _tasks.value.firstOrNull { it.id == id && !it.active } ?: return
         patch(id) {
             it.copy(
-                status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "",
+                status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = emptyList(),
                 items = if (it.itemsKnown) it.items.map(TaskItem::reset) else emptyList(),
             )
         }
@@ -272,7 +272,7 @@ class DownloadManager(
     fun forget(gone: Set<String>) = _tasks.update { it.without(gone) }
 
     /** Files got a new path, from the old one to the new one. */
-    fun moved(paths: Map<String, String>) = _tasks.update { list -> list.map { t -> t.copy(files = t.files.map { paths[it] ?: it }) } }
+    fun moved(paths: Map<String, String>) = _tasks.update { it.moved(paths) }
 
     private fun patch(id: String, f: (TaskState) -> TaskState) =
         _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }
@@ -342,7 +342,7 @@ class DownloadManager(
      * the names of the files yt-dlp told, by archive key, and [lyrics] is what to say about those of the new songs.
      */
     private suspend fun finishSync(
-        task: TaskState, link: LinkedPlaylist, info: MediaInfo, o: DownloadOptions, result: PlaylistSync.Outcome, files: List<String>,
+        task: TaskState, link: LinkedPlaylist, info: MediaInfo, o: DownloadOptions, result: PlaylistSync.Outcome,
         names: Map<String, String> = emptyMap(), lyrics: String? = null,
     ) {
         val inFolder = filesFor(info, o)
@@ -357,7 +357,7 @@ class DownloadManager(
         end(task.id) {
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
-                title = info.title, progress = 100f, files = files,
+                title = info.title, progress = 100f,
                 line = PlaylistSync.line(result, task.existing, deleted, lyrics),
             )
         }
@@ -409,7 +409,7 @@ class DownloadManager(
             playlist = info
             patch(task.id) { it.copy(thumbnail = it.thumbnail ?: info.thumbnail) }
             plan = PlaylistSync.plan(info.entries, archived(linkArchive))
-            if (plan.new.isEmpty()) return finishSync(task, link, info, o, PlaylistSync.upToDate(plan), emptyList())
+            if (plan.new.isEmpty()) return finishSync(task, link, info, o, PlaylistSync.upToDate(plan))
         }
 
         // A playlist subfolder only makes sense for playlists, so find out if this URL is one.
@@ -507,8 +507,10 @@ class DownloadManager(
             }
             val error = failure?.let { it.message ?: it.javaClass.simpleName }
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
+            saved(task.id, produced)
             try {
-                return finishSync(task, link, playlist, o, result, produced, names, getLyrics(task.id, o, produced))
+                finishSync(task, link, playlist, o, result, names, getLyrics(task.id, o, produced))
+                return dropDeleted(task.id, produced)
             } catch (e: CancellationException) {
                 saveNames(link.id, playlist, o, names)
                 throw e
@@ -527,11 +529,21 @@ class DownloadManager(
         scanForMedia(produced)
         // yt-dlp may have told the title and the cover, and that it's a playlist, if this started from a bare link.
         if (!s[P.privateMode]) record(_tasks.value.firstOrNull { it.id == task.id } ?: task, o, produced)
+        saved(task.id, produced)
         val lyrics = getLyrics(task.id, o, produced)
         end(task.id) {
             val saved = savedText(produced.size, it.items, failure != null)
-            it.copy(status = TaskStatus.Done, progress = 100f, files = produced, line = listOfNotNull(saved, lyrics).joinToString(" · "))
+            it.copy(status = TaskStatus.Done, progress = 100f, line = listOfNotNull(saved, lyrics).joinToString(" · "))
         }
+        dropDeleted(task.id, produced)
+    }
+
+    /** The [files] are there before the download ends, so they can be deleted or moved while it still looks for lyrics. */
+    private fun saved(id: String, files: List<String>) = patch(id) { it.copy(files = files) }
+
+    /** Takes a download that just ended off the list if all its [files] were deleted in the meantime. */
+    private fun dropDeleted(id: String, files: List<String>) {
+        if (files.isNotEmpty()) _tasks.update { list -> list.filterNot { it.id == id && it.files.isEmpty() } }
     }
 
     /**
@@ -627,7 +639,7 @@ private fun TaskState.ended(status: TaskStatus, line: String) = copy(
 
 /**
  * These downloads after the files with the paths in [gone] were deleted. One that ended goes away with its last song or
- * video. The others stay, and so do those without files, such as failed ones.
+ * video. Active ones stay, and so do those without files, such as failed ones.
  */
 internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
     // Shared storage ignores case.
@@ -635,11 +647,19 @@ internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
     return mapNotNull { t ->
         val left = t.files.filter { it.lowercase() !in paths }
         when {
-            t.active || left.size == t.files.size -> t
+            left.size == t.files.size -> t
+            t.active -> t.copy(files = left)
             left.none { MediaFiles.isMedia(File(it).name) } -> null
             else -> t.copy(files = left)
         }
     }
+}
+
+/** These downloads after files got a new path, from the old one to the new one. */
+internal fun List<TaskState>.moved(paths: Map<String, String>): List<TaskState> {
+    // Shared storage ignores case.
+    val new = paths.mapKeys { it.key.lowercase() }
+    return map { t -> t.copy(files = t.files.map { new[it.lowercase()] ?: it }) }
 }
 
 /**

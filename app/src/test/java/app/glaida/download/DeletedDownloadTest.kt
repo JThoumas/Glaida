@@ -33,10 +33,22 @@ class DeletedDownloadTest {
 
     @Test fun `active ones and those without files stay`() {
         val others = listOf(
-            task("running", TaskStatus.Running, "/m/A.m4a"), task("failed", TaskStatus.Failed), task("up to date", TaskStatus.Skipped),
+            task("running", TaskStatus.Running), task("failed", TaskStatus.Failed), task("up to date", TaskStatus.Skipped),
             task("canceled", TaskStatus.Canceled),
         )
         assertEquals(others, others.without(setOf("/m/A.m4a")))
+    }
+
+    @Test fun `an active one stays without the deleted file`() {
+        val running = task("running", TaskStatus.Running, "/m/A.m4a", "/m/B.m4a")
+        assertEquals(listOf(running.copy(files = listOf("/m/B.m4a"))), listOf(running).without(setOf("/m/A.m4a")))
+        assertEquals(listOf(running.copy(files = emptyList())), listOf(running).without(setOf("/m/A.m4a", "/m/B.m4a")))
+    }
+
+    @Test fun `a moved file still belongs to its download`() {
+        val moved = listOf(song, playlist).moved(mapOf("/M/a.m4a" to "/n/A.m4a"))
+        assertEquals(listOf(listOf("/n/A.m4a"), playlist.files), moved.map { it.files })
+        assertEquals(listOf(playlist), moved.without(setOf("/n/A.m4a")))
     }
 
     @Test fun `other files and an empty delete change nothing`() {
