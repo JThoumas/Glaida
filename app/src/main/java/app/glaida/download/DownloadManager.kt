@@ -378,9 +378,9 @@ class DownloadManager(
         return line.substringAfter("ERROR:").trim().take(300)
     }
 
-    /** Resolves the folders by id now, so a retry after a path edit uses the new path. */
+    /** Resolves the folders by id now, so a retry after a path edit uses the new path. One that was removed gets no copy any more. */
     private suspend fun DownloadOptions.inFolder(): DownloadOptions {
-        val others = alsoTo.map { t -> db.destinations().get(t.id)?.let { t.copy(name = it.name, path = it.path) } ?: t }
+        val others = alsoTo.mapNotNull { t -> db.destinations().get(t.id)?.let { t.copy(name = it.name, path = it.path) } }
         return (db.destinations().get(destinationId)?.let { copy(destinationName = it.name, destinationPath = it.path) } ?: this).copy(alsoTo = others)
     }
 

@@ -22,7 +22,8 @@ class CopySongsTest {
         val before = all()
         assertEquals(Outcome.Copied, copy(song, "b/One.mp3"))
         assertEquals(before + listOf("b", "b/One.en.srt", "b/One.jpg", "b/One.lrc", "b/One.mp3"), all())
-        assertEquals("a/One.mp3", File(tmp.root, "b/One.mp3").readText())
+        // Each file has its own first path as its text.
+        for (name in listOf("One.en.srt", "One.jpg", "One.lrc", "One.mp3")) assertEquals("a/$name", File(tmp.root, "b/$name").readText())
     }
 
     @Test fun `a file that's there is never overwritten`() {
@@ -36,6 +37,7 @@ class CopySongsTest {
         val song = file("a/One.mp3"); file("a/One.jpg"); file("b/One.jpg", "old")
         assertEquals(Outcome.Copied, copy(song, "b/One.mp3"))
         assertEquals("old", File(tmp.root, "b/One.jpg").readText())
+        assertEquals("a/One.mp3", File(tmp.root, "b/One.mp3").readText())
     }
 
     @Test fun `a failed copy leaves nothing behind`() {
