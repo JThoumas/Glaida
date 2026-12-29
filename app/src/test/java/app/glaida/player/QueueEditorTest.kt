@@ -177,4 +177,13 @@ class QueueEditorTest {
         assertFalse(editor.change(songs("a", "b"), "/m"))
         assertEquals(listOf("x"), queue())
     }
+
+    @Test fun `the place in the queue is the one in the order that plays`() {
+        play(2, "a", "b", "c", "d")
+        assertEquals(3, placeInQueue(player))
+        player.shuffleModeEnabled = true
+        assertEquals(4 - ahead().size + 1, placeInQueue(player))
+        player.repeatMode = Player.REPEAT_MODE_ALL
+        assertEquals("not around and around", 4 - ahead().size + 1, placeInQueue(player))
+    }
 }

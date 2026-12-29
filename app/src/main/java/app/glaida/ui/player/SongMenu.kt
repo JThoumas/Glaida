@@ -14,7 +14,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lyrics
@@ -64,7 +63,7 @@ import app.glaida.ui.folders.TransferSheet
 import kotlinx.coroutines.launch
 import java.io.File
 
-private enum class Step { Menu, Move, Copy, Info, Edit, Lyrics, Equalizer, Delete }
+private enum class Step { Menu, Move, Copy, Info, Edit, Lyrics, Delete }
 
 /** What the three dots in the player offer for the song at [path], which stays the same if the next song starts meanwhile. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,7 +101,6 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
                     val has by produceState(true, file) { value = Lyrics.source(file) != null }
                     MenuRow(if (has) "Edit lyrics" else "Add lyrics", Icons.Rounded.Lyrics) { leave { step = Step.Lyrics } }
                 }
-                MenuRow("Equalizer", Icons.Rounded.Equalizer) { leave { step = Step.Equalizer } }
                 MenuRow("Delete", Icons.Rounded.Delete) { leave { step = Step.Delete } }
                 MenuRow("Close player", Icons.Rounded.Close) { leave { onDismiss(); player.close() } }
             }
@@ -111,7 +109,6 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
         Step.Info -> SongInfoSheet(file, folder?.let { { onDismiss(); onFolder(it.id) } }, onDismiss)
         Step.Edit -> EditTagsPage(remember(file) { listOf(file) }, onDismiss)
         Step.Lyrics -> EditLyricsSheet(path, onDismiss)
-        Step.Equalizer -> EqualizerPage(onDismiss)
         Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
     }
 }
