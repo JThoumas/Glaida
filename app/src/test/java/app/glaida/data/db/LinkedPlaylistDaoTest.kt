@@ -49,6 +49,14 @@ class LinkedPlaylistDaoTest {
         assertEquals(link.copy(lastSyncedAt = 99, songs = songs), dao.get(link.id))
     }
 
+    @Test fun `changing the options keeps what a sync has saved meanwhile`() = runTest {
+        val link = dao.save(1, "u", "t", "{1}")
+        val songs = listOf(LinkedSong("youtube a", "A.m4a"))
+        dao.setSynced(link.id, "New", 99, songs)
+        dao.setOptions(link.id, "{2}")
+        assertEquals(link.copy(title = "New", options = "{2}", lastSyncedAt = 99, songs = songs), dao.get(link.id))
+    }
+
     @Test fun `playlists are put in order in one folder, and a new one goes last`() = runTest {
         val (a, b, c) = listOf("a", "b", "c").map { dao.save(1, it, it, "{}").id }
         val other = listOf("x", "y").map { dao.save(2, it, it, "{}").id }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
@@ -109,7 +110,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     // Null while loading.
     val linked by remember(id) { app.db.playlists().observeFor(id) }.collectAsState(null)
     val links = linked.orEmpty()
-    var showLinks by remember { mutableStateOf(false) }
+    var showLinks by rememberSaveable { mutableStateOf(false) }
     var askLink by remember { mutableStateOf(false) }
     val linkSheet = rememberSheetLink()
     val st = LocalSettingsState.current
@@ -251,7 +252,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
         onDismiss = { showView = false },
     )
     // Closes once the last one is unlinked, and stays closed when another is linked.
-    LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) showLinks = false }
+    LaunchedEffect(linked?.isEmpty()) { if (linked?.isEmpty() == true) showLinks = false }
     if (showLinks && links.isNotEmpty()) LinkedPlaylistsSheet(
         links, tasks, onLink = { showLinks = false; askLink = true }, onDismiss = { showLinks = false },
     )

@@ -159,6 +159,10 @@ interface LinkedPlaylistDao {
     @Query("UPDATE linked_playlists SET title = :title, lastSyncedAt = :at, songs = :songs WHERE id = :id")
     suspend fun setSynced(id: Long, title: String, at: Long, songs: List<LinkedSong>)
 
+    /** Only the options, because a sync can save the rest at the same time. */
+    @Query("UPDATE linked_playlists SET options = :options WHERE id = :id")
+    suspend fun setOptions(id: Long, options: String)
+
     /** For a sync that didn't get through, but knows more about the songs than before. */
     @Query("UPDATE linked_playlists SET songs = :songs WHERE id = :id")
     suspend fun setSongs(id: Long, songs: List<LinkedSong>)
