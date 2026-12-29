@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.data.P
@@ -140,6 +141,9 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var info by remember { mutableStateOf<MediaInfo?>(null) }
     var loading by remember { mutableStateOf(!st[P.disablePreview]) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    // The link's field on the screen behind would get the focus back when this closes, and open the keyboard again.
+    val behind = LocalFocusManager.current
+    LaunchedEffect(Unit) { behind.clearFocus() }
     LaunchedEffect(url) {
         if (st[P.disablePreview]) return@LaunchedEffect
         try {
