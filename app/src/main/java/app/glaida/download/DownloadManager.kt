@@ -560,7 +560,8 @@ class DownloadManager(
             throw e
         } catch (e: Exception) {
             Log.w("DownloadManager", "Lyrics", e)
-            songs.associate { it.path to LyricsResult.Failed }
+            // Some may have got theirs before it went wrong.
+            songs.associate { it.path to if (runCatching { Lyrics.load(it) }.getOrNull() != null) LyricsResult.Saved else LyricsResult.Failed }
         }
     }
 
