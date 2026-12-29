@@ -11,8 +11,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Deletes [files] from the phone with their covers and subtitles, and takes them out of the history and the play
- * queue. Also removes the [entries] of the history, except those whose file couldn't be deleted. It runs in the app
+ * Deletes [files] from the phone with their covers and subtitles, and takes them out of the history, the play queue and
+ * the list of downloads. Also removes the [entries] of the history, except those whose file couldn't be deleted. It runs in the app
  * scope, so closing a dialog or leaving the screen doesn't stop it halfway.
  */
 fun GlaidaApp.deleteSongs(files: Collection<File>, entries: List<HistoryItem> = emptyList()): Job = appScope.launch {
@@ -20,6 +20,7 @@ fun GlaidaApp.deleteSongs(files: Collection<File>, entries: List<HistoryItem> = 
     val gone = result.deleted.toSet()
     // First, so the queue and the lists let go of the files even if the history can't be changed.
     deletedFiles.emit(gone)
+    downloads.forget(gone)
     db.history().deleteFiles(gone)
     db.plays().deleteFiles(gone)
     db.history().deleteAll(entries.filter { e -> e.filePath.let { it == null || File(it).path in gone } }.map { it.id })
