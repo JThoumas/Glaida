@@ -88,7 +88,7 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
             Column(Modifier.weight(1f)) {
                 Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${if (t.options.isAudio) "Audio" else if (t.options.type == "video") "Video" else "Command"} → ${t.options.destinationName}",
+                    "${if (t.options.isAudio) "Audio" else if (t.options.type == "video") "Video" else "Command"} → ${t.options.folders.joinToString { it.name }}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

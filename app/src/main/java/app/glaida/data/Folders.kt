@@ -11,11 +11,22 @@ object Folders {
     fun fits(kind: String, type: String): Boolean =
         type == "command" || kind == "any" || kind == (if (type == "video") "video" else "audio")
 
-    /** The folder to preselect: the default for this type, then the last used, then the first that fits. */
-    fun preselect(type: String, all: List<Destination>, defaultId: Long, lastId: Long): Destination? {
+    /**
+     * The folders to preselect: the default for this type, with the others if it was one of the [last] used ones. Without a
+     * default, all of the last used ones, or else the first that fits.
+     */
+    fun preselect(type: String, all: List<Destination>, defaultId: Long, last: List<Long>): List<Destination> {
         val fits = all.filter { fits(it.kind, type) }
-        return fits.firstOrNull { it.id == defaultId } ?: fits.firstOrNull { it.id == lastId } ?: fits.firstOrNull()
+        val default = fits.filter { it.id == defaultId }
+        val used = fits.filter { it.id in last }
+        return if (default.isEmpty() || default[0] in used) used.ifEmpty { fits.take(1) } else default
     }
+
+    /** The folders that the last download of this [type] was saved to. */
+    fun last(type: String, s: Settings): List<Long> =
+        ids(lastListPref(type)?.let { s[it] }.orEmpty()).ifEmpty { listOf(s[lastPref(type)]) }
+
+    internal fun ids(text: String): List<Long> = text.split(',').mapNotNull(String::toLongOrNull)
 
     /**
      * New names for [selected], in that order: [name] itself for one folder, or "name 1", "name 2" and so on for
@@ -48,6 +59,13 @@ object Folders {
         else -> P.lastAudioDestination
     }
 
+    /** Null for commands, which save to one folder. */
+    fun lastListPref(type: String): Pref<String>? = when (type) {
+        "audio" -> P.lastAudioDestinations
+        "video" -> P.lastVideoDestinations
+        else -> null
+    }
+
     sealed interface SaveResult {
         data class Saved(val id: Long) : SaveResult
         data class DuplicatePath(val existing: Destination) : SaveResult
@@ -64,8 +82,8 @@ object Folders {
         }
         dao.update(d)
         // A folder that no longer takes audio (or video) can't stay the default for it.
-        if (!fits(d.kind, "audio")) settings.clearIfEquals(d.id, P.defaultAudioDestination, P.lastAudioDestination)
-        if (!fits(d.kind, "video")) settings.clearIfEquals(d.id, P.defaultVideoDestination, P.lastVideoDestination)
+        if (!fits(d.kind, "audio")) settings.forgetFolder(d.id, "audio")
+        if (!fits(d.kind, "video")) settings.forgetFolder(d.id, "video")
         return SaveResult.Saved(d.id)
     }
 
@@ -87,9 +105,6 @@ object Folders {
         val links = db.playlists().forDestination(d.id)
         db.destinations().remove(d)
         links.forEach { archive(it.id).delete() }
-        settings.clearIfEquals(
-            d.id, P.defaultAudioDestination, P.defaultVideoDestination,
-            P.lastAudioDestination, P.lastVideoDestination, P.lastCommandDestination,
-        )
+        settings.forgetFolder(d.id, "audio", "video", "command")
     }
 }

@@ -87,6 +87,16 @@ class RequestBuilderTest {
         assertEquals("%(title).200B.%(ext)s", RequestBuilder.outputTemplate(opts(subfolder = true), s, isPlaylist = true))
     }
 
+    @Test fun `the place of the playlist's subfolder matches the template`() {
+        val bySite = settings(P.subdirExtractor.key to true)
+        val o = opts(playlist = true, subfolder = true)
+        for (s in listOf(settings(), bySite)) {
+            assertEquals("%(playlist_title)s", RequestBuilder.outputTemplate(o, s, true).split('/')[RequestBuilder.playlistDir(o, s, true)!!])
+        }
+        assertEquals(null, RequestBuilder.playlistDir(o, bySite, isPlaylist = false))
+        assertEquals(null, RequestBuilder.playlistDir(opts(playlist = true), bySite, isPlaylist = true))
+    }
+
     // --- item 1.2: the fallback guard ---
 
     @Test fun `printed paths win`() =

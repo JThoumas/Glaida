@@ -1,0 +1,84 @@
+package app.glaida.download
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SeveralFoldersTest {
+    private val music = Target(1, "Music", "/m", playlistSubfolder = false)
+    private val podcasts = Target(2, "Podcasts", "/p", playlistSubfolder = false)
+    private val mixes = Target(3, "Mixes", "/x", playlistSubfolder = true)
+    private val all = listOf(music, podcasts, mixes)
+    private val options = DownloadOptions(
+        type = "audio", destinationId = 9, destinationName = "Old", destinationPath = "/old", playlistSubfolder = false,
+        saveThumbnail = false, embedThumbnail = false, sponsorBlock = false, subtitles = false, videoQuality = "best",
+        audioFormat = "m4a", audioConvert = "", audioQuality = "", downloadPlaylist = true,
+    )
+
+    private fun task(vararg files: String, status: TaskStatus = TaskStatus.Done, to: List<Target> = listOf(music, podcasts)) =
+        TaskState(url = "u", title = "t", thumbnail = null, status = status, files = files.toList(), options = options.savedTo(to))
+
+    @Test fun `options keep all folders as json, and those from before have one`() {
+        val o = options.savedTo(listOf(music, podcasts))
+        assertEquals(o, DownloadOptions.fromJson(o.toJson()))
+        assertTrue("alsoTo" !in options.toJson())
+        assertEquals(listOf("Old"), DownloadOptions.fromJson(options.toJson())!!.folders.map { it.name })
+    }
+
+    @Test fun `a folder with subfolders for playlists comes first`() {
+        assertEquals(listOf(mixes, music, podcasts), options.savedTo(listOf(music, mixes, podcasts)).folders)
+        assertEquals(listOf(podcasts, music), options.savedTo(listOf(podcasts, music)).folders)
+    }
+
+    @Test fun `each folder is linked with its own options`() {
+        val each = options.savedTo(listOf(music, mixes)).perFolder()
+        assertEquals(listOf(listOf(mixes), listOf(music)), each.map { it.folders })
+        assertEquals(listOf(true, false), each.map { it.playlistSubfolder })
+    }
+
+    @Test fun `the card is in each folder that still has a file of it`() {
+        val both = task("/m/A.m4a", "/p/A.m4a")
+        assertTrue(both.isIn(music.id, all)); assertTrue(both.isIn(podcasts.id, all)); assertFalse(both.isIn(mixes.id, all))
+        val one = listOf(both).without(setOf("/m/A.m4a")).single()
+        assertFalse(one.isIn(music.id, all)); assertTrue(one.isIn(podcasts.id, all))
+        assertEquals(emptyList<TaskState>(), listOf(one).without(setOf("/p/A.m4a")))
+    }
+
+    @Test fun `a copy in a folder inside the other is only in that one`() {
+        val inner = Target(4, "Inner", "/m/Inner", playlistSubfolder = false)
+        val both = task("/m/A.m4a", "/M/inner/A.m4a", to = listOf(music, inner))
+        assertEquals("Music, Inner", both.savedTo)
+        assertTrue(both.isIn(1, all + inner)); assertTrue(both.isIn(4, all + inner))
+        val one = listOf(both).without(setOf("/m/A.m4a")).single()
+        assertFalse(one.isIn(1, all + inner)); assertTrue(one.isIn(4, all + inner))
+    }
+
+    @Test fun `a folder that was moved with its files keeps the card`() {
+        val t = listOf(task("/m/A.m4a", "/p/A.m4a")).moved(mapOf("/p/A.m4a" to "/q/A.m4a")).single()
+        assertTrue(t.isIn(2, listOf(music, podcasts.copy(path = "/q"))))
+    }
+
+    @Test fun `the card is in all folders while it's active or has no files`() {
+        assertTrue(task("/m/A.m4a", status = TaskStatus.Running).isIn(podcasts.id, all))
+        assertTrue(task(status = TaskStatus.Failed).isIn(podcasts.id, all))
+    }
+
+    @Test fun `with one folder the card stays there, also if the song was moved`() = assertTrue(task("/x/A.m4a", to = listOf(music)).isIn(music.id, all))
+
+    @Test fun `the notification names the folders that got it`() {
+        assertEquals("Saved to Music, Podcasts", summary(listOf(task("/m/A.m4a", "/p/A.m4a")))!!.title)
+        val s = summary(listOf(task("/m/A.m4a").copy(line = "Saved · couldn't copy to Podcasts")))!!
+        assertEquals("Saved to Music", s.title)
+        assertEquals("t\nSaved · couldn't copy to Podcasts", s.details)
+    }
+
+    @Test fun `says what became of songs that the first folder had`() {
+        val names = listOf("Music", "Podcasts", "Car")
+        assertEquals("Already in Music", alreadyText(listOf("Music"), emptySet(), emptySet(), false))
+        assertEquals("Already in Music, some items failed", alreadyText(listOf("Music"), emptySet(), emptySet(), true))
+        assertEquals("Already in Music, Podcasts, Car", alreadyText(names, emptySet(), emptySet(), false))
+        assertEquals("Already in Music, Car · copied to Podcasts", alreadyText(names, setOf("Podcasts"), emptySet(), false))
+        assertEquals("Already in Music, Podcasts", alreadyText(names, emptySet(), setOf("Car"), false))
+    }
+}

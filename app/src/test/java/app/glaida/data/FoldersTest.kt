@@ -35,24 +35,34 @@ class FoldersTest {
     }
 
     @Test fun `default wins over last used`() =
-        assertEquals(any, Folders.preselect("audio", all, defaultId = 3, lastId = 1))
+        assertEquals(listOf(any), Folders.preselect("audio", all, defaultId = 3, last = listOf(1)))
 
     @Test fun `last used when there is no default`() =
-        assertEquals(any, Folders.preselect("video", all, defaultId = -1, lastId = 3))
+        assertEquals(listOf(any), Folders.preselect("video", all, defaultId = -1, last = listOf(3)))
 
     @Test fun `a default that no longer fits is skipped`() =
-        assertEquals(audio, Folders.preselect("audio", all, defaultId = 2, lastId = 1))
+        assertEquals(listOf(audio), Folders.preselect("audio", all, defaultId = 2, last = listOf(1)))
 
     @Test fun `a removed default falls back to the last used`() =
-        assertEquals(any, Folders.preselect("audio", all, defaultId = 99, lastId = 3))
+        assertEquals(listOf(any), Folders.preselect("audio", all, defaultId = 99, last = listOf(3)))
 
     @Test fun `first fitting folder when nothing is remembered`() =
-        assertEquals(video, Folders.preselect("video", all, defaultId = -1, lastId = -1))
+        assertEquals(listOf(video), Folders.preselect("video", all, defaultId = -1, last = listOf(-1)))
 
     @Test fun `nothing when no folder fits`() =
-        assertNull(Folders.preselect("video", listOf(audio), defaultId = -1, lastId = 1))
+        assertEquals(emptyList<Destination>(), Folders.preselect("video", listOf(audio), defaultId = -1, last = listOf(1)))
 
-    @Test fun `no folders`() = assertNull(Folders.preselect("audio", emptyList(), 1, 1))
+    @Test fun `all of the last used that still fit`() {
+        assertEquals(listOf(audio, any), Folders.preselect("audio", all, defaultId = -1, last = listOf(3, 2, 1, 99)))
+    }
+
+    @Test fun `the default comes with the others it was last used with`() {
+        assertEquals(listOf(audio, any), Folders.preselect("audio", all, defaultId = 3, last = listOf(1, 3)))
+        assertEquals(listOf(any), Folders.preselect("video", all, defaultId = 3, last = listOf(1, 3)))
+        assertEquals(listOf(any), Folders.preselect("audio", all, defaultId = 3, last = listOf(3)))
+    }
+
+    @Test fun `no folders`() = assertEquals(emptyList<Destination>(), Folders.preselect("audio", emptyList(), 1, listOf(1)))
 
     @Test fun `only audio and video have a default pref`() {
         assertEquals(P.defaultAudioDestination, Folders.defaultPref("audio"))
