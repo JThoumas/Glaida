@@ -153,7 +153,8 @@ object RequestBuilder {
         }
         if (o.audioConvert != "none") {
             r.addOption("--audio-format", o.audioConvert)
-            r.addOption("--audio-quality", "${o.audioQuality.ifBlank { "192" }}K")
+            // 0 is the best that the encoder can do.
+            r.addOption("--audio-quality", if (o.audioQuality.isBlank()) "0" else "${o.audioQuality}K")
         }
     }
 
