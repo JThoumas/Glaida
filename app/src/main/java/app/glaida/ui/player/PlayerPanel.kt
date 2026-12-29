@@ -123,14 +123,15 @@ internal fun PlayerPanel(
     if (equalizer) EqualizerPage(onDismiss = { equalizer = false })
     // The song that gets lyrics.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    editing?.let { EditLyricsSheet(it, onDismiss = { editing = null }) }
+    var finding by rememberSaveable { mutableStateOf(false) }
+    editing?.let { EditLyricsSheet(it, find = finding, onDismiss = { editing = null }) }
 
     Layout(
         listOf(
             { if (path != null && sheet) Scrim(state) },
             { if (path != null) Panel(
                 state, lyrics, np, path, drag, sheet, classic,
-                onEqualizer = { equalizer = true }, onMenu = { menu = path }, onAddLyrics = { editing = path },
+                onEqualizer = { equalizer = true }, onMenu = { menu = path }, onAddLyrics = { find -> finding = find; editing = path },
             ) },
             navigationBar,
         ),
@@ -192,7 +193,7 @@ private fun Scrim(state: PlayerOverlayState) {
 @Composable
 private fun Panel(
     state: PlayerOverlayState, lyrics: PlayerOverlayState, np: NowPlaying, path: String, drag: MiniPlayerDrag, sheet: Boolean, classic: Boolean,
-    onEqualizer: () -> Unit, onMenu: () -> Unit, onAddLyrics: () -> Unit,
+    onEqualizer: () -> Unit, onMenu: () -> Unit, onAddLyrics: (find: Boolean) -> Unit,
 ) {
     val player = LocalPlayer.current
     val scope = rememberCoroutineScope()

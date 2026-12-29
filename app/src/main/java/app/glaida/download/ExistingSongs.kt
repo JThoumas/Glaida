@@ -93,16 +93,17 @@ object ExistingSongs {
             .map(::clean).filterTo(linkedSetOf()) { it.isNotEmpty() }
     }
 
-    private val YOUTUBE_ID = Regex("\\s*\\[[\\w-]{11}]$")
+    internal val YOUTUBE_ID = Regex("\\s*\\[[\\w-]{11}]$")
     private val TRACK_NUMBER = Regex("^\\d{1,4} - ")
     private val ACCENTS = Regex("[\\u0300-\\u036f]")
     private val APOSTROPHES = Regex("['’‘`´]")
     private val NOT_A_WORD = Regex("[^\\p{L}\\p{N}\\p{M}]+")
-    private val BRACKETS = Regex("[(\\[\\{【]([^()\\[\\]\\{\\}【】]*)[)\\]\\}】]")
-    private val UPLOAD_WORDS = setOf(
+    internal val BRACKETS = Regex("[(\\[\\{【]([^()\\[\\]\\{\\}【】]*)[)\\]\\}】]")
+    internal val UPLOAD_WORDS = setOf(
         "official", "music", "video", "audio", "lyric", "lyrics", "visualizer", "visualiser", "mv", "m", "v", "clip", "hd", "hq", "uhd", "4k", "1080p", "720p",
     )
-    private val UPLOAD_PHRASE = Regex("\\bofficial\\s+((music|lyrics?)\\s+)?(video|audio|visuali[sz]er|mv)\\b|\\blyrics?\\s+video\\b")
+    internal val UPLOAD_PHRASE =
+        Regex("\\bofficial\\s+((music|lyrics?)\\s+)?(video|audio|visuali[sz]er|mv)\\b|\\blyrics?\\s+video\\b", RegexOption.IGNORE_CASE)
 
     /**
      * The words of a title, without what file names can't have and words that only describe the upload. "Live" or
@@ -116,7 +117,7 @@ object ExistingSongs {
         return words(short).ifEmpty { words(plain) }.joinToString(" ")
     }
 
-    private fun words(s: String) = s.split(NOT_A_WORD).filter { it.isNotEmpty() }
+    internal fun words(s: String) = s.split(NOT_A_WORD).filter { it.isNotEmpty() }
 
     /** One name has all the words of the other, or they only differ in how a word is spelled. */
     private fun similar(a: String, b: String): Boolean {

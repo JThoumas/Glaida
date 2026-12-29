@@ -19,6 +19,7 @@ Glaida has no ads, accounts or analytics, and its developer receives no data fro
 - the sites you open, download from or sign in to, and the servers they use
 - GitHub, to update yt-dlp and Glaida (automatic checks can be turned off in Settings)
 - SponsorBlock, if you turn it on
+- LRCLIB, when you search for lyrics, with the title and artist you search for
 
 Cookies from signing in stay in the app's private storage, are used for lookups and downloads, and are left out of
 Android backups. Other app data, such as settings, folders, linked playlists and history, can be part of those backups.
