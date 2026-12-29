@@ -29,6 +29,7 @@ data class DownloadOptions(
     val clipEnd: String? = null,
     val formatId: String? = null,           // manual "137+140"
     val commandTemplate: String? = null,
+    val getLyrics: Boolean = false,         // only for audio
 ) {
     val isAudio get() = type == "audio"
 

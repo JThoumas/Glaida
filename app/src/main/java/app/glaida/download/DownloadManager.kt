@@ -3,14 +3,18 @@ package app.glaida.download
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.os.SystemClock
+import android.util.Log
 import app.glaida.GlaidaApp
 import app.glaida.data.Folders
+import app.glaida.data.LrcLib
+import app.glaida.data.Lyrics
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
 import app.glaida.data.MediaInfo as FileInfo
 import app.glaida.data.Settings
 import app.glaida.data.SettingsRepository
 import app.glaida.data.Storage
+import app.glaida.data.addLyrics
 import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
@@ -329,11 +333,11 @@ class DownloadManager(
 
     /**
      * Ends a sync. Only a sync that got through counts as one, so a failure keeps the old "last synced" time. [names] are
-     * the names of the files yt-dlp told, by archive key.
+     * the names of the files yt-dlp told, by archive key, and [lyrics] is what to say about those of the new songs.
      */
     private suspend fun finishSync(
         task: TaskState, link: LinkedPlaylist, info: MediaInfo, o: DownloadOptions, result: PlaylistSync.Outcome, files: List<String>,
-        names: Map<String, String> = emptyMap(),
+        names: Map<String, String> = emptyMap(), lyrics: String? = null,
     ) {
         val inFolder = filesFor(info, o)
         val songs = songs(info, link, inFolder, names)
@@ -348,7 +352,7 @@ class DownloadManager(
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
                 title = info.title, progress = 100f, files = files,
-                line = PlaylistSync.line(result, task.existing, deleted),
+                line = PlaylistSync.line(result, task.existing, deleted, lyrics),
             )
         }
     }
@@ -498,7 +502,7 @@ class DownloadManager(
             val error = failure?.let { it.message ?: it.javaClass.simpleName }
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
             try {
-                return finishSync(task, link, playlist, o, result, produced, names)
+                return finishSync(task, link, playlist, o, result, produced, names, getLyrics(task.id, o, produced))
             } catch (e: CancellationException) {
                 saveNames(link.id, playlist, o, names)
                 throw e
@@ -517,8 +521,35 @@ class DownloadManager(
         scanForMedia(produced)
         // yt-dlp may have told the title and the cover, and that it's a playlist, if this started from a bare link.
         if (!s[P.privateMode]) record(_tasks.value.firstOrNull { it.id == task.id } ?: task, o, produced)
+        val lyrics = getLyrics(task.id, o, produced)
         end(task.id) {
-            it.copy(status = TaskStatus.Done, progress = 100f, files = produced, line = savedText(produced.size, it.items, failure != null))
+            val saved = savedText(produced.size, it.items, failure != null)
+            it.copy(status = TaskStatus.Done, progress = 100f, files = produced, line = listOfNotNull(saved, lyrics).joinToString(" · "))
+        }
+    }
+
+    /**
+     * Adds lyrics to the new [files], if [o] asks for them, and returns what to say about it. The songs are saved already, so
+     * nothing that goes wrong here makes the download fail.
+     */
+    private suspend fun getLyrics(id: String, o: DownloadOptions, files: List<String>): String? {
+        if (!o.isAudio || !o.getLyrics) return null
+        val app = ctx.applicationContext as? GlaidaApp ?: return null
+        val songs = files.map(::File).filter { MediaFiles.isMedia(it.name) }
+        return try {
+            // One that was downloaded before can still have its file with lyrics.
+            val open = songs.filter { Lyrics.load(it) == null }
+            val found = findLyrics(open, { LrcLib.song(ctx, it) }, LrcLib::search) { n ->
+                val line = "Looking for lyrics…" + if (open.size > 1) " $n of ${open.size}" else ""
+                patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
+            }
+            val unsaved = if (found.texts.isEmpty()) 0 else app.addLyrics(found.texts)
+            lyricsText(songs.size, found.without, found.failed + unsaved)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("DownloadManager", "Lyrics", e)
+            lyricsText(songs.size, 0, songs.size)
         }
     }
 

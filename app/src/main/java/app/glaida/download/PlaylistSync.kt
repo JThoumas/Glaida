@@ -94,9 +94,13 @@ object PlaylistSync {
         }
     }
 
-    /** What a sync says at the end. [existing] songs were there before the first one, and [deleted] ones aren't there any more. */
-    fun line(result: Outcome, existing: Int, deleted: Int): String = listOfNotNull(
+    /**
+     * What a sync says at the end. [existing] songs were there before the first one, [deleted] ones aren't there any more, and
+     * [lyrics] is about the lyrics of the new ones.
+     */
+    fun line(result: Outcome, existing: Int, deleted: Int, lyrics: String? = null): String = listOfNotNull(
         result.text,
+        lyrics,
         existing.takeIf { it > 0 }?.let { "$it already in the folder" },
         deleted.takeIf { it > 0 }?.let { "$it deleted" },
     ).joinToString(" · ")

@@ -12,7 +12,7 @@ class RememberOptionsTest {
         type = type, destinationId = 1, destinationName = "Music", destinationPath = "/m", playlistSubfolder = false,
         saveThumbnail = true, embedThumbnail = false, sponsorBlock = true, subtitles = true, videoQuality = "720",
         audioFormat = "opus", audioConvert = "mp3", audioQuality = "320", downloadPlaylist = false,
-        playlistItems = "1-3", clipStart = "0:30", clipEnd = "1:00", formatId = "251",
+        playlistItems = "1-3", clipStart = "0:30", clipEnd = "1:00", formatId = "251", getLyrics = true,
     )
 
     /** Everything was chosen before, and differently. */
@@ -28,6 +28,7 @@ class RememberOptionsTest {
         val s = after("audio")
         assertEquals(listOf("opus", "mp3", "320"), listOf(s[P.audioFormat], s[P.audioConvert], s[P.audioQuality]))
         assertTrue(s[P.saveThumbnail]); assertFalse(s[P.embedThumbnail]); assertTrue(s[P.sponsorBlock])
+        assertTrue(s[P.getLyrics])
         // The sheet doesn't show these for audio.
         assertFalse(s[P.subtitles])
         assertEquals("1080", s[P.videoQuality])
@@ -36,7 +37,7 @@ class RememberOptionsTest {
     @Test fun `a video download leaves the audio choices alone`() {
         val s = after("video")
         assertEquals("720", s[P.videoQuality])
-        assertTrue(s[P.subtitles]); assertTrue(s[P.saveThumbnail])
+        assertTrue(s[P.subtitles]); assertTrue(s[P.saveThumbnail]); assertFalse(s[P.getLyrics])
         assertEquals(listOf("m4a", "m4a", "256"), listOf(s[P.audioFormat], s[P.audioConvert], s[P.audioQuality]))
     }
 

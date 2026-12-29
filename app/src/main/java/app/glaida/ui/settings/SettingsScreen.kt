@@ -196,6 +196,7 @@ private fun GeneralPage() {
         SwitchRow("Add cover to file", P.embedThumbnail)
         SwitchRow("Square covers for audio", P.cropArtwork)
         SwitchRow("Add title, artist and album to file", P.embedMetadata)
+        SwitchRow("Get lyrics for audio", P.getLyrics, "Looks up each song on lrclib.net")
     }
     if (showArchive) {
         val n = remembered ?: 0

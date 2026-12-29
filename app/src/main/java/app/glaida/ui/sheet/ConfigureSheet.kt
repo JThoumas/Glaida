@@ -125,6 +125,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var saveThumb by remember { mutableStateOf(st[P.saveThumbnail]) }
     var embedThumb by remember { mutableStateOf(st[P.embedThumbnail]) }
     var sponsor by remember { mutableStateOf(st[P.sponsorBlock]) }
+    var lyrics by remember { mutableStateOf(st[P.getLyrics]) }
     var subs by remember { mutableStateOf(st[P.subtitles]) }
     var wholePlaylist by remember { mutableStateOf(st[P.playlist]) }
     var items by remember { mutableStateOf("") }
@@ -226,6 +227,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     ToggleLine("Add cover to file", embedThumb) { embedThumb = it }
                     ToggleLine("Cut out sponsors (SponsorBlock)", sponsor) { sponsor = it }
                     if (type == "video") ToggleLine("Download subtitles", subs) { subs = it }
+                    else ToggleLine("Get lyrics (LRCLIB)", lyrics) { lyrics = it }
                 }
                 if (isPlaylist) {
                     ToggleLine("Whole playlist (${count(info!!.entries.size, "item")})", wholePlaylist) { wholePlaylist = it }
@@ -324,7 +326,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                         playlistItems = items.ifBlank { null }?.replace(" ", ""),
                         clipStart = clipStart.ifBlank { null }, clipEnd = clipEnd.ifBlank { null },
                         formatId = formatId,
-                        commandTemplate = if (type == "command") command else null,
+                        commandTemplate = if (type == "command") command else null, getLyrics = lyrics,
                     )
                     st.set(Folders.lastPref(type), d.id)
                     st.set(P.defaultType, type)

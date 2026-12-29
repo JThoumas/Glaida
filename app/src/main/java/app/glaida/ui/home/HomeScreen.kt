@@ -278,7 +278,7 @@ private fun quickEnqueue(
         playlistSubfolder = d.playlistSubfolder, saveThumbnail = s[P.saveThumbnail], embedThumbnail = s[P.embedThumbnail],
         sponsorBlock = s[P.sponsorBlock], subtitles = s[P.subtitles], videoQuality = s[P.videoQuality],
         audioFormat = s[P.audioFormat], audioConvert = s[P.audioConvert], audioQuality = s[P.audioQuality],
-        downloadPlaylist = s[P.playlist],
+        downloadPlaylist = s[P.playlist], getLyrics = s[P.getLyrics],
     )
     app.downloads.enqueue(url, null, o)
 }

@@ -66,7 +66,7 @@ internal fun ColumnScope.FindLyrics(song: File, short: Boolean, failed: Answer.F
     // Null while searching.
     var answer by remember { mutableStateOf<Answer?>(null) }
     LaunchedEffect(tries) {
-        val a = about ?: about(ctx, song).also { about = it }
+        val a = about ?: LrcLib.song(ctx, song).also { about = it }
         val q = query ?: LrcLib.query(a).also { text = it; query = it }
         answer = failed.takeIf { tries == 0 }
         if (answer != null) return@LaunchedEffect

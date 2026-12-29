@@ -106,5 +106,6 @@ class DeletedSongsTest {
         assertEquals("Up to date", PlaylistSync.line(done, 0, 0))
         assertEquals("Up to date · 5 deleted", PlaylistSync.line(done, 0, 5))
         assertEquals("2 new songs · 3 already in the folder · 1 deleted", PlaylistSync.line(PlaylistSync.Outcome.Synced("2 new songs"), 3, 1))
+        assertEquals("2 new songs · 1 without lyrics · 1 deleted", PlaylistSync.line(PlaylistSync.Outcome.Synced("2 new songs"), 0, 1, "1 without lyrics"))
     }
 }
