@@ -51,6 +51,16 @@ class DeletedDownloadTest {
         assertEquals(listOf(playlist), moved.without(setOf("/n/A.m4a")))
     }
 
+    @Test fun `a card deletes only what its download saved`() {
+        val files = listOf("/m/B.m4a", "/m/C.m4a")
+        fun deletable(status: TaskStatus) = playlist.copy(status = status).deletable
+        listOf(TaskStatus.Done, TaskStatus.Failed, TaskStatus.Canceled).forEach { assertEquals(files, deletable(it)) }
+        // Still working on them, or they were there before.
+        listOf(TaskStatus.Queued, TaskStatus.Running, TaskStatus.Skipped).forEach { assertEquals(emptyList<String>(), deletable(it)) }
+        // A guess from the folder.
+        assertEquals(emptyList<String>(), song.copy(options = song.options.copy(type = "command")).deletable)
+    }
+
     @Test fun `other files and an empty delete change nothing`() {
         assertEquals(listOf(song, playlist), listOf(song, playlist).without(setOf("/n/A.m4a")))
         assertEquals(listOf(song, playlist), listOf(song, playlist).without(emptySet()))

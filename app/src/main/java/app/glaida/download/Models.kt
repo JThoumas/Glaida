@@ -167,6 +167,9 @@ data class TaskState(
 ) {
     val active get() = status == TaskStatus.Queued || status == TaskStatus.Running
 
+    /** The files that its card can delete. Not those that were there before, or that are only a guess after a command. */
+    val deletable get() = if (active || status == TaskStatus.Skipped || options.type == "command") emptyList() else files
+
     /**
      * Whether it belongs in the list of the folder with this [id]. One that was saved to several is only in those that still have
      * a file of it. [all] are the saved folders, with the paths they have now.
