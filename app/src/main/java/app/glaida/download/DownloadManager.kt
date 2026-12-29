@@ -669,7 +669,9 @@ class DownloadManager(
         MediaScannerConnection.scanFile(ctx, all.toTypedArray(), null, null)
     }
 
-    private suspend fun record(task: TaskState, o: DownloadOptions, files: List<String>) {
+    private suspend fun record(task: TaskState, o: DownloadOptions, saved: List<String>) {
+        // One that was deleted while the others still downloaded doesn't belong in the history.
+        val files = saved.filter { File(it).exists() }
         val mediaExt = setOf("mp3", "m4a", "opus", "ogg", "flac", "wav", "aac", "mp4", "mkv", "webm", "mov", "avi", "3gp")
         files.filter { File(it).extension.lowercase() in mediaExt }.ifEmpty { files.take(1) }.forEach { path ->
             val f = File(path)
