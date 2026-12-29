@@ -39,7 +39,9 @@ private suspend fun GlaidaApp.transfer(files: Collection<File>, to: Destination,
             SongTransfer.run(group).also { r -> r.moved.filter { MediaFiles.isMedia(File(it.to).name) }.forEach { MediaInfo.moved(this@transfer, File(it.from), File(it.to)) } }
         }
         // After each song, because the queue can reach a moved one at any time. For a copy it only refreshes the lists.
-        movedFiles.emit(r.moved.associate { it.from to it.to })
+        val paths = r.moved.associate { it.from to it.to }
+        movedFiles.emit(paths)
+        downloads.moved(paths)
         Folders.relinkHistory(db, r.moved)
         r
     }
