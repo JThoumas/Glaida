@@ -58,11 +58,15 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -104,7 +108,12 @@ internal fun PlayerPanel(
     val np by player.state.collectAsState()
     CloseWhenEmpty(np, state)
     val path = np.path?.takeIf { shown }
-    val drag = remember(state, path != null) { MiniPlayerDrag(state) }
+    val lyrics = rememberPlayerOverlayState()
+    val hasLyrics = LocalSettingsState.current[P.playerLyrics]
+    // The next time the player opens, it starts with the cover again.
+    LaunchedEffect(state.visible, hasLyrics) { if (!state.visible || !hasLyrics) lyrics.go(false) }
+    val drag = remember(state, path != null) { MiniPlayerDrag(state, lyrics) }
+    drag.hasLyrics = hasLyrics
     val gestures = WindowInsets.navigationBars
     val statusBar = WindowInsets.statusBars
     // The song it was opened for.
@@ -112,11 +121,17 @@ internal fun PlayerPanel(
     menu?.let { SongMenu(it, onFolder, onDismiss = { menu = null }) }
     var equalizer by rememberSaveable { mutableStateOf(false) }
     if (equalizer) EqualizerPage(onDismiss = { equalizer = false })
+    // The song that gets lyrics.
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    editing?.let { EditLyricsSheet(it, onDismiss = { editing = null }) }
 
     Layout(
         listOf(
             { if (path != null && sheet) Scrim(state) },
-            { if (path != null) Panel(state, np, path, drag, sheet, classic, onEqualizer = { equalizer = true }, onMenu = { menu = path }) },
+            { if (path != null) Panel(
+                state, lyrics, np, path, drag, sheet, classic,
+                onEqualizer = { equalizer = true }, onMenu = { menu = path }, onAddLyrics = { editing = path },
+            ) },
             navigationBar,
         ),
     ) { (scrims, panels, bars), c ->
@@ -130,6 +145,8 @@ internal fun PlayerPanel(
         val height = bar + navHeight
         val travel = (c.maxHeight - height - top).coerceAtLeast(1).toFloat()
         state.height = travel
+        // Half of it is the whole way to the lyrics, which come without moving up themselves.
+        lyrics.height = ((c.maxHeight - top) / 2).coerceAtLeast(1).toFloat()
         drag.height = bar.coerceAtLeast(1).toFloat()
         drag.bar = (panel?.get(BarBottom) ?: 1).toFloat()
 
@@ -174,14 +191,14 @@ private fun Scrim(state: PlayerOverlayState) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Panel(
-    state: PlayerOverlayState, np: NowPlaying, path: String, drag: MiniPlayerDrag, sheet: Boolean, classic: Boolean,
-    onEqualizer: () -> Unit, onMenu: () -> Unit,
+    state: PlayerOverlayState, lyrics: PlayerOverlayState, np: NowPlaying, path: String, drag: MiniPlayerDrag, sheet: Boolean, classic: Boolean,
+    onEqualizer: () -> Unit, onMenu: () -> Unit, onAddLyrics: () -> Unit,
 ) {
     val player = LocalPlayer.current
     val scope = rememberCoroutineScope()
     val cover = rememberCover(path)
     val colors = playerColors(cover, solid = if (sheet) BottomSheetDefaults.ContainerColor else MaterialTheme.colorScheme.surface)
-    val flight = remember(state) { CoverFlight(state) }
+    val flight = remember(state, lyrics) { CoverFlight(state, lyrics) }
     val gradient = LocalSettingsState.current[P.playerBackground] == "gradient"
     val gestures = WindowInsets.navigationBars
     val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -189,7 +206,7 @@ private fun Panel(
     // The contents wait below the bar, so the first pull or tap doesn't have to build them. Not before the bar itself is there.
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(500); ready = true }
-    if (state.visible) BackCloses(state)
+    if (state.visible) BackCloses(state, lyrics)
     val up by remember(state) { derivedStateOf { state.progress > 0.9f } }
     if (up) SystemBars(lightIcons = colors.dark, status = !sheet)
 
@@ -198,27 +215,38 @@ private fun Panel(
             {
                 Box(Modifier.fillMaxSize().background(barColor)) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = part(state.progress, 0f, 0.25f) }.background(colors.background)) {
-                        if (gradient) Backdrop(cover, colors)
+                        if (gradient) {
+                            Backdrop(cover, colors)
+                            // Darker behind the lyrics.
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.35f * lyrics.progress }.background(Color.Black))
+                        }
                     }
                 }
             },
             {
                 if (ready || state.visible) CompositionLocalProvider(LocalContentColor provides colors.content) {
-                    PanelContents(state, sheet, onMinimize = { scope.launch { state.go(false) } }, onEqualizer, onMenu) {
+                    PanelContents(state, lyrics, flight, drag, sheet, onMinimize = { scope.launch { state.go(false) } }, onEqualizer, onMenu) {
                         if (classic) ClassicPlayer(np, colors, state, flight) else ModernPlayer(np, colors, state, flight)
                     }
                 }
             },
             { PlayerBar(np, state, flight, onOpen = { scope.launch { state.go(true) } }) },
-            { FlyingCover(path, classic, flight) },
+            { FlyingCover(path, classic, colors.content, flight) },
+            {
+                // Built as soon as the player is open, so the first swipe doesn't have to.
+                if (lyrics.visible || (state.settled && drag.hasLyrics)) CompositionLocalProvider(LocalContentColor provides colors.content) {
+                    LyricsPage(np, path, colors, lyrics, flight, sheet, onMenu, onAddLyrics, onClose = { scope.launch { lyrics.go(false) } })
+                }
+            },
         ),
         Modifier.onPlaced { flight.panel = it }.dragsPlayer(drag, player::close),
-    ) { (backgrounds, contents, bars, covers), c ->
+    ) { (backgrounds, contents, bars, covers, pages), c ->
         val all = c.copy(minWidth = c.maxWidth, minHeight = c.maxHeight)
         val background = backgrounds.map { it.measure(all) }
         val content = contents.map { it.measure(all) }
         val bar = bars.map { it.measure(Constraints(minWidth = c.maxWidth, maxWidth = c.maxWidth)) }
         val flying = covers.map { it.measure(all) }
+        val page = pages.map { it.measure(all) }
         val barHeight = bar.maxOf { it.height }
         // Not where the bar was placed, because it isn't while the player is open.
         flight.bar = Rect(
@@ -228,9 +256,13 @@ private fun Panel(
         layout(c.maxWidth, c.maxHeight, mapOf(BarBottom to barHeight)) {
             background.forEach { it.place(0, 0) }
             // What isn't placed isn't drawn, takes no touches, and TalkBack doesn't read it.
-            if (state.visible) content.forEach { it.place(0, 0) }
+            if (state.visible && !(state.settled && lyrics.settled)) content.forEach { it.place(0, 0) }
             if (flight.barShows) bar.forEach { it.place(0, 0) }
             flying.forEach { it.place(0, 0) }
+            // Above the flying cover, because the player can also close with its lyrics open. They fade like the player then.
+            if (state.visible && lyrics.visible) page.forEach {
+                it.placeWithLayer(0, 0) { alpha = part(state.progress, 0.3f, 0.8f); compositingStrategy = CompositingStrategy.ModulateAlpha }
+            }
         }
     }
 }
@@ -238,22 +270,27 @@ private fun Panel(
 /** Everything of the open player except its background: the row at the top, and the [design] in the rest. */
 @Composable
 private fun PanelContents(
-    state: PlayerOverlayState, sheet: Boolean, onMinimize: () -> Unit, onEqualizer: () -> Unit, onMenu: () -> Unit, design: @Composable () -> Unit,
+    state: PlayerOverlayState, lyrics: PlayerOverlayState, flight: CoverFlight, drag: MiniPlayerDrag, sheet: Boolean,
+    onMinimize: () -> Unit, onEqualizer: () -> Unit, onMenu: () -> Unit, design: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-        .only(if (sheet) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical)
+    val flick = with(LocalDensity.current) { 400.dp.toPx() }
     val modifier = Modifier.fillMaxSize()
         .graphicsLayer { alpha = part(state.progress, 0.3f, 0.8f); compositingStrategy = CompositingStrategy.ModulateAlpha }
         .semantics {
             paneTitle = "Player"
             dismiss { scope.launch { state.go(false) }; true }
         }
+        .nestedScroll(remember(state, lyrics, drag, flick) { lyricsScroll(lyrics, flick) { drag.hasLyrics && state.settled } })
         .scrollsPlayer(state)
-        .windowInsetsPadding(insets)
-    val minimize = @Composable { IconButton(onMinimize) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimize player") } }
-    val sound = @Composable { IconButton(onEqualizer) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
-    val more = @Composable { IconButton(onMenu) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
+        .windowInsetsPadding(playerInsets(sheet))
+    // There's no button for the lyrics. TalkBack, which can't swipe, finds them in the actions of the buttons at the top.
+    val action = if (!drag.hasLyrics) Modifier
+    else Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Show lyrics") { scope.launch { lyrics.go(true) }; true }) }
+    val minimize = @Composable { IconButton(onMinimize, action.leavesForLyrics(flight)) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimize player") } }
+    val sound = @Composable { IconButton(onEqualizer, Modifier.leavesForLyrics(flight)) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
+    // The page with the lyrics has its own in the same place.
+    val more = @Composable { IconButton(onMenu, action.graphicsLayer { alpha = if (flight.onLyrics) 0f else 1f }) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
     // On its side, the height is what's short.
     if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(modifier) {
         Box(Modifier.fillMaxHeight().padding(4.dp)) { minimize() }
@@ -265,14 +302,19 @@ private fun PanelContents(
     }
 }
 
-/** Also while it's closing, so a second Back doesn't reach the screen below. */
+/** What the open player keeps its contents away from. */
 @Composable
-private fun BackCloses(state: PlayerOverlayState) {
+internal fun playerInsets(sheet: Boolean): WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    .only(if (sheet) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical)
+
+/** The [lyrics] first, if they're open. Also while the player is closing, so a second Back doesn't reach the screen below. */
+@Composable
+private fun BackCloses(state: PlayerOverlayState, lyrics: PlayerOverlayState) {
     val scope = rememberCoroutineScope()
     // The navigation host registers its own Back handling late after a rotation. This one has to come after it.
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { withFrameNanos {}; ready = true }
-    if (ready) BackHandler { scope.launch { state.go(false) } }
+    if (ready) BackHandler { scope.launch { if (lyrics.open) lyrics.go(false) else state.go(false) } }
 }
 
 /** Nothing to show, also when the queue was cleared from outside. Right after a rotation it's only not connected yet. */

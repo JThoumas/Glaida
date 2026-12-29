@@ -91,6 +91,31 @@ fun Modifier.scrollsPlayer(state: PlayerOverlayState): Modifier {
     return nestedScroll(remember(state, flick) { playerScroll(state, flick) })
 }
 
+/** For the same list: a swipe up that it has no use for opens the [lyrics], if [enabled] says so. The whole swipe is theirs then. */
+internal fun lyricsScroll(lyrics: PlayerOverlayState, flick: Float, enabled: () -> Boolean) = object : NestedScrollConnection {
+    private var mine = false
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (!mine || source != NestedScrollSource.UserInput) return Offset.Zero
+        lyrics.dragBy(available.y)
+        return Offset(0f, available.y)
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (available.y >= 0 || source != NestedScrollSource.UserInput || !enabled()) return Offset.Zero
+        mine = true
+        lyrics.dragBy(available.y)
+        return Offset(0f, available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (!mine) return Velocity.Zero
+        mine = false
+        lyrics.settle(available.y, flick)
+        return available
+    }
+}
+
 internal fun playerScroll(state: PlayerOverlayState, flick: Float) = object : NestedScrollConnection {
     // On the way back up, the player goes first.
     override fun onPreScroll(available: Offset, source: NestedScrollSource) =

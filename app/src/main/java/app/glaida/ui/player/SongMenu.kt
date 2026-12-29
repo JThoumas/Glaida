@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,12 +42,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.data.Lyrics
 import app.glaida.data.MediaFiles
+import app.glaida.data.P
 import app.glaida.data.TagWriter
 import app.glaida.data.deleteSongs
 import app.glaida.ui.common.ActionButton
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.enabledIf
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.common.shareFiles
@@ -58,7 +63,7 @@ import app.glaida.ui.folders.TransferSheet
 import kotlinx.coroutines.launch
 import java.io.File
 
-private enum class Step { Menu, Move, Copy, Info, Edit, Delete }
+private enum class Step { Menu, Move, Copy, Info, Edit, Lyrics, Delete }
 
 /** What the three dots in the player offer for the song at [path], which stays the same if the next song starts meanwhile. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,6 +97,10 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
                 MenuRow("Song info", Icons.Rounded.Info) { leave { step = Step.Info } }
                 val canEdit = remember(file) { TagWriter.canEdit(file.name) }
                 MenuRow("Edit tags", Icons.Rounded.Edit, whyOff = CANT_EDIT.takeIf { !canEdit }) { leave { step = Step.Edit } }
+                if (LocalSettingsState.current[P.playerLyrics]) {
+                    val has by produceState(true, file) { value = Lyrics.source(file) != null }
+                    MenuRow(if (has) "Edit lyrics" else "Add lyrics", Icons.Rounded.Lyrics) { leave { step = Step.Lyrics } }
+                }
                 MenuRow("Delete", Icons.Rounded.Delete) { leave { step = Step.Delete } }
                 MenuRow("Close player", Icons.Rounded.Close) { leave { onDismiss(); player.close() } }
             }
@@ -99,12 +108,14 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
         Step.Move, Step.Copy -> TransferSheet(remember { Transfer(listOf(file), copy = step == Step.Copy) }, onDismiss)
         Step.Info -> SongInfoSheet(file, folder?.let { { onDismiss(); onFolder(it.id) } }, onDismiss)
         Step.Edit -> EditTagsPage(remember(file) { listOf(file) }, onDismiss)
+        Step.Lyrics -> EditLyricsSheet(path, onDismiss)
         Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
     }
 }
 
+/** The song at [path], at the top of a sheet that's about it. */
 @Composable
-private fun Header(path: String) {
+internal fun Header(path: String) {
     val info = rememberInfo(path)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset).padding(bottom = Dimens.Inner),

@@ -17,6 +17,15 @@
     <!-- For updates of Glaida itself. Android still asks the user to confirm each one. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- The browsers, for looking up lyrics in one of them. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:name=".GlaidaApp"
         android:allowBackup="true"

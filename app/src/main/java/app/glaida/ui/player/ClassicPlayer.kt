@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.glaida.data.MediaQuality
 import app.glaida.player.NowPlaying
@@ -54,27 +55,29 @@ internal fun ClassicPlayer(np: NowPlaying, colors: PlayerColors, state: PlayerOv
         val pad = Modifier.fillMaxWidth().padding(horizontal = Dimens.Gutter * 2).padding(bottom = Dimens.Gutter * 2)
         if (maxWidth > maxHeight) Row(pad, horizontalArrangement = Arrangement.spacedBy(Dimens.Gutter * 2), verticalAlignment = Alignment.CenterVertically) {
             CoverPager(np, flight, Modifier.weight(0.7f).aspectRatio(1f), square = true)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) { Controls(np, colors, state) }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) { Controls(np, colors, state, flight, Dimens.Inner) }
         } else Column(pad, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             // Gives way to the controls on a short screen.
             CoverPager(np, flight, Modifier.weight(1f, fill = false).padding(bottom = Dimens.Inner).widthIn(max = 360.dp).aspectRatio(1f), square = true)
-            Controls(np, colors, state)
+            Controls(np, colors, state, flight, Dimens.Gap)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
+private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, gap: Dp) {
     val player = LocalPlayer.current
     val chips = rememberQuality(np.path)?.let(MediaQuality::chips).orEmpty()
     val name = rememberModeName()
 
     Column(Modifier.fillMaxWidth()) {
-        Text(np.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        np.artist?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Column(Modifier.fillMaxWidth().fliesToLyrics(flight, MaterialTheme.typography.titleLarge.fontSize)) {
+            Text(np.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            np.artist?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
         if (chips.isNotEmpty()) FlowRow(
-            Modifier.padding(top = Dimens.Inner),
+            Modifier.leavesForLyrics(flight).padding(top = Dimens.Inner),
             horizontalArrangement = Arrangement.spacedBy(Dimens.Inner), verticalArrangement = Arrangement.spacedBy(Dimens.Inner),
         ) {
             chips.forEach {
@@ -85,23 +88,25 @@ private fun ColumnScope.Controls(np: NowPlaying, colors: PlayerColors, state: Pl
             }
         }
     }
-    SeekSlider(np, colors, state, name)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        ShuffleButton(np, colors)
-        IconButton(player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(32.dp)) }
-        FilledIconButton(
-            player::togglePlay, Modifier.size(72.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.accent, contentColor = colors.onAccent),
-        ) { Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play", Modifier.size(36.dp)) }
-        IconButton(player::next, Modifier.size(56.dp), enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(32.dp)) }
-        ModeButton(name, colors)
+    Column(Modifier.fillMaxWidth().leavesForLyrics(flight), verticalArrangement = Arrangement.spacedBy(gap)) {
+        SeekSlider(np, colors, state, name)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            ShuffleButton(np, colors)
+            IconButton(player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(32.dp)) }
+            FilledIconButton(
+                player::togglePlay, Modifier.size(72.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+            ) { Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play", Modifier.size(36.dp)) }
+            IconButton(player::next, Modifier.size(56.dp), enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(32.dp)) }
+            ModeButton(name, colors)
+        }
+        Volume(colors)
     }
-    Volume(colors)
 }
 
 /** The slider and the times below it. On its own, so that only this recomposes as the position moves. */
 @Composable
-private fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, name: ModeNameState) {
+internal fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, name: ModeNameState? = null) {
     val player = LocalPlayer.current
     val pos = rememberPosition(player, np, smooth = state.settled, active = state.visible)
     // While dragging, the slider shows the drag position and seeks once on release.
@@ -132,7 +137,7 @@ private fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverla
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(time, style = MaterialTheme.typography.labelMedium, color = colors.dim)
-            ModeName(name, colors, Modifier.weight(1f))
+            if (name != null) ModeName(name, colors, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
             Text(total, style = MaterialTheme.typography.labelMedium, color = colors.dim)
         }
     }

@@ -136,7 +136,7 @@ internal fun CoverPager(np: NowPlaying, flight: CoverFlight, modifier: Modifier,
     val swipe = rememberSongSwipe(np.path)
     SongRow(
         np, swipe,
-        modifier.onPlaced(flight::pagerIsAt).swipesSongs(swipe, np).graphicsLayer { alpha = if (flight.flying) 0f else 1f },
+        modifier.onPlaced(flight::pagerIsAt).swipesSongs(swipe, np).graphicsLayer { alpha = if (flight.flying) 0f else 1f - part(flight.lyricsProgress, 0f, 0.4f) },
     ) { path, _ -> CoverArt(path, square, Modifier.fillMaxSize()) }
 }
 

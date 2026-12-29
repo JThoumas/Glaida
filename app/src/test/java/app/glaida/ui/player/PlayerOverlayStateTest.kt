@@ -69,4 +69,26 @@ class PlayerOverlayStateTest {
         assertEquals(-100f, up.y, 0.01f)
         assertTrue(state.settled)
     }
+
+    @Test fun `a list in the open player hands its swipe up to the lyrics, and takes it back`() = runBlocking(clock) {
+        val lyrics = PlayerOverlayState(false).apply { height = 1000f }
+        val scroll = lyricsScroll(lyrics, flick = 400f) { true }
+        assertEquals("the list goes first", Offset.Zero, scroll.onPreScroll(Offset(0f, -300f), NestedScrollSource.UserInput))
+        scroll.onPostScroll(Offset.Zero, Offset(0f, -300f), NestedScrollSource.UserInput)
+        assertEquals(0.3f, lyrics.progress, 0.001f)
+        assertEquals("nothing is left for the player", 500f, scroll.onPreScroll(Offset(0f, 500f), NestedScrollSource.UserInput).y, 0f)
+        assertEquals(0f, lyrics.progress, 0f)
+        assertEquals("still the same swipe", 100f, scroll.onPreScroll(Offset(0f, 100f), NestedScrollSource.UserInput).y, 0f)
+        val fling = launch { assertEquals(Velocity(0f, 900f), scroll.onPreFling(Velocity(0f, 900f))) }
+        frames(200)
+        fling.join()
+        assertEquals("the next one is the list's again", Offset.Zero, scroll.onPreScroll(Offset(0f, 100f), NestedScrollSource.UserInput))
+    }
+
+    @Test fun `a list doesn't open lyrics that are turned off, or by a swipe down`() {
+        val lyrics = PlayerOverlayState(false).apply { height = 1000f }
+        lyricsScroll(lyrics, flick = 400f) { false }.onPostScroll(Offset.Zero, Offset(0f, -300f), NestedScrollSource.UserInput)
+        lyricsScroll(lyrics, flick = 400f) { true }.onPostScroll(Offset.Zero, Offset(0f, 300f), NestedScrollSource.UserInput)
+        assertEquals(0f, lyrics.progress, 0f)
+    }
 }
