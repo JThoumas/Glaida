@@ -1,0 +1,120 @@
+package app.glaida.ui.folders
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import app.glaida.data.db.LinkedPlaylist
+import app.glaida.download.DownloadOptions
+import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.LocalApp
+import app.glaida.ui.sheet.AudioChoices
+import app.glaida.ui.sheet.FileToggles
+import app.glaida.ui.sheet.Hint
+import app.glaida.ui.sheet.LyricsToggle
+import app.glaida.ui.sheet.RESOLUTIONS
+import app.glaida.ui.sheet.SubtitlesToggle
+import app.glaida.ui.sheet.VideoChoices
+import kotlinx.coroutines.launch
+
+/**
+ * What a sync downloads, such as "M4A · 256 kbps · lyrics". With a [customFormat] in the settings, that decides about the
+ * format, so it isn't mentioned.
+ */
+internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): String {
+    val converted = o.isAudio && o.audioConvert != "none"
+    val format = when {
+        converted -> o.audioConvert.uppercase()
+        customFormat -> null
+        o.isAudio -> if (o.audioFormat == "opus") "Opus" else "M4A"
+        o.videoQuality == "best" -> "Best quality"
+        o.videoQuality == "worst" -> "Lowest quality"
+        else -> "Up to ${RESOLUTIONS.toMap()[o.videoQuality] ?: o.videoQuality}"
+    }
+    return listOfNotNull(
+        if (o.isAudio) "Audio" else "Video",
+        format,
+        if (o.isAudio && format != null && o.audioQuality.isNotBlank()) "${o.audioQuality} kbps" else null,
+        if (o.isAudio && o.getLyrics) "lyrics" else null,
+        if (!o.isAudio && o.subtitles) "subtitles" else null,
+        if (o.sponsorBlock) "no sponsors" else null,
+    ).joinToString(" · ")
+}
+
+private val OptionsSaver = Saver<DownloadOptions, String>(save = { it.toJson() }, restore = { DownloadOptions.fromJson(it) })
+
+/** Changes the [saved] options that syncs of [link] use. Audio or video isn't one, because the folder would get both. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDismiss: () -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var o by rememberSaveable(stateSaver = OptionsSaver) { mutableStateOf(saved) }
+
+    ModalBottomSheet(
+        onDismiss, sheetState = sheetState,
+        // As in the download sheet, or a tall sheet doesn't come to rest.
+        modifier = Modifier.statusBarsPadding(), contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
+    ) {
+        // Save stays in view below the options.
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Gutter),
+        ) {
+            Column {
+                Text("Sync options", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    link.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column {
+                FileToggles(
+                    o.saveThumbnail, { o = o.copy(saveThumbnail = it) }, o.embedThumbnail, { o = o.copy(embedThumbnail = it) },
+                    o.sponsorBlock, { o = o.copy(sponsorBlock = it) },
+                )
+                if (o.isAudio) LyricsToggle(o.getLyrics) { o = o.copy(getLyrics = it) }
+                else SubtitlesToggle(o.subtitles) { o = o.copy(subtitles = it) }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                if (o.isAudio) AudioChoices(
+                    o.audioFormat, { o = o.copy(audioFormat = it) }, o.audioConvert, { o = o.copy(audioConvert = it) },
+                    o.audioQuality, { o = o.copy(audioQuality = it) },
+                ) else VideoChoices(o.videoQuality) { o = o.copy(videoQuality = it) }
+            }
+            Hint(if (o.isAudio) "For songs downloaded from now on. The ones you have don't change." else "For videos downloaded from now on. The ones you have don't change.")
+        }
+        Button(
+            {
+                // Not this sheet's scope, which ends when it closes.
+                app.appScope.launch { app.db.playlists().setOptions(link.id, o.toJson()) }
+                scope.launch { sheetState.hide(); onDismiss() }
+            },
+            Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Gutter).fillMaxWidth().height(Dimens.ActionHeight),
+        ) { Text("Save") }
+    }
+}

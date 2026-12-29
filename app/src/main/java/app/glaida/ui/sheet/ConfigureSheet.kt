@@ -45,7 +45,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -79,7 +78,6 @@ import app.glaida.download.PlaylistChoice
 import app.glaida.download.PlaylistSync
 import app.glaida.download.Target
 import app.glaida.ui.common.Dimens
-import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.formatDuration
@@ -279,11 +277,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
             // --- quick options
             Column {
                 if (type != "command") {
-                    ToggleLine("Save cover as image file", saveThumb) { saveThumb = it }
-                    ToggleLine("Add cover to file", embedThumb) { embedThumb = it }
-                    ToggleLine("Cut out sponsors (SponsorBlock)", sponsor) { sponsor = it }
-                    if (type == "video") ToggleLine("Download subtitles", subs) { subs = it }
-                    else ToggleLine("Get lyrics (LRCLIB)", lyrics) { lyrics = it }
+                    FileToggles(saveThumb, { saveThumb = it }, embedThumb, { embedThumb = it }, sponsor, { sponsor = it })
+                    if (type == "video") SubtitlesToggle(subs) { subs = it } else LyricsToggle(lyrics) { lyrics = it }
                 }
                 if (choosable) Row(
                     Modifier.fillMaxWidth().clickable(onClickLabel = "Choose") { choosing = true }.heightIn(min = 48.dp).padding(vertical = 6.dp),
@@ -339,18 +334,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 }
                 AnimatedVisibility(advanced) {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                        if (type == "audio") {
-                            Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), af, { af = it }) }
-                            Labeled("Convert to") { ChipChoice(listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"), ac, { ac = it }) }
-                            Labeled("Quality (kbps)") { ChipChoice(listOf("320" to "320", "256" to "256", "192" to "192", "128" to "128", "64" to "64"), aq, { aq = it }) }
-                        } else {
-                            Labeled("Maximum resolution") {
-                                ChipChoice(
-                                    listOf("best" to "Best", "2160" to "4K", "1440" to "1440p", "1080" to "1080p", "720" to "720p", "480" to "480p", "360" to "360p", "worst" to "Lowest"),
-                                    vq, { vq = it },
-                                )
-                            }
-                        }
+                        if (type == "audio") AudioChoices(af, { af = it }, ac, { ac = it }, aq, { aq = it }) else VideoChoices(vq) { vq = it }
                         Labeled("Download only a part") {
                             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                                 OutlinedTextField(clipStart, { clipStart = it }, label = { Text("From") }, placeholder = { Text("0:30") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -473,29 +457,6 @@ private fun MediaHeader(info: MediaInfo) {
             ).joinToString(" · ")
             if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun ToggleLine(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked, onChange)
-    }
-}
-
-@Composable
-private fun Hint(text: String) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-@Composable
-private fun Labeled(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        content()
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,9 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.DragHandle
-import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -40,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,19 +53,23 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import app.glaida.data.P
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.download.DownloadOptions
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LinkKeyboard
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.LocalSettingsState
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * The playlists linked to a folder: their last result or live progress, Sync, Unlink, and their deleted songs. Two or more
- * can be dragged into the order that the folder's "Original" sort shows their songs in. [onLink] adds one.
+ * The playlists linked to a folder: their last result or live progress, what a sync downloads, Sync, Unlink, and their
+ * deleted songs. Two or more can be dragged into the order that the folder's "Original" sort shows their songs in.
+ * [onLink] adds one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +86,7 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
         val to = ids.indexOf(at)
         if (id in ids && to >= 0) order = ids.filter { it != id }.toMutableList().apply { add(to, id) }
     }
+    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     val drag = rememberReorderableLazyListState(rows) { from, to -> move(from.key as Long, to.key as Long) }
     // Not this sheet's scope, which ends when it's closed.
     fun saveOrder() {
@@ -101,7 +110,7 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
             itemsIndexed(shown, key = { _, link -> link.id }) { i, link ->
                 ReorderableItem(drag, key = link.id) { dragging ->
                     PlaylistRow(
-                        link, tasks.syncOf(link), lifted = dragging,
+                        link, tasks.syncOf(link), lifted = dragging, onOptions = { editing = link.id },
                         handle = if (shown.size > 1) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
                         actions = listOfNotNull(
                             if (i > 0) CustomAccessibilityAction("Move up") { move(link.id, shown[i - 1].id); saveOrder(); true } else null,
@@ -117,6 +126,10 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
             Text("Link playlist")
         }
     }
+
+    links.find { it.id == editing }?.let { link ->
+        DownloadOptions.fromJson(link.options)?.let { SyncOptionsSheet(link, it, onDismiss = { editing = null }) }
+    }
 }
 
 /** In the order of [ids]. One that was linked since is last. */
@@ -124,13 +137,21 @@ internal fun List<LinkedPlaylist>.inOrder(ids: List<Long>): List<LinkedPlaylist>
 
 /** With a [handle] it can be dragged by that. It's [lifted] while it is, and TalkBack also offers the [actions]. */
 @Composable
-private fun PlaylistRow(link: LinkedPlaylist, task: TaskState?, lifted: Boolean, handle: Modifier?, actions: List<CustomAccessibilityAction>) {
+private fun PlaylistRow(
+    link: LinkedPlaylist, task: TaskState?, lifted: Boolean, onOptions: () -> Unit, handle: Modifier?, actions: List<CustomAccessibilityAction>,
+) {
     val app = LocalApp.current
+    // Null if they can't be read. A sync then says so.
+    val options = remember(link.options) { DownloadOptions.fromJson(link.options) }
+    val customFormat = LocalSettingsState.current.let { it[P.customFormat] && it[P.customFormatValue].isNotBlank() }
+    var menu by remember { mutableStateOf(false) }
     var unlinking by remember { mutableStateOf(false) }
     val failed = task?.status == TaskStatus.Failed
 
     ListItem(
-        modifier = Modifier.fillMaxWidth().semantics { customActions = actions },
+        modifier = Modifier.fillMaxWidth()
+            .then(if (options != null) Modifier.clickable(onClickLabel = "Sync options", onClick = onOptions) else Modifier)
+            .semantics { customActions = actions },
         colors = ListItemDefaults.colors(containerColor = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
         // A button, because it keeps the press to itself. TalkBack has the actions instead.
         leadingContent = handle?.let { { IconButton({}, it.clearAndSetSemantics {}) { Icon(Icons.Rounded.DragHandle, null) } } },
@@ -141,6 +162,7 @@ private fun PlaylistRow(link: LinkedPlaylist, task: TaskState?, lifted: Boolean,
                     syncStatus(link, task), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (options != null) Text(syncSummary(options, customFormat))
                 DownloadAgain(link, enabled = task?.active != true)
             }
         },
@@ -149,7 +171,13 @@ private fun PlaylistRow(link: LinkedPlaylist, task: TaskState?, lifted: Boolean,
                 val active = task?.takeIf { it.active }
                 if (active != null) IconButton({ app.downloads.cancel(active.id) }) { Icon(Icons.Rounded.Cancel, "Cancel sync") }
                 else IconButton({ app.downloads.sync(link) }) { Icon(Icons.Rounded.Sync, "Sync") }
-                IconButton({ unlinking = true }) { Icon(Icons.Rounded.LinkOff, "Unlink") }
+                IconButton({ menu = true }) {
+                    Icon(Icons.Rounded.MoreVert, "Options")
+                    DropdownMenu(menu, { menu = false }) {
+                        if (options != null) DropdownMenuItem({ Text("Sync options") }, { menu = false; onOptions() })
+                        DropdownMenuItem({ Text("Unlink") }, { menu = false; unlinking = true })
+                    }
+                }
             }
         },
     )
