@@ -92,7 +92,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val app = LocalApp.current
     val player = LocalPlayer.current
     val opener = LocalPlayerOpener.current
-    val folders by app.db.destinations().observeAll().collectAsState(null)
+    val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
     val folder = folders?.firstOrNull { it.id == id }
     val now by player.state.collectAsState()
 

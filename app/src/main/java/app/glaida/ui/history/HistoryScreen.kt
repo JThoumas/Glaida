@@ -72,10 +72,10 @@ fun HistoryScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val now by LocalPlayer.current.state.collectAsState()
-    // Null while loading.
-    val downloads by app.db.history().observeAll().collectAsState(null)
-    val plays by app.db.plays().observeAll().collectAsState(null)
-    val folders by app.db.destinations().observeAll().collectAsState(null)
+    // Remembered, because each new flow reads the whole history again, also for every letter in the search. Null while loading.
+    val downloads by remember { app.db.history().observeAll() }.collectAsState(null)
+    val plays by remember { app.db.plays().observeAll() }.collectAsState(null)
+    val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
     var query by rememberSaveable { mutableStateOf("") }
     var source by rememberSaveable { mutableStateOf<Source?>(null) }
     var chosen by rememberSaveable { mutableStateOf(HistoryFilter()) }

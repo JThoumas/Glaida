@@ -109,10 +109,10 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     var url by remember { mutableStateOf("") }
     val sheet = rememberSheetLink()
     val tasks by app.downloads.tasks.collectAsState()
-    // Null while loading.
-    val saved by app.db.destinations().observeAll().collectAsState(null)
+    // Remembered, like the ones below, because each new flow reads the database again. Null while loading.
+    val saved by remember { app.db.destinations().observeAll() }.collectAsState(null)
     val folders = saved.orEmpty()
-    val links by app.db.playlists().observeAll().collectAsState(emptyList())
+    val links by remember { app.db.playlists().observeAll() }.collectAsState(emptyList())
     val ready by app.ready.collectAsState()
     val initError by app.initError.collectAsState()
     val checking by app.updater.checking.collectAsState()
