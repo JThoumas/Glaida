@@ -53,6 +53,8 @@ object LrcLib {
     private const val TAG = "LrcLib"
     /** An answer has up to 20 songs, each with its lyrics in three formats. */
     private const val MAX_BYTES = 4_000_000
+    /** Longer texts are left out. They aren't lyrics, and Android closes the app if a page saves much more than this. */
+    const val MAX_TEXT = 100_000
     private const val SAME_LENGTH_MS = 2000
     /** LRCLIB asks for requests one after another, with a pause between them. */
     private const val PAUSE_MS = 300L
@@ -98,6 +100,8 @@ object LrcLib {
         // Also ends the request when the user leaves, instead of waiting for its answer.
         val end = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { c.disconnect() } }
         try {
+            // Counts as well if it's cancelled before there's an answer.
+            next = SystemClock.elapsedRealtime() + PAUSE_MS
             val status = c.responseCode
             next = SystemClock.elapsedRealtime() + (pauseAfter(status, c.getHeaderField("Retry-After"), Random.nextDouble()) ?: PAUSE_MS)
             if (status != HttpURLConnection.HTTP_OK) throw HttpError(status)
@@ -131,7 +135,7 @@ object LrcLib {
 
     private fun found(r: Record): Found? {
         if (r.instrumental) return null
-        val all = listOfNotNull(r.syncedLyrics, r.plainLyrics).mapNotNull { text -> Lyrics.parse(text)?.let { text.trim() to it } }
+        val all = listOfNotNull(r.syncedLyrics, r.plainLyrics).filter { it.length < MAX_TEXT }.mapNotNull { text -> Lyrics.parse(text)?.let { text.trim() to it } }
         val (text, lyrics) = all.firstOrNull { it.second.timed } ?: all.firstOrNull() ?: return null
         return Found(r.trackName.trim(), r.artistName.trim(), ((r.duration ?: 0.0) * 1000).toLong(), text, lyrics)
     }

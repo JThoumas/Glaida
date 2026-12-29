@@ -89,6 +89,12 @@ class LrcLibTest {
         assertThrows(Exception::class.java) { LrcLib.parse("<html>") }
     }
 
+    @Test fun `a text that is too long for lyrics is left out`() {
+        fun answer(synced: String) = """[{"trackName":"Paper Boats","artistName":"The Lamps","duration":200,"plainLyrics":"one\ntwo","syncedLyrics":"$synced"}]"""
+        assertTrue(LrcLib.parse(answer("[00:01.00]one\\n[00:02.00]two")).single().lyrics.timed)
+        assertEquals("one\ntwo", LrcLib.parse(answer("[00:01.00]one\\n[00:02.00]" + "o".repeat(LrcLib.MAX_TEXT))).single().text)
+    }
+
     @Test fun `an answer that is too large isn't read to its end`() {
         assertEquals("abc", LrcLib.read("abc".byteInputStream()))
         assertThrows(IOException::class.java) { LrcLib.read(ByteArray(5_000_000).inputStream()) }

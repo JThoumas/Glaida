@@ -71,8 +71,8 @@ private class Before(val source: Lyrics.Source?) {
     val text = source?.text.orEmpty()
 }
 
-/** Keeps the text when the phone is turned. Android closes the app if a page saves much more than this. */
-private val FieldSaver = Saver<TextFieldState?, String>({ f -> f?.text?.toString()?.takeIf { it.length < 100_000 } }, { TextFieldState(it) })
+/** Keeps the text when the phone is turned. */
+private val FieldSaver = Saver<TextFieldState?, String>({ f -> f?.text?.toString()?.takeIf { it.length < LrcLib.MAX_TEXT } }, { TextFieldState(it) })
 
 /** What the sheet does about LRCLIB: nothing, look for a clear match, or show all that it has. */
 private enum class Finding { No, First, List }
@@ -99,6 +99,8 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
         }
     }
     var finding by rememberSaveable { mutableStateOf(if (find) Finding.First else Finding.No) }
+    // Why looking for a clear match failed, so that the list doesn't try the same again at once.
+    var failed by remember { mutableStateOf<Answer.Failed?>(null) }
     // About the lyrics in the field, if they were found.
     var found by rememberSaveable { mutableStateOf<String?>(null) }
     var more by rememberSaveable { mutableStateOf(false) }
@@ -115,6 +117,7 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
         field = TextFieldState(f.text, TextRange.Zero)
         found = f.about()
         more = others
+        failed = null
         finding = Finding.No
     }
     fun say(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
@@ -128,7 +131,9 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
     LaunchedEffect(finding, before) {
         if (finding != Finding.First || before == null) return@LaunchedEffect
         val about = about(ctx, song)
-        val (list, clear) = (LrcLib.search(LrcLib.query(about)) as? Answer.Results)?.let { LrcLib.rank(about, it.list) } ?: (emptyList<LrcLib.Found>() to 0)
+        val answer = LrcLib.search(LrcLib.query(about))
+        failed = answer as? Answer.Failed
+        val (list, clear) = (answer as? Answer.Results)?.let { LrcLib.rank(about, it.list) } ?: (emptyList<LrcLib.Found>() to 0)
         // What the user has written is only replaced by what they choose.
         if (clear > 0 && !changed) fill(list[0], others = list.size > 1) else finding = Finding.List
     }
@@ -143,7 +148,7 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
                 if (!short) Header(path)
                 if (finding == Finding.List) {
                     BackHandler { finding = Finding.No }
-                    FindLyrics(song, short, onBack = { finding = Finding.No }, onPick = { fill(it, others = true) })
+                    FindLyrics(song, short, failed, onBack = { finding = Finding.No }, onPick = { fill(it, others = true) })
                     return@Column
                 }
                 if (finding == Finding.First) Row(

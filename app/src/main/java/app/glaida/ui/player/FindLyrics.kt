@@ -50,9 +50,12 @@ import java.io.File
 internal fun LrcLib.Found.about(): String =
     listOf(if (lyrics.timed) "Timed" else "Plain", formatDuration(durationMs / 1000)).filter { it.isNotEmpty() }.joinToString("  ·  ")
 
-/** All that LRCLIB has for [song], or for what the user searches for instead. It starts with the best matches. */
+/**
+ * All that LRCLIB has for [song], or for what the user searches for instead. It starts with the best matches, or with [failed]
+ * if the search for [song] was just tried.
+ */
 @Composable
-internal fun ColumnScope.FindLyrics(song: File, short: Boolean, onBack: () -> Unit, onPick: (LrcLib.Found) -> Unit) {
+internal fun ColumnScope.FindLyrics(song: File, short: Boolean, failed: Answer.Failed?, onBack: () -> Unit, onPick: (LrcLib.Found) -> Unit) {
     val ctx = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     var about by remember { mutableStateOf<LrcLib.Song?>(null) }
@@ -65,7 +68,8 @@ internal fun ColumnScope.FindLyrics(song: File, short: Boolean, onBack: () -> Un
     LaunchedEffect(tries) {
         val a = about ?: about(ctx, song).also { about = it }
         val q = query ?: LrcLib.query(a).also { text = it; query = it }
-        answer = null
+        answer = failed.takeIf { tries == 0 }
+        if (answer != null) return@LaunchedEffect
         answer = when (val found = LrcLib.search(q)) {
             is Answer.Results -> Answer.Results(LrcLib.rank(a, found.list).first)
             is Answer.Failed -> found
