@@ -47,17 +47,16 @@ fun GlaidaApp.saveLyrics(song: File, text: String, from: Lyrics.Source?) {
     appScope.launch(Dispatchers.Main) { job.join(); savingLyrics.merge(song.path, -1) { a, b -> (a + b).takeIf { it > 0 } } }
 }
 
-/** Saves [found] for the songs that still have no lyrics, without a message. Returns how many couldn't be saved. */
-suspend fun GlaidaApp.addLyrics(found: Map<File, String>): Int = fileWork.withLock {
+/** Saves [found] for the songs that still have no lyrics, without a message. Returns the ones that couldn't be saved. */
+suspend fun GlaidaApp.addLyrics(found: Map<File, String>): Set<File> = fileWork.withLock {
     // Looking them up can take minutes, and the user's own from that time stay.
     val lyrics = found.filterKeys { Lyrics.load(it) == null }
     val (inFiles, inTags) = lyrics.entries.partition { Lyrics.target(it.key, null) != null }
-    val written = withContext(Dispatchers.IO) {
-        inFiles.count { (song, text) -> Lyrics.write(Lyrics.target(song, null)!!, text, null).also { if (it) MediaInfo.lyricsChanged(song) } }
+    withContext(Dispatchers.IO) {
+        inFiles.forEach { (song, text) -> if (Lyrics.write(Lyrics.target(song, null)!!, text, null)) MediaInfo.lyricsChanged(song) }
     }
-    val edited = if (inTags.isEmpty()) 0
-    else edit(inTags.associate { (song, text) -> song to TagChanges(mapOf(SongDetails.Tag.Lyrics to text)) }).count { it == SongEdit.Result.Done }
-    lyrics.size - written - edited
+    if (inTags.isNotEmpty()) edit(inTags.associate { (song, text) -> song to TagChanges(mapOf(SongDetails.Tag.Lyrics to text)) })
+    lyrics.keys.filterTo(hashSetOf()) { Lyrics.load(it) == null }
 }
 
 private suspend fun GlaidaApp.edit(songs: Map<File, TagChanges>): List<SongEdit.Result> {

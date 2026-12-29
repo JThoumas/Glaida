@@ -4,6 +4,9 @@ import app.glaida.data.LrcLib.Answer
 import app.glaida.data.LrcLib.Found
 import app.glaida.data.LrcLib.Song
 import app.glaida.data.Lyrics
+import app.glaida.download.LyricsResult.Failed
+import app.glaida.download.LyricsResult.None
+import app.glaida.download.LyricsResult.Saved
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -25,18 +28,19 @@ class FindLyricsTest {
     @Test fun `takes only clear matches`() = runTest {
         val (a, b, c) = listOf(song("Paper Boats"), song("Harbor"), song("Tides"))
         val all = Answer.Results(listOf(found("Paper Boats"), found("Harbor", sec = 230), found("Tides (Live)")))
-        assertEquals(FoundLyrics(mapOf(a to "words of Paper Boats"), without = 2, failed = 0), find(a, b, c) { all })
+        assertEquals(FoundLyrics(mapOf(a to "words of Paper Boats"), mapOf(a to Saved, b to None, c to None)), find(a, b, c) { all })
     }
 
     @Test fun `doesn't ask about a song without an artist or a length`() = runTest {
-        assertEquals(FoundLyrics<Song>(emptyMap(), without = 2, failed = 0), find(Song("Paper Boats", null, 200_000), song("Harbor", 0)) { Answer.Results(emptyList()) })
+        val songs = listOf(Song("Paper Boats", null, 200_000), song("Harbor", 0))
+        assertEquals(FoundLyrics(emptyMap(), songs.associateWith { None }), find(*songs.toTypedArray()) { Answer.Results(emptyList()) })
         assertEquals(emptyList<String>(), asked)
     }
 
     @Test fun `stops after two failures in a row`() = runTest {
         val songs = listOf("One", "Two", "Three", "Four", "Five").map { song(it) }
         val f = find(*songs.toTypedArray()) { if ("Two" in it) Answer.Results(listOf(found("Two"))) else Answer.Failed("No") }
-        assertEquals(FoundLyrics(mapOf(songs[1] to "words of Two"), without = 0, failed = 4), f)
+        assertEquals(FoundLyrics(mapOf(songs[1] to "words of Two"), songs.associateWith { if (it == songs[1]) Saved else Failed }), f)
         assertEquals(4, asked.size)
     }
 
@@ -47,7 +51,7 @@ class FindLyricsTest {
     }
 
     @Test fun `doesn't wait for hours`() = runTest {
-        assertEquals(1, find(song("Paper Boats")) { Answer.Failed("Busy", 3_600_000) }.failed)
+        assertEquals(listOf(Failed), find(song("Paper Boats")) { Answer.Failed("Busy", 3_600_000) }.results.values.toList())
         assertEquals(0L, currentTime)
         assertEquals(1, asked.size)
     }
@@ -55,7 +59,7 @@ class FindLyricsTest {
     @Test fun `one song that can't be read doesn't stop the others`() = runTest {
         val songs = listOf(song("Paper Boats"), song("Harbor"), song("Tides"))
         val f = findLyrics(songs, { if (it == songs[1]) error("Broken") else it }, { Answer.Results(songs.map { s -> found(s.title) }) })
-        assertEquals(FoundLyrics(mapOf(songs[0] to "words of Paper Boats", songs[2] to "words of Tides"), without = 0, failed = 1), f)
+        assertEquals(FoundLyrics(mapOf(songs[0] to "words of Paper Boats", songs[2] to "words of Tides"), mapOf(songs[0] to Saved, songs[1] to Failed, songs[2] to Saved)), f)
     }
 
     @Test fun `keeps what it found when it's canceled`() = runTest {
@@ -68,11 +72,29 @@ class FindLyricsTest {
     }
 
     @Test fun `says which songs have none`() {
-        assertNull(lyricsText(1, 0, 0))
-        assertNull(lyricsText(0, 0, 0))
-        assertEquals("no lyrics found", lyricsText(1, 1, 0))
-        assertEquals("couldn't get lyrics", lyricsText(1, 0, 1))
-        assertEquals("3 without lyrics", lyricsText(31, 3, 0))
-        assertEquals("3 without lyrics · couldn't get lyrics for 2", lyricsText(31, 3, 2))
+        fun text(saved: Int, without: Int, failed: Int) = lyricsText(List(saved) { Saved } + List(without) { None } + List(failed) { Failed })
+        assertNull(text(1, 0, 0))
+        assertNull(text(0, 0, 0))
+        assertEquals("no lyrics found", text(0, 1, 0))
+        assertEquals("couldn't get lyrics", text(0, 0, 1))
+        assertEquals("3 without lyrics", text(28, 3, 0))
+        assertEquals("3 without lyrics · couldn't get lyrics for 2", text(26, 3, 2))
+    }
+
+    private val items = listOf("a", "b", "c", null).mapIndexed { i, key -> TaskItem(i + 1, "Song ${i + 1}", key, ItemStatus.Done) }
+
+    @Test fun `matches the files to the songs of the playlist`() {
+        val names = mapOf("a" to "One.mp3", "b" to "Two.mp3", "c" to "There before.mp3")
+        val lyrics = mapOf("/m/List/One.mp3" to Saved, "/m/List/Two.mp3" to None, "/m/List/Unknown.mp3" to Failed)
+        // One that the folder had already isn't looked up, and one without a key can't be told apart.
+        assertEquals(listOf(Saved, None, null, null), items.withLyrics(names, lyrics).map { it.lyrics })
+    }
+
+    @Test fun `shows nothing when nobody asked`() {
+        assertEquals(items, items.withLyrics(mapOf("a" to "One.mp3"), emptyMap()))
+    }
+
+    @Test fun `a retry starts without results`() {
+        assertNull(items[0].copy(lyrics = Failed).reset().lyrics)
     }
 }

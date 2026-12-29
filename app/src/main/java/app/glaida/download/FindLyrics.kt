@@ -4,9 +4,10 @@ import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import java.io.File
 
-/** The lyrics that were found, how many songs LRCLIB has no clear match for, and for how many it couldn't be asked. */
-internal data class FoundLyrics<T>(val texts: Map<T, String>, val without: Int, val failed: Int)
+/** The lyrics that were found, and what came of every song. */
+internal data class FoundLyrics<T>(val texts: Map<T, String>, val results: Map<T, LyricsResult>)
 
 /** The longest that a download waits when LRCLIB gets too many requests. */
 private const val MAX_WAIT_MS = 120_000L
@@ -20,14 +21,15 @@ internal suspend fun <T> findLyrics(
     songs: List<T>, about: suspend (T) -> LrcLib.Song, search: suspend (String) -> Answer,
     texts: MutableMap<T, String> = linkedMapOf(), show: (Int) -> Unit = {},
 ): FoundLyrics<T> {
-    var without = 0
+    // Also for the ones it doesn't get to.
+    val results = songs.associateWithTo(linkedMapOf()) { LyricsResult.Failed }
     var inARow = 0
     for ((i, song) in songs.withIndex()) {
         if (inARow == 2) break
         show(i + 1)
         // One file that can't be read says nothing about the others.
         val known = try { about(song) } catch (e: CancellationException) { throw e } catch (_: Exception) { continue }
-        if (!LrcLib.canMatch(known)) { without++; continue }
+        if (!LrcLib.canMatch(known)) { results[song] = LyricsResult.None; continue }
         val query = LrcLib.query(known)
         var answer = search(query)
         if (answer is Answer.Failed && answer.waitMs in 1..MAX_WAIT_MS) {
@@ -39,19 +41,31 @@ internal suspend fun <T> findLyrics(
             is Answer.Results -> {
                 inARow = 0
                 val (list, clear) = LrcLib.rank(known, answer.list)
-                if (clear > 0) texts[song] = list[0].text else without++
+                if (clear > 0) texts[song] = list[0].text
+                results[song] = if (clear > 0) LyricsResult.Saved else LyricsResult.None
             }
         }
     }
-    return FoundLyrics(texts, without, songs.size - texts.size - without)
+    return FoundLyrics(texts, results)
 }
 
-/** What a download of [songs] says about lyrics at its end, or null if all of them have some. */
-internal fun lyricsText(songs: Int, without: Int, failed: Int): String? = when {
-    without + failed == 0 -> null
-    songs == 1 -> if (failed > 0) "couldn't get lyrics" else "no lyrics found"
-    else -> listOfNotNull(
-        "$without without lyrics".takeIf { without > 0 },
-        "couldn't get lyrics for $failed".takeIf { failed > 0 },
-    ).joinToString(" · ")
+/** What a download says about the lyrics of its songs at its end, or null if all of them have some. */
+internal fun lyricsText(songs: Collection<LyricsResult>): String? {
+    val without = songs.count { it == LyricsResult.None }
+    val failed = songs.count { it == LyricsResult.Failed }
+    return when {
+        without + failed == 0 -> null
+        songs.size == 1 -> if (failed > 0) "couldn't get lyrics" else "no lyrics found"
+        else -> listOfNotNull(
+            "$without without lyrics".takeIf { without > 0 },
+            "couldn't get lyrics for $failed".takeIf { failed > 0 },
+        ).joinToString(" · ")
+    }
+}
+
+/** With the [lyrics] of the new files, by path. [names] are the names of the files that yt-dlp told, by archive key. */
+internal fun List<TaskItem>.withLyrics(names: Map<String, String>, lyrics: Map<String, LyricsResult>): List<TaskItem> {
+    if (lyrics.isEmpty()) return this
+    val byName = lyrics.mapKeys { File(it.key).name }
+    return map { it.copy(lyrics = names[it.key]?.let(byName::get)) }
 }
