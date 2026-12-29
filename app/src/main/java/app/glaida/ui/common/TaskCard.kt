@@ -54,7 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.glaida.data.deleteSongs
+import app.glaida.data.deleteDownload
 import app.glaida.download.ItemStatus
 import app.glaida.download.LyricsResult
 import app.glaida.download.Target
@@ -156,7 +156,7 @@ private fun DeleteDialog(t: TaskState, onDismiss: () -> Unit) {
     // With the names and paths they have now, which can be others than when the download started.
     val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
     val from = if (t.options.alsoTo.isEmpty()) null else t.deletesFrom(folders?.map(::Target) ?: return)
-    DeleteFilesDialog(t.deletable.map(::File), from ?: "your device", onDismiss) { app.deleteSongs(t.deletable.map(::File)); onDismiss() }
+    DeleteFilesDialog(t.deletable.map(::File), from ?: "your device", onDismiss) { app.deleteDownload(t.id); onDismiss() }
 }
 
 @Composable
