@@ -254,12 +254,7 @@ class DownloadManager(
     fun retry(id: String) {
         // A second tap finds it active already.
         val t = _tasks.value.firstOrNull { it.id == id && !it.active } ?: return
-        patch(id) {
-            it.copy(
-                status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = emptyList(),
-                items = if (it.itemsKnown) it.items.map(TaskItem::reset) else emptyList(),
-            )
-        }
+        patch(id, TaskState::restarted)
         begin(t)
     }
 
@@ -443,9 +438,12 @@ class DownloadManager(
         else RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
         // yt-dlp also prints the path of a file it found already there, which isn't a new download. Lowercase,
         // because shared storage ignores case. Not for a single video, because listing a big folder takes a while.
-        val before = if (mayBePlaylist(task.url, o, isPlaylist, lookedUp)) {
-            File(o.destinationPath).walkTopDown().filter { it.isFile }.mapTo(hashSetOf()) { it.path.lowercase() }
-        } else emptySet()
+        val several = mayBePlaylist(task.url, o, isPlaylist, lookedUp)
+        val before = if (several) File(o.destinationPath).walkTopDown().filter { it.isFile }.mapTo(hashSetOf()) { it.path.lowercase() } else emptySet()
+        // For a single video it's enough to look for its name, once yt-dlp has told that.
+        var target: String? = null
+        var there = emptySet<String>()
+        val made = hashSetOf<String>()
 
         // A cancel since the lookup had no yt-dlp process to stop, so don't start one now.
         currentCoroutineContext().ensureActive()
@@ -478,11 +476,14 @@ class DownloadManager(
                 } else {
                     if (saved) {
                         tracker.key?.let { names[it] = File(line).name }
+                        if (target != null && line.lowercase() !in there) made += line
                         tracker.saved(isNew = line.lowercase() !in before)
                     } else if (!tracker.accept(line) && line.isNotEmpty() && !line.startsWith("frame=") && !line.startsWith("size=")) {
                         messages.appendLine(line)
                         if (line.startsWith("ERROR:")) tracker.error(line)
                     }
+                    val file = tracker.file
+                    if (!several && file != target) { target = file; there = file?.let { sameName(File(it)) }.orEmpty() }
                     show(everything = !tracker.onlyNumbers) { it.showing(tracker.view()) }
                 }
             }
@@ -516,7 +517,7 @@ class DownloadManager(
             }
             val error = failure?.let { it.message ?: it.javaClass.simpleName }
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
-            saved(task.id, produced)
+            saved(task.id, produced, created = produced)
             try {
                 finishSync(task, link, playlist, o, result, names, getLyrics(task.id, o, produced.map { listOf(File(it)) }))
                 return dropDeleted(task.id, produced)
@@ -540,7 +541,7 @@ class DownloadManager(
             // the first folder, so the history has a song once.
             if (!s[P.privateMode]) record(_tasks.value.firstOrNull { it.id == task.id } ?: task, o, produced)
         }
-        saved(task.id, produced.ifEmpty { found })
+        saved(task.id, produced.ifEmpty { found }, created = if (several) produced else produced.filter { it in made })
         val copies = copyToOthers(task.id, o, found, RequestBuilder.playlistDir(o, s, isPlaylist))
         // Each song with its new copies, which get the same lyrics.
         val new = found.map { path -> listOfNotNull(File(path).takeIf { path in produced }) + copies.files[path].orEmpty() }.filter { it.isNotEmpty() }
@@ -583,7 +584,7 @@ class DownloadManager(
                 val outcome = fileWork.withLock { CopySongs.copy(song, copy, near) { job.isActive } }
                 job.ensureActive()
                 if (outcome == CopySongs.Outcome.Failed) failed.merge(to.name, 1, Int::plus)
-                else patch(id) { it.copy(files = it.files + copy.path) }
+                else saved(id, listOf(copy.path), created = if (outcome == CopySongs.Outcome.Copied) listOf(copy.path) else emptyList())
                 if (outcome == CopySongs.Outcome.Copied) { files.getOrPut(path) { mutableListOf() } += copy; into += to.name }
             }
         } finally {
@@ -593,7 +594,7 @@ class DownloadManager(
     }
 
     /** The [files] are there before the download ends, so they can be deleted or moved while it still looks for lyrics. */
-    private fun saved(id: String, files: List<String>) = patch(id) { it.copy(files = files) }
+    private fun saved(id: String, files: List<String>, created: List<String>) = patch(id) { it.saved(files, created) }
 
     /** Takes a download that just ended off the list if all its [files] were deleted in the meantime. */
     private fun dropDeleted(id: String, files: List<String>) {
@@ -708,12 +709,12 @@ internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
     // Shared storage ignores case.
     val paths = gone.mapTo(hashSetOf()) { it.lowercase() }
     return mapNotNull { t ->
-        val left = t.files.filter { it.lowercase() !in paths }
+        val left = t.copy(files = t.files.filter { it.lowercase() !in paths }, created = t.created.filter { it.lowercase() !in paths })
         when {
-            left.size == t.files.size -> t
-            t.active -> t.copy(files = left)
-            left.none { MediaFiles.isMedia(File(it).name) } -> null
-            else -> t.copy(files = left)
+            left.files.size == t.files.size -> t
+            t.active -> left
+            left.files.none { MediaFiles.isMedia(File(it).name) } -> null
+            else -> left
         }
     }
 }
@@ -722,8 +723,13 @@ internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
 internal fun List<TaskState>.moved(paths: Map<String, String>): List<TaskState> {
     // Shared storage ignores case.
     val new = paths.mapKeys { it.key.lowercase() }
-    return map { t -> t.copy(files = t.files.map { new[it.lowercase()] ?: it }) }
+    fun List<String>.moved() = map { new[it.lowercase()] ?: it }
+    return map { it.copy(files = it.files.moved(), created = it.created.moved()) }
 }
+
+/** The paths, in lowercase, of the files next to [file] that have its name, whatever their ending is. */
+internal fun sameName(file: File): Set<String> = file.parentFile?.list().orEmpty()
+    .filter { it.startsWith("${file.nameWithoutExtension}.", ignoreCase = true) }.mapTo(hashSetOf()) { "${file.parent}/$it".lowercase() }
 
 /**
  * How a download ended whose first folder already had everything. [folders] are the names of all its folders, [copied] of those that
