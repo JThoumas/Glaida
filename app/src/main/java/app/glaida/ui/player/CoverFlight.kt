@@ -73,8 +73,7 @@ internal class CoverFlight(private val state: PlayerOverlayState, private val ly
     /** The corners of the cover on the page. */
     var pageCorner by mutableStateOf(8.dp)
 
-    /** The proportions of the cover in the player, which is cropped if it's [square]. */
-    var square by mutableStateOf(false)
+    /** The proportions of the cover in the player. */
     var aspect by mutableFloatStateOf(1f)
 
     var playerName by mutableStateOf(NamePlace.None)
@@ -183,7 +182,7 @@ internal fun FlyingCover(path: String, square: Boolean, content: Color, flight: 
     val loaded by produceState(Covers.peek(path), path, MediaInfo.version(path)) { value = Covers.load(ctx, path) }
     val cover = loaded?.cover
     val aspect = if (square || cover == null) 1f else cover.width.toFloat() / cover.height
-    SideEffect { flight.square = square; flight.aspect = aspect }
+    SideEffect { flight.aspect = aspect }
     if (loaded != null && cover == null) FlyingNote(content, flight)
     if (cover != null) {
         // In full size, or it would wait for its first drawing.
@@ -209,10 +208,7 @@ internal fun FlyingCover(path: String, square: Boolean, content: Color, flight: 
 private fun Density.playerCover(flight: CoverFlight): Rect {
     val pager = flight.pager
     if (pager.isEmpty) return Rect.Zero
-    return fit(
-        if (flight.square) pager else CoverSpace.run { pager.run { Rect(left + Horizontal.toPx(), top + Vertical.toPx(), right - Horizontal.toPx(), bottom - Vertical.toPx()) } },
-        flight.aspect,
-    )
+    return fit(CoverSpace.run { pager.run { Rect(left + Horizontal.toPx(), top + Vertical.toPx(), right - Horizontal.toPx(), bottom - Vertical.toPx()) } }, flight.aspect)
 }
 
 /** What stands for the cover of a song without one, between the player and its lyrics. */

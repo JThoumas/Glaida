@@ -8,7 +8,6 @@ import org.junit.Test
 
 class MediaQualityTest {
     private fun short(q: Quality?) = MediaQuality.short(q!!)
-    private fun chips(q: Quality?) = MediaQuality.chips(q!!)
     private fun full(q: Quality?) = MediaQuality.full(q!!)
 
     @Test fun `audio shows format and the track's bitrate`() {
@@ -16,7 +15,6 @@ class MediaQualityTest {
             fail("the track has a bitrate"); null
         }
         assertEquals("M4A · 129 kbps", short(q))
-        assertEquals(listOf("M4A", "AAC", "129 kbps", "44.1 kHz"), chips(q))
         assertEquals("44.1 kHz  129 kbps  aac", full(q))
     }
 
@@ -25,7 +23,6 @@ class MediaQualityTest {
             fail("the size is mostly video"); null
         }
         assertEquals("MP4 · 1080p", short(q))
-        assertEquals(listOf("MP4", "H.264", "1080p", "48 kHz"), chips(q))
         assertEquals("48 kHz  1080p  h.264", full(q))
     }
 
@@ -37,7 +34,6 @@ class MediaQualityTest {
         // 1 000 000 bytes of audio in 50 s is 160 kbps; the 200 000 byte cover must not count.
         val q = MediaQuality.of("a.opus", "audio/opus", sampleRateHz = 48_000) { FileSize(1_200_000, 200_000, 50_000) }
         assertEquals("OPUS · 160 kbps", short(q))
-        assertEquals(listOf("OPUS", "160 kbps", "48 kHz"), chips(q))
         assertEquals("48 kHz  160 kbps  opus", full(q))
     }
 
@@ -49,7 +45,6 @@ class MediaQualityTest {
     @Test fun `unknown values are left out, never zero`() {
         val none = MediaQuality.of("a.ogg", "audio/x-unknown", trackBitRate = 0, sampleRateHz = 0)
         assertEquals("OGG", short(none))
-        assertEquals(listOf("OGG"), chips(none))
         assertEquals("ogg", full(none))
         assertNull(MediaQuality.of("a.opus", "audio/opus") { FileSize(1_000_000, 0, 0) }!!.kbps)      // no duration
         assertNull(MediaQuality.of("a.opus", "audio/opus") { FileSize(1_000, 2_000, 5_000) }!!.kbps)  // art bigger than the file

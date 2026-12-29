@@ -226,7 +226,7 @@ private fun Panel(
             {
                 if (ready || state.visible) CompositionLocalProvider(LocalContentColor provides colors.content) {
                     PanelContents(state, lyrics, flight, drag, sheet, onMinimize = { scope.launch { state.go(false) } }, onEqualizer, onMenu) {
-                        if (classic) ClassicPlayer(np, colors, state, flight) else ModernPlayer(np, colors, state, flight)
+                        PlayerDesign(np, colors, state, flight, classic)
                     }
                 }
             },
