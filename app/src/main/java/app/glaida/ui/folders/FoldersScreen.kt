@@ -290,10 +290,12 @@ private fun moveFiles(app: app.glaida.GlaidaApp, plan: FolderMove.Plan) {
         val result = withContext(Dispatchers.IO) { FolderMove.run(plan) }
         Folders.relinkHistory(app.db, result.moved)
         withContext(Dispatchers.IO) {
-            val paths = result.moved.flatMap { m ->
-                if (!m.isDir) listOf(m.from, m.to)
-                else File(m.to).walk().filter { it.isFile }.flatMap { f -> sequenceOf(m.from + f.path.removePrefix(m.to), f.path) }.toList()
+            val moved = result.moved.flatMap { m ->
+                if (!m.isDir) listOf(m.from to m.to)
+                else File(m.to).walk().filter { it.isFile }.map { f -> m.from + f.path.removePrefix(m.to) to f.path }.toList()
             }
+            app.downloads.moved(moved.toMap())
+            val paths = moved.flatMap { it.toList() }
             if (paths.isNotEmpty()) android.media.MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
         }
         val msg = if (result.failed.isEmpty()) "Moved ${count(result.moved.size, "item")} to ${Storage.display(plan.to)}"

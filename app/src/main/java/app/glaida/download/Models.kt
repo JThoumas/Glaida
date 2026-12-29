@@ -1,8 +1,18 @@
 package app.glaida.download
 
+import app.glaida.data.db.Destination
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.util.UUID
+
+/** A folder that a download is saved to. */
+@Serializable
+data class Target(val id: Long, val name: String, val path: String, val playlistSubfolder: Boolean) {
+    constructor(d: Destination) : this(d.id, d.name, d.path, d.playlistSubfolder)
+
+    /** Whether the file at [path] is in it, also in a subfolder. Shared storage ignores case. */
+    fun holds(path: String) = path.startsWith("${this.path}/", ignoreCase = true)
+}
 
 /**
  * Everything the user can decide per download. Seeded from Settings, overridable in the configure sheet.
@@ -30,8 +40,29 @@ data class DownloadOptions(
     val formatId: String? = null,           // manual "137+140"
     val commandTemplate: String? = null,
     val getLyrics: Boolean = false,         // only for audio
+    /** The other folders that get a copy. Never for commands, which save where they want, or for linked playlists. */
+    val alsoTo: List<Target> = emptyList(),
 ) {
     val isAudio get() = type == "audio"
+
+    /** Every folder it's saved to. The download goes into the first one. */
+    val folders get() = listOf(Target(destinationId, destinationName, destinationPath, playlistSubfolder)) + alsoTo
+
+    /**
+     * The same for these [folders]. One with subfolders for playlists comes first if there is any, because yt-dlp names those.
+     * The copies for the others can leave the subfolder out, but couldn't know its name.
+     */
+    fun savedTo(folders: List<Target>): DownloadOptions {
+        val all = folders.sortedByDescending { it.playlistSubfolder }
+        val first = all.first()
+        return copy(
+            destinationId = first.id, destinationName = first.name, destinationPath = first.path, playlistSubfolder = first.playlistSubfolder,
+            alsoTo = all.drop(1),
+        )
+    }
+
+    /** The same once for each folder, because a linked playlist syncs with every one on its own. */
+    fun perFolder(): List<DownloadOptions> = folders.map { savedTo(listOf(it)) }
 
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -135,4 +166,11 @@ data class TaskState(
     val itemsKnown: Boolean = false,
 ) {
     val active get() = status == TaskStatus.Queued || status == TaskStatus.Running
+
+    /** Whether it belongs in the list of [folder]. One that was saved to several is only in those that still have a file of it. */
+    fun isIn(folder: Target): Boolean = options.folders.any { it.id == folder.id } &&
+        (active || options.alsoTo.isEmpty() || files.isEmpty() || files.any(folder::holds))
+
+    /** The names of the folders that got it, which can be fewer than it was meant for. */
+    val savedTo get() = options.folders.filter { f -> options.alsoTo.isEmpty() || files.any(f::holds) }.joinToString { it.name }.ifEmpty { options.destinationName }
 }

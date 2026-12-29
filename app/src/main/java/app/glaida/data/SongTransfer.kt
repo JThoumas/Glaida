@@ -50,11 +50,12 @@ object SongTransfer {
 
     private fun canRename(s: Step) = s.move && FolderMove.volumeOf(s.from.path) == FolderMove.volumeOf(s.to.path)
 
-    /** Carries out one [group]. [rename] and [delete] are swappable for tests. Call on IO. */
+    /** Carries out one [group]. [rename] and [delete] are swappable for tests. A copy stops as soon as [goOn] says no. Call on IO. */
     fun run(
         group: Group,
         rename: (File, File) -> Boolean = { a, b -> a.renameTo(b) },
         delete: (File) -> Boolean = { it.delete() },
+        goOn: () -> Boolean = { true },
     ): Result {
         val moved = mutableListOf<FolderMove.Move>()
         val copied = mutableListOf<String>()
@@ -63,7 +64,7 @@ object SongTransfer {
         fun carry(s: Step, isMedia: Boolean): Boolean {
             if (!s.from.isFile || s.to.exists()) return false
             if (!(canRename(s) && rename(s.from, s.to))) {
-                if (!copy(s.from, s.to)) return false
+                if (!copy(s.from, s.to, goOn)) return false
                 if (!s.move) { copied += s.to.path; return true }
                 if (!delete(s.from) && isMedia) leftover++
             }
@@ -78,10 +79,20 @@ object SongTransfer {
     }
 
     /** Under a hidden name until it's complete, so half a song never shows up in the folder. */
-    private fun copy(from: File, to: File): Boolean {
+    private fun copy(from: File, to: File, goOn: () -> Boolean): Boolean {
         val part = File(to.parentFile, ".glaida-${from.name.hashCode()}.part")
         val ok = runCatching {
-            from.copyTo(part, overwrite = true)
+            from.inputStream().use { input ->
+                part.outputStream().use { output ->
+                    val buffer = ByteArray(1 shl 16)
+                    while (true) {
+                        if (!goOn()) return@runCatching false
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        output.write(buffer, 0, n)
+                    }
+                }
+            }
             part.setLastModified(from.lastModified())
             part.length() == from.length() && !to.exists() && part.renameTo(to)
         }.getOrDefault(false)

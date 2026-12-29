@@ -132,6 +132,10 @@ object RequestBuilder {
         return "$dirs$prefix$name$ext"
     }
 
+    /** At which place in the path of a file, counted from the folder, the [outputTemplate] has the playlist's own subfolder. Null without one. */
+    internal fun playlistDir(o: DownloadOptions, s: Settings, isPlaylist: Boolean): Int? =
+        if (isPlaylist && o.downloadPlaylist && o.playlistSubfolder) (if (s[P.subdirExtractor]) 1 else 0) else null
+
     private fun applyAudio(r: YoutubeDLRequest, o: DownloadOptions, s: Settings) {
         r.addOption("-x")
         val custom = s[P.customFormat] && s[P.customFormatValue].isNotBlank()

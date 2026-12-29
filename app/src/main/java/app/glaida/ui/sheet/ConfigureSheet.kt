@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,6 +77,7 @@ import app.glaida.download.InfoFetcher
 import app.glaida.download.MediaInfo
 import app.glaida.download.PlaylistChoice
 import app.glaida.download.PlaylistSync
+import app.glaida.download.Target
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.LocalApp
@@ -83,13 +85,31 @@ import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.folders.FolderDialog
 import coil.compose.AsyncImage
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Picks the folder to preselect (see [Folders.preselect]). */
-fun defaultDestination(type: String, all: List<Destination>, s: app.glaida.data.Settings): Destination? =
-    Folders.preselect(type, all, Folders.defaultPref(type)?.let { s[it] } ?: -1L, s[Folders.lastPref(type)])
+/** Picks the folders to preselect (see [Folders.preselect]). */
+fun defaultDestinations(type: String, all: List<Destination>, s: app.glaida.data.Settings): List<Destination> =
+    Folders.preselect(type, all, Folders.defaultPref(type)?.let { s[it] } ?: -1L, Folders.last(type, s))
+
+/** The [chosen] folders after a tap on the one with this [id]. The last one stays, and without [several] there's only ever one. */
+internal fun toggled(chosen: List<Long>, id: Long, several: Boolean): List<Long> = when {
+    !several -> listOf(id)
+    id !in chosen -> chosen + id
+    chosen.size == 1 -> chosen
+    else -> chosen - id
+}
+
+/** The folders of [all] that are chosen by [ids] and take this [type]. A command saves where it wants, so it has only one. */
+internal fun chosenFolders(ids: List<Long>, all: List<Destination>, type: String): List<Destination> =
+    all.filter { it.id in ids && Folders.fits(it.kind, type) }.let { if (type == "command") it.take(1) else it }
+
+/** Similar songs that the folder [name] may already have. [answer] gets the archive keys of the same ones, or null if the user cancels. */
+private class Ask(val name: String, val found: ExistingSongs.Matches) {
+    val answer = CompletableDeferred<List<String>?>()
+}
 
 /** The link that a screen's sheet is open for. It stays open when the phone is turned, unless its download has [started]. */
 internal class SheetLink(url: String? = null) {
@@ -138,7 +158,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         // Commands can't be linked, and a video folder doesn't take audio.
         mutableStateOf(if (folder == null) default else listOf(default, "audio", "video").first { it != "command" && Folders.fits(folder.kind, it) })
     }
-    var destId by rememberSaveable { mutableStateOf(folder?.id) }
+    // Those that don't take the type stay in here, so they're chosen again if the type changes back.
+    var destIds by rememberSaveable { mutableStateOf(listOfNotNull(folder?.id)) }
     var userPicked by rememberSaveable { mutableStateOf(folder != null) }
     var keepLinked by rememberSaveable { mutableStateOf(true) }
     var saveThumb by rememberSaveable { mutableStateOf(st[P.saveThumbnail]) }
@@ -162,28 +183,39 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var command by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(st[P.sheetAdvanced]) }
     var addFolder by remember { mutableStateOf(false) }
-    // Before a playlist is linked, the folder is checked for songs it already has. Unclear ones are asked about.
+    // Before a playlist is linked, its folders are checked for songs they already have. Unclear ones are asked about.
     var checking by remember { mutableStateOf(false) }
-    var ask by remember { mutableStateOf<Pair<DownloadOptions, ExistingSongs.Matches>?>(null) }
+    var ask by remember { mutableStateOf<Ask?>(null) }
     // Not this sheet's scope, which ends when it closes.
     fun rememberOptions(o: DownloadOptions) { app.appScope.launch { app.settings.remember(o) } }
-    suspend fun startLinked(o: DownloadOptions, existing: List<String>) {
+    suspend fun startLinked(o: DownloadOptions) {
+        val playlist = info ?: return
+        checking = true
+        val found = o.perFolder().map { it to app.downloads.findExisting(playlist, it) }
+        checking = false
+        // All questions come first, so canceling one leaves nothing half linked.
+        val links = found.map { (one, matches) ->
+            if (matches.near.isEmpty()) return@map one to matches.sure
+            val question = Ask(one.destinationName, matches)
+            ask = question
+            one to matches.sure + (question.answer.await() ?: return)
+        }
         onStarted()
         rememberOptions(o)
-        app.downloads.linkAndSync(info!!, o, existing)
+        app.downloads.linkAndSync(playlist, links)
         sheetState.hide(); onQueued()
     }
 
-    // Re-pick the preselected folder whenever the type changes, unless the user chose one explicitly.
+    // Re-pick the preselected folders whenever the type changes, unless the user chose some that fit.
     LaunchedEffect(type, folders) {
         if (folders.isEmpty()) return@LaunchedEffect // still loading
-        val current = folders.firstOrNull { it.id == destId }
-        val fits = current != null && (current.kind == "any" || type == "command" || current.kind == (if (type == "video") "video" else "audio"))
-        if (!userPicked || !fits) destId = defaultDestination(type, folders, st.snapshot)?.id
+        if (!userPicked || chosenFolders(destIds, folders, type).isEmpty()) destIds = defaultDestinations(type, folders, st.snapshot).map { it.id }
     }
 
-    val dest = folders.firstOrNull { it.id == destId }
-    val visibleFolders = folders.filter { type == "command" || it.kind == "any" || it.kind == (if (type == "video") "video" else "audio") }
+    val several = type != "command"
+    val dests = chosenFolders(destIds, folders, type)
+    val where = dests.singleOrNull()?.name ?: "${dests.size} folders"
+    val visibleFolders = folders.filter { Folders.fits(it.kind, type) }
     val isPlaylist = info?.isPlaylist == true
     val choosable = isPlaylist && type != "command" && PlaylistChoice.canChoose(info!!)
     val allChosen = !choosable || chosen.size == info!!.entries.size
@@ -230,18 +262,18 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     visibleFolders.forEach { d ->
                         FilterChip(
-                            selected = d.id == destId,
-                            onClick = { destId = d.id; userPicked = true },
+                            selected = d in dests,
+                            onClick = { destIds = toggled(dests.map { it.id }, d.id, several); userPicked = true },
                             label = { Text(d.name) },
                             leadingIcon = {
-                                Icon(if (d.id == destId) Icons.Rounded.Check else Icons.Rounded.Folder, null, Modifier.size(18.dp))
+                                Icon(if (d in dests) Icons.Rounded.Check else Icons.Rounded.Folder, null, Modifier.size(18.dp))
                             },
                         )
                     }
                     AssistChip(onClick = { addFolder = true }, label = { Text("New folder") }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 }
                 // Without a folder, the button below says to choose one.
-                if (dest != null) Hint(Storage.display(dest.path))
+                if (dests.isNotEmpty()) Hint(dests.joinToString("\n") { Storage.display(it.path) })
             }
 
             // --- quick options
@@ -258,15 +290,15 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val total = info!!.entries.size
-                    Text(if (type == "video") "Videos" else "Songs", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(if (type == "video") "Selected videos" else "Selected songs", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         when { chosen.isEmpty() -> "None"; allChosen -> "All $total"; else -> "${chosen.size} of $total" },
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (linkable && dest != null) {
-                    ToggleLine("Keep linked to ${dest.name}", keepLinked) { keepLinked = it }
+                if (linkable && dests.isNotEmpty()) {
+                    ToggleLine("Keep linked to $where", keepLinked) { keepLinked = it }
                     if (keepLinked) Hint("Sync downloads songs added later")
                 }
                 // Opened to link a playlist, so say why this one can't be.
@@ -340,7 +372,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
 
             Button(
                 onClick = {
-                    val d = dest ?: return@Button
+                    val d = dests.firstOrNull() ?: return@Button
                     val formatId = when {
                         type == "video" && vFormat != null -> vFormat + (aFormat?.let { "+$it" } ?: "+ba/b")
                         type == "video" && aFormat != null -> "bv*+$aFormat"
@@ -361,23 +393,19 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                         clipStart = clipStart.ifBlank { null }, clipEnd = clipEnd.ifBlank { null },
                         formatId = formatId,
                         commandTemplate = if (type == "command") command else null, getLyrics = lyrics,
-                    )
-                    st.set(Folders.lastPref(type), d.id)
+                    ).savedTo(dests.map(::Target))
+                    val (kind, ids) = type to dests.map { it.id }
+                    app.appScope.launch { app.settings.rememberFolders(kind, ids) }
                     st.set(P.defaultType, type)
                     val link = linkable && keepLinked
-                    if (link) scope.launch {
-                        checking = true
-                        val found = app.downloads.findExisting(info!!, opts)
-                        checking = false
-                        if (found.near.isEmpty()) startLinked(opts, found.sure) else ask = opts to found
-                    } else {
+                    if (link) scope.launch { startLinked(opts) } else {
                         onStarted()
                         rememberOptions(opts)
                         app.downloads.enqueue(url, info, opts)
                         scope.launch { sheetState.hide(); onQueued() }
                     }
                 },
-                enabled = dest != null && !checking && (type != "command" || command.isNotBlank()) && !(choosable && chosen.isEmpty()),
+                enabled = dests.isNotEmpty() && !checking && (type != "command" || command.isNotBlank()) && !(choosable && chosen.isEmpty()),
                 modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
             ) {
                 if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
@@ -385,10 +413,10 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 Spacer(Modifier.width(Dimens.Inner))
                 Text(
                     when {
-                        dest == null -> "Choose a folder first"
+                        dests.isEmpty() -> "Choose a folder first"
                         choosable && chosen.isEmpty() -> if (type == "video") "Choose videos first" else "Choose songs first"
-                        checking -> "Checking ${dest.name}…"
-                        else -> "Download to ${dest.name}"
+                        checking -> "Checking $where…"
+                        else -> "Download to $where"
                     },
                 )
             }
@@ -396,11 +424,13 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         }
     }
 
-    ask?.let { (opts, found) ->
-        ExistingSongsDialog(
-            found, opts.destinationName, onDismiss = { ask = null },
-            onContinue = { same -> ask = null; scope.launch { startLinked(opts, found.sure + same) } },
-        )
+    ask?.let { question ->
+        key(question) {
+            ExistingSongsDialog(
+                question.found, question.name, onDismiss = { ask = null; question.answer.complete(null) },
+                onContinue = { same -> ask = null; question.answer.complete(same) },
+            )
+        }
     }
 
     if (choosing && choosable) ChooseSongsPage(
@@ -420,7 +450,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                         is Folders.SaveResult.DuplicatePath -> r.existing.id
                     }
                     withContext(Dispatchers.IO) { if (Storage.hasAllFilesAccess(app)) Storage.ensureDir(d.path) }
-                    destId = id; userPicked = true
+                    destIds = if (several) (dests.map { it.id } + id).distinct() else listOf(id); userPicked = true
                 }
                 addFolder = false
             },

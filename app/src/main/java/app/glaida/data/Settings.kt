@@ -160,6 +160,9 @@ object P {
     val lastAudioDestination = long("last_audio_destination", -1L)
     val lastVideoDestination = long("last_video_destination", -1L)
     val lastCommandDestination = long("last_command_destination", -1L)
+    // All of them, if a download was saved to several, as "3,1". The first is also in the ones above.
+    val lastAudioDestinations = str("last_audio_destinations", "")
+    val lastVideoDestinations = str("last_video_destinations", "")
 }
 
 /** Immutable snapshot of all preferences. */
@@ -179,10 +182,23 @@ class SettingsRepository(private val context: Context) {
     /** Makes the choices for a download the defaults, for the next one and in Settings. */
     suspend fun remember(options: DownloadOptions) { context.dataStore.edit { it.remember(options) } }
 
-    /** Sets every pref in [prefs] that currently holds [id] back to its default. */
-    suspend fun clearIfEquals(id: Long, vararg prefs: Pref<Long>) {
-        context.dataStore.edit { e -> prefs.forEach { p -> if (e[p.key] == id) e.remove(p.key) } }
-    }
+    /** Preselects the folders with these [ids] for the next download of this [type]. */
+    suspend fun rememberFolders(type: String, ids: List<Long>) { context.dataStore.edit { it.rememberFolders(type, ids) } }
+
+    /** The folder [id] is no longer a default or a last used one for these [types]. */
+    suspend fun forgetFolder(id: Long, vararg types: String) { context.dataStore.edit { e -> types.forEach { e.forgetFolder(id, it) } } }
+}
+
+internal fun MutablePreferences.rememberFolders(type: String, ids: List<Long>) {
+    this[Folders.lastPref(type).key] = ids.first()
+    Folders.lastListPref(type)?.let { this[it.key] = ids.joinToString(",") }
+}
+
+internal fun MutablePreferences.forgetFolder(id: Long, type: String) {
+    listOfNotNull(Folders.defaultPref(type), Folders.lastPref(type)).forEach { if (this[it.key] == id) remove(it.key) }
+    val list = Folders.lastListPref(type)?.key ?: return
+    val left = Folders.ids(this[list].orEmpty()) - id
+    if (left.isEmpty()) remove(list) else this[list] = left.joinToString(",")
 }
 
 /** Only what the sheet offers for this type, and nothing that's about this one link, such as a clip or a part of a playlist. */

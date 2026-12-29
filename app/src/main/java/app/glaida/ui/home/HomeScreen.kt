@@ -66,6 +66,8 @@ import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.data.deleteSongs
 import app.glaida.download.DownloadOptions
+import app.glaida.download.Target
+import app.glaida.download.TaskState
 import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
@@ -84,7 +86,7 @@ import app.glaida.ui.player.coverAction
 import app.glaida.ui.player.rememberFileInfo
 import app.glaida.ui.player.rememberPlayFile
 import app.glaida.ui.sheet.ConfigureSheet
-import app.glaida.ui.sheet.defaultDestination
+import app.glaida.ui.sheet.defaultDestinations
 import app.glaida.ui.sheet.rememberSheetLink
 import kotlinx.coroutines.launch
 import java.io.File
@@ -213,7 +215,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 SectionHeader("Downloads") {
                     if (tasks.any { !it.active }) TextButton({ app.downloads.clearFinished() }) { Text("Clear finished") }
                 }
-                tasks.reversed().forEach { t -> key(t.id) { TaskCard(t, onOpen = opener(t.options.destinationId)) } }
+                tasks.reversed().forEach { t -> key(t.id) { TaskCard(t, onOpen = opener(folderOf(t, folders))) } }
             }
 
             if (st[P.homeRecent] && recent.isNotEmpty()) {
@@ -267,12 +269,17 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
     )
 }
 
+/** The folder to open for a download: the first one that still has a file of it. */
+private fun folderOf(t: TaskState, all: List<Destination>): Long =
+    t.options.folders.firstOrNull { f -> all.firstOrNull { it.id == f.id }?.let { t.isIn(Target(it)) } == true }?.id ?: t.options.destinationId
+
 /** Download without the sheet, using remembered folders and the saved defaults. */
 private fun quickEnqueue(
     app: app.glaida.GlaidaApp, s: app.glaida.data.Settings, url: String, folders: List<Destination>, onNeedFolder: () -> Unit,
 ) {
     val type = s[P.defaultType].let { if (it == "command") "audio" else it }
-    val d = defaultDestination(type, folders, s)
+    val to = defaultDestinations(type, folders, s)
+    val d = to.firstOrNull()
     if (d == null) { onNeedFolder(); return }
     val o = DownloadOptions(
         type = type, destinationId = d.id, destinationName = d.name, destinationPath = d.path,
@@ -280,7 +287,7 @@ private fun quickEnqueue(
         sponsorBlock = s[P.sponsorBlock], subtitles = s[P.subtitles], videoQuality = s[P.videoQuality],
         audioFormat = s[P.audioFormat], audioConvert = s[P.audioConvert], audioQuality = s[P.audioQuality],
         downloadPlaylist = s[P.playlist], getLyrics = s[P.getLyrics],
-    )
+    ).savedTo(to.map(::Target))
     app.downloads.enqueue(url, null, o)
 }
 
