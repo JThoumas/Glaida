@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import app.glaida.data.deleteSongs
 import app.glaida.download.ItemStatus
 import app.glaida.download.LyricsResult
+import app.glaida.download.Target
 import app.glaida.download.TaskItem
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
@@ -145,10 +147,16 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
         AnimatedVisibility(unfolded && hasList) { ItemList(t.items) }
     }
     // The card goes away once its files are deleted.
-    if (deleting && t.deletable.isNotEmpty()) DeleteFilesDialog(
-        t.deletable.map(::File), if (t.options.alsoTo.isEmpty()) "your device" else t.savedTo, onDismiss = { deleting = false },
-        onDelete = { app.deleteSongs(t.deletable.map(::File)); deleting = false },
-    )
+    if (deleting && t.deletable.isNotEmpty()) DeleteDialog(t) { deleting = false }
+}
+
+@Composable
+private fun DeleteDialog(t: TaskState, onDismiss: () -> Unit) {
+    val app = LocalApp.current
+    // With the names and paths they have now, which can be others than when the download started.
+    val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
+    val from = if (t.options.alsoTo.isEmpty()) null else t.deletesFrom(folders?.map(::Target) ?: return)
+    DeleteFilesDialog(t.deletable.map(::File), from ?: "your device", onDismiss) { app.deleteSongs(t.deletable.map(::File)); onDismiss() }
 }
 
 @Composable

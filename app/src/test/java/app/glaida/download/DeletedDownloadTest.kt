@@ -1,11 +1,16 @@
 package app.glaida.download
 
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class DeletedDownloadTest {
+    @get:Rule val folder = TemporaryFolder()
+
     private fun task(id: String, status: TaskStatus, vararg files: String) = TaskState(
-        id = id, url = id, title = id, thumbnail = null, status = status, files = files.toList(),
+        id = id, url = id, title = id, thumbnail = null, status = status, files = files.toList(), created = files.toList(),
         options = DownloadOptions(
             type = "audio", destinationId = 1, destinationName = "Music", destinationPath = "/m", playlistSubfolder = false,
             saveThumbnail = false, embedThumbnail = false, sponsorBlock = false, subtitles = false, videoQuality = "best",
@@ -41,8 +46,8 @@ class DeletedDownloadTest {
 
     @Test fun `an active one stays without the deleted file`() {
         val running = task("running", TaskStatus.Running, "/m/A.m4a", "/m/B.m4a")
-        assertEquals(listOf(running.copy(files = listOf("/m/B.m4a"))), listOf(running).without(setOf("/m/A.m4a")))
-        assertEquals(listOf(running.copy(files = emptyList())), listOf(running).without(setOf("/m/A.m4a", "/m/B.m4a")))
+        assertEquals(listOf(task("running", TaskStatus.Running, "/m/B.m4a")), listOf(running).without(setOf("/m/A.m4a")))
+        assertEquals(listOf(task("running", TaskStatus.Running)), listOf(running).without(setOf("/m/A.m4a", "/m/B.m4a")))
     }
 
     @Test fun `a moved file still belongs to its download`() {
@@ -55,10 +60,49 @@ class DeletedDownloadTest {
         val files = listOf("/m/B.m4a", "/m/C.m4a")
         fun deletable(status: TaskStatus) = playlist.copy(status = status).deletable
         listOf(TaskStatus.Done, TaskStatus.Failed, TaskStatus.Canceled).forEach { assertEquals(files, deletable(it)) }
-        // Still working on them, or they were there before.
-        listOf(TaskStatus.Queued, TaskStatus.Running, TaskStatus.Skipped).forEach { assertEquals(emptyList<String>(), deletable(it)) }
+        // Still working on them.
+        listOf(TaskStatus.Queued, TaskStatus.Running).forEach { assertEquals(emptyList<String>(), deletable(it)) }
         // A guess from the folder.
         assertEquals(emptyList<String>(), song.copy(options = song.options.copy(type = "command")).deletable)
+    }
+
+    @Test fun `a file that was there before is never deleted, but the card needs it`() {
+        val start = task("copied", TaskStatus.Done)
+        // In the first folder already, copied to the second, and in the third already.
+        val t = start.saved(listOf("/m/A.m4a"), emptyList()).saved(listOf("/p/A.m4a"), listOf("/p/A.m4a")).saved(listOf("/x/A.m4a"), emptyList())
+        assertEquals(listOf("/m/A.m4a", "/p/A.m4a", "/x/A.m4a"), t.files)
+        assertEquals(listOf("/p/A.m4a"), t.deletable)
+
+        val moved = listOf(t).moved(mapOf("/P/a.m4a" to "/q/A.m4a", "/m/A.m4a" to "/n/A.m4a")).single()
+        assertEquals(listOf("/n/A.m4a", "/q/A.m4a", "/x/A.m4a"), moved.files)
+        assertEquals(listOf("/q/A.m4a"), moved.deletable)
+
+        val left = listOf(moved).without(setOf("/Q/a.m4a")).single()
+        assertEquals(listOf("/n/A.m4a", "/x/A.m4a"), left.files)
+        assertEquals(emptyList<String>(), left.deletable)
+        assertEquals(emptyList<TaskState>(), listOf(left).without(setOf("/n/A.m4a", "/x/A.m4a")))
+    }
+
+    @Test fun `what was there before is all that is left out`() =
+        assertEquals(emptyList<String>(), task("there", TaskStatus.Skipped).saved(listOf("/m/A.m4a"), emptyList()).deletable)
+
+    @Test fun `a retry finds what the first try made, and it can still be deleted`() {
+        val canceled = task("canceled", TaskStatus.Canceled).saved(listOf("/m/A.m4a"), listOf("/m/A.m4a")).saved(listOf("/p/A.m4a"), emptyList())
+        val again = canceled.restarted()
+        assertEquals(TaskStatus.Queued, again.status)
+        assertEquals(listOf("/m/A.m4a"), again.files)
+        val done = again.saved(listOf("/m/A.m4a"), emptyList()).saved(listOf("/p/A.m4a"), emptyList()).copy(status = TaskStatus.Done)
+        assertEquals(listOf("/m/A.m4a", "/p/A.m4a"), done.files)
+        assertEquals(listOf("/m/A.m4a"), done.deletable)
+        // Unless it was deleted before the retry.
+        assertEquals(emptyList<String>(), listOf(again).without(setOf("/m/A.m4a")).single().saved(listOf("/m/A.m4a"), emptyList()).copy(status = TaskStatus.Done).deletable)
+    }
+
+    @Test fun `a video that is there already is found by its name, whatever its ending`() {
+        val dir = File(folder.root, "Music").apply { mkdirs() }
+        listOf("A. b.m4a", "a. B.OPUS", "A. b.en.srt", "A. bc.m4a", "A.m4a").forEach { File(dir, it).createNewFile() }
+        assertEquals(setOf("a. b.m4a", "a. b.opus", "a. b.en.srt").mapTo(hashSetOf()) { "$dir/$it".lowercase() }, sameName(File(dir, "A. b.webm")))
+        assertEquals(emptySet<String>(), sameName(File(dir, "new/A. b.webm")))
     }
 
     @Test fun `other files and an empty delete change nothing`() {

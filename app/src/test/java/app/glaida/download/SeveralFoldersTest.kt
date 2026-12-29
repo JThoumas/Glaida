@@ -2,6 +2,7 @@ package app.glaida.download
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,7 +18,7 @@ class SeveralFoldersTest {
     )
 
     private fun task(vararg files: String, status: TaskStatus = TaskStatus.Done, to: List<Target> = listOf(music, podcasts)) =
-        TaskState(url = "u", title = "t", thumbnail = null, status = status, files = files.toList(), options = options.savedTo(to))
+        TaskState(url = "u", title = "t", thumbnail = null, status = status, files = files.toList(), created = files.toList(), options = options.savedTo(to))
 
     @Test fun `options keep all folders as json, and those from before have one`() {
         val o = options.savedTo(listOf(music, podcasts))
@@ -49,6 +50,7 @@ class SeveralFoldersTest {
         val inner = Target(4, "Inner", "/m/Inner", playlistSubfolder = false)
         val both = task("/m/A.m4a", "/M/inner/A.m4a", to = listOf(music, inner))
         assertEquals("Music, Inner", both.savedTo)
+        assertEquals("Music, Inner", both.deletesFrom(all + inner))
         assertTrue(both.isIn(1, all + inner)); assertTrue(both.isIn(4, all + inner))
         val one = listOf(both).without(setOf("/m/A.m4a")).single()
         assertFalse(one.isIn(1, all + inner)); assertTrue(one.isIn(4, all + inner))
@@ -57,6 +59,17 @@ class SeveralFoldersTest {
     @Test fun `a folder that was moved with its files keeps the card`() {
         val t = listOf(task("/m/A.m4a", "/p/A.m4a")).moved(mapOf("/p/A.m4a" to "/q/A.m4a")).single()
         assertTrue(t.isIn(2, listOf(music, podcasts.copy(path = "/q"))))
+    }
+
+    @Test fun `the question names the folders that the files to delete are in now`() {
+        val both = task("/m/A.m4a", "/p/A.m4a")
+        assertEquals("Music, Shows", both.deletesFrom(listOf(music, podcasts.copy(name = "Shows"), mixes)))
+        // It was in the first one already.
+        assertEquals("Podcasts", both.copy(created = listOf("/p/A.m4a")).deletesFrom(all))
+        // Moved to a folder that the download wasn't meant for.
+        assertEquals("Music, Mixes", listOf(both).moved(mapOf("/p/A.m4a" to "/x/A.m4a")).single().deletesFrom(all))
+        // Naming only one of them would hide that the other is deleted too.
+        assertNull(both.deletesFrom(listOf(music)))
     }
 
     @Test fun `the card is in all folders while it's active or has no files`() {
