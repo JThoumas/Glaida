@@ -82,6 +82,7 @@ import app.glaida.ui.common.SettingsState
 import app.glaida.ui.common.count
 import app.glaida.ui.folders.ago
 import app.glaida.ui.player.EqualizerPage
+import app.glaida.ui.sheet.AUDIO_QUALITIES
 import app.glaida.update.UpdateResult
 import app.glaida.update.YtDlpUpdater
 import com.yausername.youtubedl_android.YoutubeDL
@@ -235,7 +236,7 @@ private fun FormatPage() {
     GroupCard("Audio") {
         ChoiceRow("Preferred format", P.audioFormat, listOf("m4a" to "M4A (AAC)", "opus" to "Opus"))
         ChoiceRow("Convert to", P.audioConvert, listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"))
-        ChoiceRow("Quality", P.audioQuality, listOf("320", "256", "192", "128", "96", "64", "32").map { it to "$it kbps" })
+        ChoiceRow("Quality", P.audioQuality, AUDIO_QUALITIES.map { (value, label) -> value to if (value.isBlank()) label else "$label kbps" })
     }
     GroupCard("Advanced") {
         SwitchRow("Choose exact format manually", P.formatSelection, "Under Advanced when you download")

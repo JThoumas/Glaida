@@ -18,13 +18,14 @@ class SyncSummaryTest {
     @Test fun `songs have their format, quality and lyrics, but no subtitles`() {
         assertEquals("Audio · M4A · 256 kbps", summary(audio))
         assertEquals("Audio · Opus · 128 kbps · lyrics", summary(audio.copy(audioFormat = "opus", audioQuality = "128", getLyrics = true)))
-        assertEquals("Audio · M4A · no sponsors", summary(audio.copy(audioQuality = "", sponsorBlock = true)))
+        assertEquals("Audio · M4A · Original · no sponsors", summary(audio.copy(audioQuality = "", sponsorBlock = true)))
     }
 
     @Test fun `converting decides about the format`() {
         val mp3 = audio.copy(audioFormat = "opus", audioConvert = "mp3")
         assertEquals("Audio · MP3 · 256 kbps", summary(mp3))
         assertEquals("Audio · MP3 · 256 kbps", summary(mp3, customFormat = true, customSorting = true))
+        assertEquals("Audio · MP3 · Original", summary(mp3.copy(audioQuality = ""), customSorting = true))
     }
 
     @Test fun `videos have their resolution and subtitles, but no lyrics`() {
@@ -37,6 +38,7 @@ class SyncSummaryTest {
     @Test fun `what the settings decide isn't mentioned`() {
         assertEquals("Audio · 256 kbps · lyrics", summary(audio.copy(getLyrics = true), customFormat = true))
         assertEquals("Audio · M4A", summary(audio, customSorting = true))
+        assertEquals("Audio · M4A", summary(audio.copy(audioQuality = ""), customSorting = true))
         assertEquals("Video · subtitles", summary(video, customFormat = true))
     }
 }

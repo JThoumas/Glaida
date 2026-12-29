@@ -57,7 +57,11 @@ internal fun syncSummary(o: DownloadOptions, customFormat: Boolean, customSortin
     return listOfNotNull(
         if (o.isAudio) "Audio" else "Video",
         format,
-        if (o.isAudio && (converted || !customSorting) && o.audioQuality.isNotBlank()) "${o.audioQuality} kbps" else null,
+        when {
+            !o.isAudio || (customSorting && !converted) -> null
+            o.audioQuality.isBlank() -> "Original"
+            else -> "${o.audioQuality} kbps"
+        },
         if (o.isAudio && o.getLyrics) "lyrics" else null,
         if (!o.isAudio && o.subtitles) "subtitles" else null,
         if (o.sponsorBlock) "no sponsors" else null,

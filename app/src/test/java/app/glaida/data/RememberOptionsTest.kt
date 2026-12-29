@@ -41,6 +41,11 @@ class RememberOptionsTest {
         assertEquals(listOf("m4a", "m4a", "256"), listOf(s[P.audioFormat], s[P.audioConvert], s[P.audioQuality]))
     }
 
+    @Test fun `the original quality is the default, and replaces a bitrate`() {
+        assertEquals("", Settings(mutablePreferencesOf())[P.audioQuality])
+        assertEquals("", Settings(before().apply { remember(options("audio").copy(audioQuality = "")) })[P.audioQuality])
+    }
+
     @Test fun `a command remembers nothing`() = assertEquals(before().asMap(), after("command").raw.asMap())
 
     @Test fun `a part of a playlist doesn't turn playlists off`() {

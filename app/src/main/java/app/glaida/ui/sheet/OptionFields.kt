@@ -21,6 +21,9 @@ internal val RESOLUTIONS = listOf(
     "best" to "Best", "2160" to "4K", "1440" to "1440p", "1080" to "1080p", "720" to "720p", "480" to "480p", "360" to "360p", "worst" to "Lowest",
 )
 
+/** In kbps. Blank takes the best audio there is, and converts it with the best quality. */
+internal val AUDIO_QUALITIES = listOf("" to "Original") + listOf("320", "256", "192", "128", "96", "64", "32").map { it to it }
+
 @Composable
 internal fun FileToggles(
     saveCover: Boolean, onSaveCover: (Boolean) -> Unit, embedCover: Boolean, onEmbedCover: (Boolean) -> Unit,
@@ -43,7 +46,7 @@ internal fun AudioChoices(
 ) {
     Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), format, onFormat) }
     Labeled("Convert to") { ChipChoice(listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"), convert, onConvert) }
-    Labeled("Quality (kbps)") { ChipChoice(listOf("320", "256", "192", "128", "64").map { it to it }, quality, onQuality) }
+    Labeled("Quality (kbps)") { ChipChoice(AUDIO_QUALITIES, quality, onQuality) }
 }
 
 @Composable
