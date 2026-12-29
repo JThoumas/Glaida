@@ -235,7 +235,7 @@ private fun Panel(
             {
                 // Built as soon as the player is open, so the first swipe doesn't have to.
                 if (lyrics.visible || (state.settled && drag.hasLyrics)) CompositionLocalProvider(LocalContentColor provides colors.content) {
-                    LyricsPage(np, path, colors, lyrics, flight, sheet, onMenu, onAddLyrics, onClose = { scope.launch { lyrics.go(false) } })
+                    LyricsPage(np, path, colors, lyrics, flight, sheet, onEqualizer, onMenu, onAddLyrics, onClose = { scope.launch { lyrics.go(false) } })
                 }
             },
         ),
@@ -288,9 +288,10 @@ private fun PanelContents(
     val action = if (!drag.hasLyrics) Modifier
     else Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Show lyrics") { scope.launch { lyrics.go(true) }; true }) }
     val minimize = @Composable { IconButton(onMinimize, action.leavesForLyrics(flight)) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimize player") } }
-    val sound = @Composable { IconButton(onEqualizer, Modifier.leavesForLyrics(flight)) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
-    // The page with the lyrics has its own in the same place.
-    val more = @Composable { IconButton(onMenu, action.graphicsLayer { alpha = if (flight.onLyrics) 0f else 1f }) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
+    // The page with the lyrics has its own two in the same places.
+    val stays = Modifier.graphicsLayer { alpha = if (flight.onLyrics) 0f else 1f }
+    val sound = @Composable { IconButton(onEqualizer, stays) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
+    val more = @Composable { IconButton(onMenu, action.then(stays)) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
     // On its side, the height is what's short.
     if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(modifier) {
         Box(Modifier.fillMaxHeight().padding(4.dp)) { minimize() }
