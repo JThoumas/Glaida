@@ -157,7 +157,7 @@ private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: P
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val now = loaded ?: return@Box
         val l = now.lyrics
-        if (l == null) NoLyrics(np, saving || now.whileSaving, colors, state, onAdd)
+        if (l == null) NoLyrics(np, current, saving || now.whileSaving, colors, state, onAdd)
         else if (l.timed) TimedLines(np, l, current, colors, state)
         else PlainLines(l, current, state)
     }
@@ -225,7 +225,7 @@ private fun TimedLines(np: NowPlaying, lyrics: Lyrics, playing: Boolean, colors:
             val color by animateColorAsState(if (now) colors.content else colors.content.copy(alpha = 0.5f), label = "line")
             Text(
                 line.text,
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Play from here") {
+                Modifier.fillMaxWidth().clickable(playing, onClickLabel = "Play from here") {
                     player.seekTo(line.timeMs)
                     pos.longValue = line.timeMs // Without this the last line is the current one for another frame.
                     byHand = false
@@ -253,7 +253,7 @@ private fun PlainLines(lyrics: Lyrics, playing: Boolean, state: PlayerOverlaySta
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoLyrics(np: NowPlaying, saving: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
+private fun NoLyrics(np: NowPlaying, playing: Boolean, saving: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
     val ctx = LocalContext.current
     Column(
         Modifier.scrollsPlayer(state).verticalScroll(rememberScrollState()).fillMaxWidth().padding(horizontal = Dimens.Gutter * 2, vertical = Dimens.Gutter),
@@ -263,8 +263,9 @@ private fun NoLyrics(np: NowPlaying, saving: Boolean, colors: PlayerColors, stat
         if (saving) return@Column
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner, Alignment.CenterHorizontally)) {
             val button = ButtonDefaults.textButtonColors(contentColor = colors.accent)
-            TextButton(onAdd, colors = button) { Text("Add lyrics") }
-            TextButton({ openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text("Open lyrics app") }
+            // Both are about the current song, so they do nothing while a neighbor slides in.
+            TextButton({ if (playing) onAdd() }, colors = button) { Text("Add lyrics") }
+            TextButton({ if (playing) openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text("Open lyrics app") }
         }
     }
 }
