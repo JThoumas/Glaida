@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -85,18 +86,15 @@ private class Loaded(val lyrics: Lyrics?, val whileSaving: Boolean)
 
 /**
  * The lyrics of the song at [path], on a page that the open player turns into: its cover, title and artist move to the top,
- * the rest fades, and the background is still the player's. The text scrolls on its own, and every other swipe on the page
- * goes back to the player.
+ * the rest fades, and the background is still the player's. The text scrolls on its own, a sideways swipe on it changes the
+ * song, and every other swipe on the page goes back to the player.
  */
 @Composable
 internal fun LyricsPage(
     np: NowPlaying, path: String, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, sheet: Boolean,
-    onMenu: () -> Unit, onAdd: (find: Boolean) -> Unit, onClose: () -> Unit,
+    onEqualizer: () -> Unit, onMenu: () -> Unit, onAdd: (find: Boolean) -> Unit, onClose: () -> Unit,
 ) {
-    // Null while loading. Read again each time the page opens, because a file next to the song can be new.
-    var loaded by remember(path) { mutableStateOf<Loaded?>(null) }
-    val saving = savingLyrics(path)
-    LaunchedEffect(path, MediaInfo.version(path), state.visible, saving) { loaded = if (state.visible) Loaded(Lyrics.load(File(path)), saving) else null }
+    val swipe = rememberSongSwipe(np.path)
     val comes = Modifier.graphicsLayer {
         translationY = (1f - state.progress) * 24.dp.toPx()
         alpha = part(state.progress, 0.65f, 1f) // The title has almost arrived by then.
@@ -105,14 +103,7 @@ internal fun LyricsPage(
 
     Box(Modifier.fillMaxSize().windowInsetsPadding(playerInsets(sheet)).semantics { paneTitle = "Lyrics"; dismiss { onClose(); true } }) {
         val text = @Composable { modifier: Modifier ->
-            Box(modifier.then(comes), contentAlignment = Alignment.Center) {
-                val now = loaded
-                now?.lyrics.let { l ->
-                    if (l == null) { if (now != null) NoLyrics(np, saving || now.whileSaving, colors, state, onAdd) }
-                    else if (l.timed) TimedLines(np, l, colors, state)
-                    else PlainLines(l, state)
-                }
-            }
+            SongRow(np, swipe, modifier.then(comes).swipesSongs(swipe, np)) { song, current -> SongLyrics(np, song, current, colors, state, onAdd) }
         }
         val picture = @Composable { size: Dp, corner: Dp ->
             SideEffect { flight.pageCorner = corner }
@@ -120,29 +111,57 @@ internal fun LyricsPage(
         }
         val name = @Composable { modifier: Modifier -> SongName(np, colors, modifier.fliesToLyrics(flight, MaterialTheme.typography.titleMedium.fontSize, onPage = true)) }
         val edge = Dimens.Gutter + Dimens.Inner
-        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(Modifier.fillMaxSize().padding(end = MENU)) {
-            Column(Modifier.weight(0.8f).fillMaxHeight().padding(start = edge).padding(vertical = Dimens.Inner)) {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                    picture(minOf(maxWidth, maxHeight, 200.dp), 16.dp)
+        // In the same places as in the player.
+        val sound = @Composable { IconButton(onEqualizer) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
+        val more = @Composable { IconButton(onMenu) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
+        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            Row(Modifier.fillMaxSize().padding(end = BUTTON + 8.dp)) {
+                Column(Modifier.weight(0.8f).fillMaxHeight().padding(start = edge).padding(vertical = Dimens.Inner)) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                        picture(minOf(maxWidth, maxHeight, 200.dp), 16.dp)
+                    }
+                    name(Modifier.fillMaxWidth().padding(vertical = Dimens.Inner))
+                    Controls(np, colors, state, comes)
                 }
-                name(Modifier.fillMaxWidth().padding(vertical = Dimens.Inner))
-                Controls(np, colors, state, comes)
+                text(Modifier.weight(1.2f).fillMaxHeight())
             }
-            text(Modifier.weight(1.2f).fillMaxHeight())
-        } else Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = edge, end = MENU).padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
-            ) { picture(48.dp, 8.dp); name(Modifier.weight(1f)) }
-            text(Modifier.weight(1f).fillMaxWidth())
-            Controls(np, colors, state, comes.padding(horizontal = Dimens.Gutter).padding(top = Dimens.Inner, bottom = Dimens.Gutter))
+            Column(Modifier.align(Alignment.TopEnd).padding(4.dp)) { more(); sound() }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = edge, end = BUTTON * 2 + 8.dp).padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
+                ) { picture(48.dp, 8.dp); name(Modifier.weight(1f)) }
+                text(Modifier.weight(1f).fillMaxWidth())
+                Controls(np, colors, state, comes.padding(horizontal = Dimens.Gutter).padding(top = Dimens.Inner, bottom = Dimens.Gutter))
+            }
+            Row(Modifier.align(Alignment.TopEnd).padding(4.dp)) { sound(); more() }
         }
-        IconButton(onMenu, Modifier.align(Alignment.TopEnd).padding(4.dp)) { Icon(Icons.Rounded.MoreVert, "Song menu") }
     }
 }
 
-/** The width of the button for the song menu, which is in the same place as in the player. */
-private val MENU = 56.dp
+/** The width of a button. */
+private val BUTTON = 48.dp
+
+/**
+ * What the page shows for the song at [path]: the [current] one, or a neighbor that a swipe brings in. A neighbor is at the
+ * start of its lyrics, and keeps what it has loaded when it becomes the current song.
+ */
+@Composable
+private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: () -> Unit) {
+    // Null while loading. Read again each time the page opens, because a file next to the song can be new.
+    var loaded by remember { mutableStateOf<Loaded?>(null) }
+    val saving = savingLyrics(path)
+    val wanted = if (current) state.visible else state.settled
+    LaunchedEffect(MediaInfo.version(path), wanted, saving) { loaded = if (wanted) Loaded(Lyrics.load(File(path)), saving) else null }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val now = loaded ?: return@Box
+        val l = now.lyrics
+        if (l == null) NoLyrics(np, current, saving || now.whileSaving, colors, state, onAdd)
+        else if (l.timed) TimedLines(np, l, current, colors, state)
+        else PlainLines(l, current, state)
+    }
+}
 
 @Composable
 private fun SongName(np: NowPlaying, colors: PlayerColors, modifier: Modifier) = Column(modifier) {
@@ -170,13 +189,15 @@ private fun Modifier.softEdges() = graphicsLayer(compositingStrategy = Compositi
     drawRect(Brush.verticalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
 }
 
-/** Follows the song, except for a moment after a finger scrolled it. Tapping a line jumps to it. */
+/** Follows the [playing] song, except for a moment after a finger scrolled it. Tapping a line jumps to it. */
 @Composable
-private fun TimedLines(np: NowPlaying, lyrics: Lyrics, colors: PlayerColors, state: PlayerOverlayState) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun TimedLines(np: NowPlaying, lyrics: Lyrics, playing: Boolean, colors: PlayerColors, state: PlayerOverlayState) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val player = LocalPlayer.current
-    val pos = rememberPosition(player, np, smooth = true, active = state.visible)
-    val current by remember(lyrics) { derivedStateOf { lyrics.lineAt(pos.longValue) } }
-    val list = rememberLazyListState(remember { lyrics.lineAt(player.positionMs).coerceAtLeast(0) })
+    val pos = rememberPosition(player, np, smooth = true, active = playing && state.visible)
+    // The position still belongs to the song before it when a neighbor becomes the current one.
+    if (!playing) SideEffect { pos.longValue = 0L }
+    val current by remember(lyrics, playing) { derivedStateOf { if (playing) lyrics.lineAt(pos.longValue) else -1 } }
+    val list = rememberLazyListState(remember { if (playing) lyrics.lineAt(player.positionMs).coerceAtLeast(0) else 0 })
     val dragged by list.interactionSource.collectIsDraggedAsState()
     var byHand by remember { mutableStateOf(false) }
     LaunchedEffect(dragged) {
@@ -187,7 +208,10 @@ private fun TimedLines(np: NowPlaying, lyrics: Lyrics, colors: PlayerColors, sta
             byHand = false
         }
     }
-    LaunchedEffect(current, byHand, lyrics) { if (!byHand) list.animateScrollToItem(current.coerceAtLeast(0)) }
+    LaunchedEffect(current, byHand, lyrics, playing) {
+        if (!playing) { byHand = false; list.scrollToItem(0) }
+        else if (!byHand) list.animateScrollToItem(current.coerceAtLeast(0))
+    }
 
     // The list's own start is where the current line goes, so also the first and the last one can get there.
     LazyColumn(
@@ -201,7 +225,7 @@ private fun TimedLines(np: NowPlaying, lyrics: Lyrics, colors: PlayerColors, sta
             val color by animateColorAsState(if (now) colors.content else colors.content.copy(alpha = 0.5f), label = "line")
             Text(
                 line.text,
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Play from here") {
+                Modifier.fillMaxWidth().clickable(playing, onClickLabel = "Play from here") {
                     player.seekTo(line.timeMs)
                     pos.longValue = line.timeMs // Without this the last line is the current one for another frame.
                     byHand = false
@@ -213,19 +237,23 @@ private fun TimedLines(np: NowPlaying, lyrics: Lyrics, colors: PlayerColors, sta
 }
 
 @Composable
-private fun PlainLines(lyrics: Lyrics, state: PlayerOverlayState) = LazyColumn(
-    Modifier.fillMaxSize().scrollsPlayer(state).softEdges(),
-    contentPadding = PaddingValues(horizontal = Dimens.Gutter + Dimens.Inner, vertical = 32.dp),
-) {
-    itemsIndexed(lyrics.lines) { _, line ->
-        if (line.text.isBlank()) Spacer(Modifier.height(Dimens.Gutter * 1.5f))
-        else Text(line.text, Modifier.fillMaxWidth().padding(vertical = 4.dp), style = MaterialTheme.typography.titleLarge)
+private fun PlainLines(lyrics: Lyrics, playing: Boolean, state: PlayerOverlayState) {
+    val list = rememberLazyListState()
+    LaunchedEffect(playing) { if (!playing) list.scrollToItem(0) }
+    LazyColumn(
+        Modifier.fillMaxSize().scrollsPlayer(state).softEdges(), list,
+        contentPadding = PaddingValues(horizontal = Dimens.Gutter + Dimens.Inner, vertical = 32.dp),
+    ) {
+        itemsIndexed(lyrics.lines) { _, line ->
+            if (line.text.isBlank()) Spacer(Modifier.height(Dimens.Gutter * 1.5f))
+            else Text(line.text, Modifier.fillMaxWidth().padding(vertical = 4.dp), style = MaterialTheme.typography.titleLarge)
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoLyrics(np: NowPlaying, saving: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: (find: Boolean) -> Unit) {
+private fun NoLyrics(np: NowPlaying, playing: Boolean, saving: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: (find: Boolean) -> Unit) {
     val ctx = LocalContext.current
     Column(
         Modifier.scrollsPlayer(state).verticalScroll(rememberScrollState()).fillMaxWidth().padding(horizontal = Dimens.Gutter * 2, vertical = Dimens.Gutter),
@@ -235,9 +263,10 @@ private fun NoLyrics(np: NowPlaying, saving: Boolean, colors: PlayerColors, stat
         if (saving) return@Column
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner, Alignment.CenterHorizontally)) {
             val button = ButtonDefaults.textButtonColors(contentColor = colors.accent)
-            TextButton({ onAdd(true) }, colors = button) { Text("Find lyrics") }
-            TextButton({ onAdd(false) }, colors = button) { Text("Add lyrics") }
-            TextButton({ openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text("Open lyrics app") }
+            // All are about the current song, so they do nothing while a neighbor slides in.
+            TextButton({ if (playing) onAdd(true) }, colors = button) { Text("Find lyrics") }
+            TextButton({ if (playing) onAdd(false) }, colors = button) { Text("Add lyrics") }
+            TextButton({ if (playing) openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text("Open lyrics app") }
         }
     }
 }

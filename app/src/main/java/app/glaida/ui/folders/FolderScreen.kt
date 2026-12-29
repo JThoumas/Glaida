@@ -71,6 +71,7 @@ import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.player.LocalPlayer
 import app.glaida.ui.player.LocalPlayerOpener
 import app.glaida.ui.sheet.ConfigureSheet
+import app.glaida.ui.sheet.rememberSheetLink
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -108,7 +109,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val links = linked.orEmpty()
     var showLinks by remember { mutableStateOf(false) }
     var askLink by remember { mutableStateOf(false) }
-    var linkUrl by remember { mutableStateOf<String?>(null) }
+    val linkSheet = rememberSheetLink()
     val st = LocalSettingsState.current
     // The order made by hand in this folder, if there is one. The list is null while loading.
     val own by remember(id) { app.db.orders().observeAll().map { all -> all.filter { it.destinationId == id } }.distinctUntilChanged() }.collectAsState(null)
@@ -252,8 +253,11 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     if (showLinks && links.isNotEmpty()) LinkedPlaylistsSheet(
         links, tasks, onLink = { showLinks = false; askLink = true }, onDismiss = { showLinks = false },
     )
-    if (askLink) LinkDialog(onDismiss = { askLink = false }, onLink = { askLink = false; linkUrl = it })
-    linkUrl?.let { url -> ConfigureSheet(url, onDismiss = { linkUrl = null }, onQueued = { linkUrl = null }, folder = folder) }
+    if (askLink) LinkDialog(onDismiss = { askLink = false }, onLink = { askLink = false; linkSheet.open(it) })
+    // Once the folder has loaded, because the sheet only looks at it when it opens.
+    if (folder != null) linkSheet.url?.let { url ->
+        ConfigureSheet(url, onDismiss = linkSheet::close, onQueued = linkSheet::close, folder = folder, onStarted = { linkSheet.started = true })
+    }
 }
 
 /** One file, as [view] shows it. With [titleOnly] nothing is below the title. With a [handle] it can be dragged by that. */
