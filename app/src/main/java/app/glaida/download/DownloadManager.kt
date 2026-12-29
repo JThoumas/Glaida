@@ -268,6 +268,12 @@ class DownloadManager(
 
     fun dismiss(id: String) = _tasks.update { list -> list.filter { it.id != id } }
 
+    /** The files with these paths were deleted, so a download that has none left isn't shown any more. */
+    fun forget(gone: Set<String>) = _tasks.update { it.without(gone) }
+
+    /** Files got a new path, from the old one to the new one. */
+    fun moved(paths: Map<String, String>) = _tasks.update { list -> list.map { t -> t.copy(files = t.files.map { paths[it] ?: it }) } }
+
     private fun patch(id: String, f: (TaskState) -> TaskState) =
         _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }
 
@@ -514,7 +520,7 @@ class DownloadManager(
                 (failure?.message?.contains("already been recorded", true) == true)
             if (failure != null && !skipped && found.isEmpty()) throw failure
             val line = if (found.isEmpty()) "Already in your download archive" else "Already in ${o.destinationName}" + if (failure != null) ", some items failed" else ""
-            end(task.id) { it.copy(status = TaskStatus.Skipped, progress = 100f, line = line) }
+            end(task.id) { it.copy(status = TaskStatus.Skipped, progress = 100f, line = line, files = found) }
             return
         }
 
@@ -618,6 +624,23 @@ private fun TaskState.titled(title: String?, thumbnail: String?) =
 private fun TaskState.ended(status: TaskStatus, line: String) = copy(
     status = status, line = line, items = items.map { if (it.status.open) it.copy(status = ItemStatus.Skipped) else it },
 )
+
+/**
+ * These downloads after the files with the paths in [gone] were deleted. One that ended goes away with its last song or
+ * video. The others stay, and so do those without files, such as failed ones.
+ */
+internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
+    // Shared storage ignores case.
+    val paths = gone.mapTo(hashSetOf()) { it.lowercase() }
+    return mapNotNull { t ->
+        val left = t.files.filter { it.lowercase() !in paths }
+        when {
+            t.active || left.size == t.files.size -> t
+            left.none { MediaFiles.isMedia(File(it).name) } -> null
+            else -> t.copy(files = left)
+        }
+    }
+}
 
 /**
  * The files a download produced: the paths yt-dlp printed, or, only for custom commands, a guess from the
