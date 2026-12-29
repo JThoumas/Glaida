@@ -1,0 +1,83 @@
+package app.glaida.data
+
+import android.app.Application
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaExtractor
+import org.robolectric.shadows.ShadowMediaMetadataRetriever
+import org.robolectric.shadows.util.DataSource
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class KeptInfoTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val ctx get() = RuntimeEnvironment.getApplication()
+
+    /** A song with [tags] and a track, or one that nothing can be read from. */
+    private fun song(name: String, vararg tags: Pair<Int, String>, readable: Boolean = true) = File(tmp.root, name).apply {
+        writeText("song")
+        tags.forEach { (key, value) -> ShadowMediaMetadataRetriever.addMetadata(path, key, value) }
+        if (readable) ShadowMediaExtractor.addTrack(DataSource.toDataSource(path), MediaFormat.createAudioFormat("audio/mpeg", 44100, 2), ByteArray(0))
+    }
+
+    private fun cached(f: File) = File(ctx.cacheDir, "artwork").listFiles { c -> c.name.startsWith(MediaInfo.key(f)) }.orEmpty()
+
+    /** Gives [to] what's cached about [from], as if the app had read it before it was started again. */
+    private fun keepAs(from: File, to: File) = cached(from).forEach { it.copyTo(File(it.parentFile, MediaInfo.key(to) + it.name.removePrefix(MediaInfo.key(from)))) }
+
+    @Test fun `what was read from a file is kept for the next start`() = runTest {
+        val one = song(
+            "1.mp3", MediaMetadataRetriever.METADATA_KEY_TITLE to "One", MediaMetadataRetriever.METADATA_KEY_ARTIST to "Someone",
+            MediaMetadataRetriever.METADATA_KEY_DURATION to "61000",
+        )
+        val read = MediaInfo.load(ctx, one)
+        assertEquals("One", read.title)
+        assertEquals(44100, read.quality?.sampleRateHz)
+
+        val again = song("again.mp3", readable = false)
+        keepAs(one, again)
+        assertEquals(read, MediaInfo.load(ctx, again))
+    }
+
+    @Test fun `a song without a title is named after its file, also after that got another name`() = runTest {
+        val one = song("1.mp3")
+        assertEquals("1", MediaInfo.load(ctx, one).title)
+        val two = song("2.mp3", readable = false)
+        keepAs(one, two)
+        assertEquals("2", MediaInfo.load(ctx, two).title)
+    }
+
+    @Test fun `a file that couldn't be read is tried again`() = runTest {
+        val bad = song("bad.mp3", readable = false)
+        assertEquals(null, MediaInfo.load(ctx, bad).quality)
+        assertFalse(cached(bad).any { it.name.endsWith(".json") })
+    }
+
+    @Test fun `a changed file is read again`() = runTest {
+        val one = song("1.mp3", MediaMetadataRetriever.METADATA_KEY_TITLE to "One")
+        assertEquals("One", MediaInfo.load(ctx, one).title)
+        ShadowMediaMetadataRetriever.addMetadata(one.path, MediaMetadataRetriever.METADATA_KEY_TITLE, "Two")
+        one.writeText("longer song")
+        assertEquals("Two", MediaInfo.load(ctx, one).title)
+    }
+
+    @Test fun `the title and the cover of a row come from the same reading`() = runTest {
+        val one = song("1.mp3", MediaMetadataRetriever.METADATA_KEY_TITLE to "One")
+        val (a, b) = List(2) { async { MediaInfo.load(ctx, one) } }.awaitAll()
+        assertSame(a, b)
+    }
+}
