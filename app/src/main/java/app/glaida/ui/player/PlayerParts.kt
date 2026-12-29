@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardTab
@@ -31,12 +33,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,9 +62,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.glaida.data.Cover
@@ -67,8 +76,10 @@ import app.glaida.data.MediaInfo
 import app.glaida.data.P
 import app.glaida.player.NowPlaying
 import app.glaida.player.PlayMode
+import app.glaida.player.PlayerConnection
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.common.formatDuration
 import coil.compose.AsyncImage
 import com.materialkolor.dynamicColorScheme
 import kotlin.math.roundToInt
@@ -123,7 +134,7 @@ internal fun Backdrop(cover: Cover?, colors: PlayerColors, modifier: Modifier = 
     }
 }
 
-/** The space around a cover that isn't square, and the corners of every cover. */
+/** The space around a cover in the player, and its corners. */
 internal object CoverSpace {
     val Horizontal = Dimens.Gutter + Dimens.Inner
     val Vertical = Dimens.Gutter
@@ -132,7 +143,7 @@ internal object CoverSpace {
 
 /** The covers of this song and its neighbors in a row, for swiping to another song. [square] crops them. */
 @Composable
-internal fun CoverPager(np: NowPlaying, flight: CoverFlight, modifier: Modifier, square: Boolean = false) {
+internal fun CoverPager(np: NowPlaying, flight: CoverFlight, square: Boolean, modifier: Modifier) {
     val swipe = rememberSongSwipe(np.path)
     SongRow(
         np, swipe,
@@ -140,14 +151,13 @@ internal fun CoverPager(np: NowPlaying, flight: CoverFlight, modifier: Modifier,
     ) { path, _ -> CoverArt(path, square, Modifier.fillMaxSize()) }
 }
 
-/** The whole cover in its own proportions, or cropped to fill a [square] place. */
+/** The whole cover in its own proportions, or cropped to a [square]. */
 @Composable
 private fun CoverArt(path: String, square: Boolean, modifier: Modifier) {
     val ctx = LocalContext.current
     val loaded by produceState(Covers.peek(path), path, MediaInfo.version(path)) { value = Covers.load(ctx, path) }
     val shape = RoundedCornerShape(CoverSpace.Corner)
-    val space = if (square) Modifier else Modifier.padding(horizontal = CoverSpace.Horizontal, vertical = CoverSpace.Vertical)
-    Box(modifier.then(space), contentAlignment = Alignment.Center) {
+    Box(modifier.padding(horizontal = CoverSpace.Horizontal, vertical = CoverSpace.Vertical), contentAlignment = Alignment.Center) {
         val l = loaded ?: return@Box
         val cover = l.cover
         if (cover != null) AsyncImage(
@@ -155,6 +165,68 @@ private fun CoverArt(path: String, square: Boolean, modifier: Modifier) {
         ) else Box(
             Modifier.aspectRatio(1f).clip(shape).background(LocalContentColor.current.copy(alpha = 0.08f)), contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.MusicNote, null, Modifier.size(96.dp), tint = LocalContentColor.current.copy(alpha = 0.5f)) }
+    }
+}
+
+/** Where the song is, or the finger while it drags. The song only jumps once, when the finger lets go. */
+@Stable
+internal class SongPosition(private val player: PlayerConnection, private val now: MutableLongState, private val durationMs: Long) {
+    private val duration = durationMs.coerceAtLeast(1L)
+    val known get() = durationMs > 0
+    var finger by mutableStateOf<Float?>(null)
+    /** From 0 to 1. */
+    val part get() = finger ?: (now.longValue.toFloat() / duration).coerceIn(0f, 1f)
+    private val seconds by derivedStateOf { (finger?.let { (it * duration).toLong() } ?: now.longValue).coerceIn(0L, duration) / 1000 }
+    val time get() = formatDuration(seconds).ifEmpty { "0:00" }
+    val total = formatDuration(durationMs / 1000).ifEmpty { "0:00" }
+    val spoken get() = "$time of $total"
+
+    fun letGo() {
+        finger?.let {
+            val target = (it * duration).toLong()
+            player.seekTo(target)
+            now.longValue = target // Without this it's back at the old position for a frame.
+        }
+        finger = null
+    }
+}
+
+@Composable
+internal fun rememberSongPosition(np: NowPlaying, state: PlayerOverlayState): SongPosition {
+    val player = LocalPlayer.current
+    val now = rememberPosition(player, np, smooth = state.settled, active = state.visible)
+    return remember(player, np.path, np.durationMs, now) { SongPosition(player, now, np.durationMs) }
+}
+
+@Composable
+internal fun PositionSlider(at: SongPosition, colors: PlayerColors, modifier: Modifier = Modifier) = Slider(
+    value = at.part, onValueChange = { at.finger = it }, onValueChangeFinished = at::letGo,
+    modifier = modifier.semantics { contentDescription = "Position in the song"; stateDescription = at.spoken },
+    enabled = at.known,
+    colors = SliderDefaults.colors(
+        thumbColor = colors.accent, activeTrackColor = colors.accent, inactiveTrackColor = colors.content.copy(alpha = 0.2f),
+        disabledThumbColor = colors.dim, disabledActiveTrackColor = colors.dim, disabledInactiveTrackColor = colors.content.copy(alpha = 0.12f),
+    ),
+)
+
+/** The time and the length of the song, with [middle] between them. */
+@Composable
+internal fun SongTimes(at: SongPosition, colors: PlayerColors, style: TextStyle, modifier: Modifier = Modifier, middle: @Composable () -> Unit = {}) =
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // The times come first, so a long name can't push them away.
+        val width = Modifier.widthIn(min = 56.dp)
+        Text(at.time, width, style = style, color = colors.dim, maxLines = 1)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { middle() }
+        Text(at.total, width, style = style, color = colors.dim, textAlign = TextAlign.End, maxLines = 1)
+    }
+
+/** The slider and the times below it, for the page with the lyrics. On its own, so that only this recomposes as the position moves. */
+@Composable
+internal fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
+    val at = rememberSongPosition(np, state)
+    Column(Modifier.fillMaxWidth()) {
+        PositionSlider(at, colors)
+        SongTimes(at, colors, MaterialTheme.typography.labelMedium)
     }
 }
 

@@ -3,7 +3,6 @@ package app.glaida.ui.player
 import androidx.compose.foundation.MarqueeDefaults
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,19 +14,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,39 +39,40 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.glaida.data.Waveform
 import app.glaida.player.NowPlaying
 import app.glaida.ui.common.Dimens
-import app.glaida.ui.common.formatDuration
 import java.io.File
 import kotlinx.coroutines.flow.first
 
-/** The design with the whole cover and the waveform. It fills its place, so that has to have a height. */
+/**
+ * The open player. It fills its place, so that has to have a height. The [classic] style is a skin of it: a square cover, a
+ * plain slider and a round play button.
+ */
 @Composable
-internal fun ModernPlayer(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight) {
+internal fun PlayerDesign(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, classic: Boolean) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val edge = Dimens.Gutter + Dimens.Inner
         val short = maxHeight < 640.dp
         if (maxWidth > maxHeight) Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            CoverPager(np, flight, Modifier.weight(1f).fillMaxHeight())
+            CoverPager(np, flight, square = classic, Modifier.weight(1f).fillMaxHeight())
             Column(Modifier.weight(1f).fillMaxHeight().padding(end = edge), verticalArrangement = Arrangement.Center) {
-                Controls(np, colors, state, flight, compact = true)
+                Controls(np, colors, state, flight, classic, compact = true)
             }
         } else Column(Modifier.fillMaxSize()) {
-            CoverPager(np, flight, Modifier.weight(1f).fillMaxWidth())
+            CoverPager(np, flight, square = classic, Modifier.weight(1f).fillMaxWidth())
             Column(Modifier.fillMaxWidth().padding(horizontal = edge).padding(bottom = edge)) {
-                Controls(np, colors, state, flight, compact = short)
+                Controls(np, colors, state, flight, classic, compact = short)
             }
         }
     }
 }
 
 @Composable
-private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, compact: Boolean) {
+private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, classic: Boolean, compact: Boolean) {
     val player = LocalPlayer.current
     val gap = if (compact) Dimens.Inner / 2 else Dimens.Gutter
 
@@ -81,7 +83,7 @@ private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayS
     }
     Column(Modifier.fillMaxWidth().leavesForLyrics(flight)) {
         Spacer(Modifier.height(gap))
-        Seek(np, colors, state)
+        Seek(np, colors, state, classic)
         Spacer(Modifier.height(gap))
         val name = rememberModeName()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -92,9 +94,15 @@ private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayS
         Spacer(Modifier.height(gap))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             val big = if (compact) 64.dp else 88.dp
-            Transport(Icons.Rounded.FastRewind, "Previous", big - 16.dp, onClick = player::previous)
-            Transport(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play", big, onClick = player::togglePlay)
-            Transport(Icons.Rounded.FastForward, "Next", big - 16.dp, enabled = np.nextPath != null, onClick = player::next)
+            val playIcon = if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
+            val playLabel = if (np.isPlaying) "Pause" else "Play"
+            Transport(if (classic) Icons.Rounded.SkipPrevious else Icons.Rounded.FastRewind, "Previous", big - 16.dp, onClick = player::previous)
+            if (classic) FilledIconButton(
+                player::togglePlay, Modifier.size(big),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+            ) { Icon(playIcon, playLabel, Modifier.size(big / 2)) }
+            else Transport(playIcon, playLabel, big, onClick = player::togglePlay)
+            Transport(if (classic) Icons.Rounded.SkipNext else Icons.Rounded.FastForward, "Next", big - 16.dp, enabled = np.nextPath != null, onClick = player::next)
         }
         Volume(colors, Modifier.padding(top = gap))
     }
@@ -114,15 +122,18 @@ private fun Transport(icon: ImageVector, label: String, size: Dp, enabled: Boole
     IconButton(onClick, Modifier.size(size), enabled = enabled) { Icon(icon, label, Modifier.size(size * 0.8f)) }
 }
 
-/** The waveform, with the times and the [InfoBubble] below it. */
+/** The waveform or the [classic] slider, with the times and the [InfoBubble] below it. */
 @Composable
-private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState) {
-    val player = LocalPlayer.current
+private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, classic: Boolean) {
+    val at = rememberSongPosition(np, state)
+    val height = Modifier.fillMaxWidth().height(48.dp)
+    if (classic) PositionSlider(at, colors, height) else Wave(np, at, colors, state, height)
+    SongTimes(at, colors, MaterialTheme.typography.labelLarge, Modifier.padding(top = Dimens.Inner).heightIn(min = 24.dp)) { InfoBubble(np, colors) }
+}
+
+@Composable
+private fun Wave(np: NowPlaying, at: SongPosition, colors: PlayerColors, state: PlayerOverlayState, modifier: Modifier) {
     val ctx = LocalContext.current
-    val pos = rememberPosition(player, np, smooth = state.settled, active = state.visible)
-    // While dragging, the bar shows the finger's place and seeks once on release.
-    val scrub = remember(np.path) { mutableStateOf<Float?>(null) }
-    val duration = np.durationMs.coerceAtLeast(1L)
     // Belongs to the song, so the last one's waveform never shows for this one.
     var wave by remember(np.path) { mutableStateOf<FloatArray?>(null) }
     LaunchedEffect(np.path) {
@@ -130,30 +141,8 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState
         snapshotFlow { state.settled }.first { it }
         wave = np.path?.let { Waveform.load(ctx, File(it)) }
     }
-    val seconds by remember(np.path, duration) {
-        derivedStateOf { (scrub.value?.let { (it * duration).toLong() } ?: pos.longValue).coerceIn(0L, duration) / 1000 }
-    }
-    val total = formatDuration(np.durationMs / 1000).ifEmpty { "0:00" }
-
     WaveformBar(
-        wave, position = { scrub.value ?: (pos.longValue.toFloat() / duration) }, color = colors.accent, enabled = np.durationMs > 0,
-        valueText = { "${formatDuration(seconds).ifEmpty { "0:00" }} of $total" },
-        onScrub = { scrub.value = it },
-        onSeek = {
-            val target = (it * duration).toLong()
-            player.seekTo(target)
-            pos.longValue = target // Without this the bar is back at the old position for a frame.
-            scrub.value = null
-        },
-        onCancel = { scrub.value = null },
-        modifier = Modifier.fillMaxWidth().height(48.dp),
+        wave, position = { at.part }, color = colors.accent, enabled = at.known, valueText = { at.spoken },
+        onScrub = { at.finger = it }, onSeek = { at.finger = it; at.letGo() }, onCancel = { at.finger = null }, modifier = modifier,
     )
-    Row(Modifier.fillMaxWidth().padding(top = Dimens.Inner).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        val style = MaterialTheme.typography.labelLarge
-        // The times come first, so a long name can't push them away.
-        val time = Modifier.widthIn(min = 56.dp)
-        Text(formatDuration(seconds).ifEmpty { "0:00" }, time, style = style, color = colors.dim, maxLines = 1)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { InfoBubble(np, colors) }
-        Text(total, time, style = style, color = colors.dim, textAlign = TextAlign.End, maxLines = 1)
-    }
 }
