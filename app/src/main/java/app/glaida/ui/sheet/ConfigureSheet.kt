@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -231,8 +230,9 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         // so its place. After a fling, that kept a tall sheet moving forever, and a moving sheet ignores taps.
         modifier = Modifier.statusBarsPadding(), contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
     ) {
+        // The button stays in view below the options.
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset).navigationBarsPadding(),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset),
             verticalArrangement = Arrangement.spacedBy(Dimens.Gutter),
         ) {
             // --- media preview
@@ -357,58 +357,56 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     }
                 }
             }
-
-            Button(
-                onClick = {
-                    val d = dests.firstOrNull() ?: return@Button
-                    val formatId = when {
-                        type == "video" && vFormat != null -> vFormat + (aFormat?.let { "+$it" } ?: "+ba/b")
-                        type == "video" && aFormat != null -> "bv*+$aFormat"
-                        type == "audio" && aFormat != null -> aFormat
-                        else -> null
-                    }
-                    // Someone who doesn't want whole playlists gets the video of the link as if it had no playlist.
-                    val onlyVideo = !st[P.playlist] && !allChosen && chosen == firstChoice
-                    // Without the playlist, such as right after turning the phone, what was chosen before still counts.
-                    val part = if (info == null) picked.takeIf { type != "command" } else chosen.takeUnless { allChosen || onlyVideo }
-                    val opts = DownloadOptions(
-                        type = type, destinationId = d.id, destinationName = d.name, destinationPath = d.path,
-                        playlistSubfolder = d.playlistSubfolder,
-                        saveThumbnail = saveThumb, embedThumbnail = embedThumb, sponsorBlock = sponsor, subtitles = subs,
-                        videoQuality = vq, audioFormat = af, audioConvert = ac, audioQuality = aq,
-                        downloadPlaylist = if (info == null) st[P.playlist] || part != null else isPlaylist && !onlyVideo,
-                        playlistItems = part?.let(PlaylistChoice::ranges),
-                        clipStart = clipStart.ifBlank { null }, clipEnd = clipEnd.ifBlank { null },
-                        formatId = formatId,
-                        commandTemplate = if (type == "command") command else null, getLyrics = lyrics,
-                    ).savedTo(dests.map(::Target))
-                    val (kind, ids) = type to dests.map { it.id }
-                    app.appScope.launch { app.settings.rememberFolders(kind, ids) }
-                    st.set(P.defaultType, type)
-                    val link = linkable && keepLinked
-                    if (link) scope.launch { startLinked(opts) } else {
-                        onStarted()
-                        rememberOptions(opts)
-                        app.downloads.enqueue(url, info, opts)
-                        scope.launch { sheetState.hide(); onQueued() }
-                    }
+        }
+        Button(
+            onClick = {
+                val d = dests.firstOrNull() ?: return@Button
+                val formatId = when {
+                    type == "video" && vFormat != null -> vFormat + (aFormat?.let { "+$it" } ?: "+ba/b")
+                    type == "video" && aFormat != null -> "bv*+$aFormat"
+                    type == "audio" && aFormat != null -> aFormat
+                    else -> null
+                }
+                // Someone who doesn't want whole playlists gets the video of the link as if it had no playlist.
+                val onlyVideo = !st[P.playlist] && !allChosen && chosen == firstChoice
+                // Without the playlist, such as right after turning the phone, what was chosen before still counts.
+                val part = if (info == null) picked.takeIf { type != "command" } else chosen.takeUnless { allChosen || onlyVideo }
+                val opts = DownloadOptions(
+                    type = type, destinationId = d.id, destinationName = d.name, destinationPath = d.path,
+                    playlistSubfolder = d.playlistSubfolder,
+                    saveThumbnail = saveThumb, embedThumbnail = embedThumb, sponsorBlock = sponsor, subtitles = subs,
+                    videoQuality = vq, audioFormat = af, audioConvert = ac, audioQuality = aq,
+                    downloadPlaylist = if (info == null) st[P.playlist] || part != null else isPlaylist && !onlyVideo,
+                    playlistItems = part?.let(PlaylistChoice::ranges),
+                    clipStart = clipStart.ifBlank { null }, clipEnd = clipEnd.ifBlank { null },
+                    formatId = formatId,
+                    commandTemplate = if (type == "command") command else null, getLyrics = lyrics,
+                ).savedTo(dests.map(::Target))
+                val (kind, ids) = type to dests.map { it.id }
+                app.appScope.launch { app.settings.rememberFolders(kind, ids) }
+                st.set(P.defaultType, type)
+                val link = linkable && keepLinked
+                if (link) scope.launch { startLinked(opts) } else {
+                    onStarted()
+                    rememberOptions(opts)
+                    app.downloads.enqueue(url, info, opts)
+                    scope.launch { sheetState.hide(); onQueued() }
+                }
+            },
+            enabled = dests.isNotEmpty() && !checking && (type != "command" || command.isNotBlank()) && !(choosable && chosen.isEmpty()),
+            modifier = Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Gutter).fillMaxWidth().height(Dimens.ActionHeight),
+        ) {
+            if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+            else Icon(Icons.Rounded.Download, null)
+            Spacer(Modifier.width(Dimens.Inner))
+            Text(
+                when {
+                    dests.isEmpty() -> "Choose a folder first"
+                    choosable && chosen.isEmpty() -> if (type == "video") "Choose videos first" else "Choose songs first"
+                    checking -> "Checking $where…"
+                    else -> "Download to $where"
                 },
-                enabled = dests.isNotEmpty() && !checking && (type != "command" || command.isNotBlank()) && !(choosable && chosen.isEmpty()),
-                modifier = Modifier.fillMaxWidth().height(Dimens.ActionHeight),
-            ) {
-                if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
-                else Icon(Icons.Rounded.Download, null)
-                Spacer(Modifier.width(Dimens.Inner))
-                Text(
-                    when {
-                        dests.isEmpty() -> "Choose a folder first"
-                        choosable && chosen.isEmpty() -> if (type == "video") "Choose videos first" else "Choose songs first"
-                        checking -> "Checking $where…"
-                        else -> "Download to $where"
-                    },
-                )
-            }
-            Spacer(Modifier.height(Dimens.Gutter))
+            )
         }
     }
 
