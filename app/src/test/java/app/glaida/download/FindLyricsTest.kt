@@ -5,6 +5,9 @@ import app.glaida.data.LrcLib.Found
 import app.glaida.data.LrcLib.Song
 import app.glaida.data.Lyrics
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -47,6 +50,21 @@ class FindLyricsTest {
         assertEquals(1, find(song("Paper Boats")) { Answer.Failed("Busy", 3_600_000) }.failed)
         assertEquals(0L, currentTime)
         assertEquals(1, asked.size)
+    }
+
+    @Test fun `one song that can't be read doesn't stop the others`() = runTest {
+        val songs = listOf(song("Paper Boats"), song("Harbor"), song("Tides"))
+        val f = findLyrics(songs, { if (it == songs[1]) error("Broken") else it }, { Answer.Results(songs.map { s -> found(s.title) }) })
+        assertEquals(FoundLyrics(mapOf(songs[0] to "words of Paper Boats", songs[2] to "words of Tides"), without = 0, failed = 1), f)
+    }
+
+    @Test fun `keeps what it found when it's canceled`() = runTest {
+        val songs = listOf(song("Paper Boats"), song("Harbor"))
+        val texts = mutableMapOf<Song, String>()
+        val job = launch { findLyrics(songs, { it }, { if ("Harbor" in it) awaitCancellation() else Answer.Results(listOf(found("Paper Boats"))) }, texts) }
+        testScheduler.runCurrent()
+        job.cancelAndJoin()
+        assertEquals(mapOf(songs[0] to "words of Paper Boats"), texts)
     }
 
     @Test fun `says which songs have none`() {

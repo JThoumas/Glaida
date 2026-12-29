@@ -539,11 +539,17 @@ class DownloadManager(
         return try {
             // One that was downloaded before can still have its file with lyrics.
             val open = songs.filter { Lyrics.load(it) == null }
-            val found = findLyrics(open, { LrcLib.song(ctx, it) }, LrcLib::search) { n ->
-                val line = "Looking for lyrics…" + if (open.size > 1) " $n of ${open.size}" else ""
-                patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
+            val texts = linkedMapOf<File, String>()
+            var unsaved = 0
+            val found = try {
+                findLyrics(open, { LrcLib.song(ctx, it) }, LrcLib::search, texts) { n ->
+                    val line = "Looking for lyrics…" + if (open.size > 1) " $n of ${open.size}" else ""
+                    patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
+                }
+            } finally {
+                // Also when it's canceled, because the songs are there and aren't looked up again.
+                if (texts.isNotEmpty()) unsaved = withContext(NonCancellable) { app.addLyrics(texts) }
             }
-            val unsaved = if (found.texts.isEmpty()) 0 else app.addLyrics(found.texts)
             lyricsText(songs.size, found.without, found.failed + unsaved)
         } catch (e: CancellationException) {
             throw e
