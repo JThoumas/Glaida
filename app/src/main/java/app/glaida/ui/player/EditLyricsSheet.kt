@@ -3,6 +3,7 @@ package app.glaida.ui.player
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.layout.Arrangement
@@ -15,14 +16,18 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
@@ -44,9 +49,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import app.glaida.data.LrcLib
+import app.glaida.data.LrcLib.Answer
 import app.glaida.data.Lyrics
+import app.glaida.data.MediaInfo
 import app.glaida.data.TagWriter
 import app.glaida.data.saveLyrics
 import app.glaida.ui.common.Dimens
@@ -60,13 +71,16 @@ private class Before(val source: Lyrics.Source?) {
     val text = source?.text.orEmpty()
 }
 
-/** Keeps the text when the phone is turned. Android closes the app if a page saves much more than this. */
-private val FieldSaver = Saver<TextFieldState?, String>({ f -> f?.text?.toString()?.takeIf { it.length < 100_000 } }, { TextFieldState(it) })
+/** Keeps the text when the phone is turned. */
+private val FieldSaver = Saver<TextFieldState?, String>({ f -> f?.text?.toString()?.takeIf { it.length < LrcLib.MAX_TEXT } }, { TextFieldState(it) })
 
-/** For pasting the lyrics of the song at [path], choosing a file with them, or changing those it has. */
+/** What the sheet does about LRCLIB: nothing, look for a clear match, or show all that it has. */
+private enum class Finding { No, First, List }
+
+/** For looking up the lyrics of the song at [path], at once with [find], pasting them, choosing a file, or changing those it has. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun EditLyricsSheet(path: String, onDismiss: () -> Unit) {
+internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit) {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -84,6 +98,12 @@ internal fun EditLyricsSheet(path: String, onDismiss: () -> Unit) {
             changed && b != null && (field?.text?.isNotBlank() == true || (b.text.isNotEmpty() && (b.source?.file != null || TagWriter.canEdit(song.name))))
         }
     }
+    var finding by rememberSaveable { mutableStateOf(if (find) Finding.First else Finding.No) }
+    // Why looking for a clear match failed, so that the list doesn't try the same again at once.
+    var failed by remember { mutableStateOf<Answer.Failed?>(null) }
+    // About the lyrics in the field, if they were found.
+    var found by rememberSaveable { mutableStateOf<String?>(null) }
+    var more by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
@@ -93,13 +113,29 @@ internal fun EditLyricsSheet(path: String, onDismiss: () -> Unit) {
 
     fun close() { done = true; scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } }
     fun save() { app.saveLyrics(song, field?.text?.toString().orEmpty(), before?.source); close() }
+    fun fill(f: LrcLib.Found, others: Boolean) {
+        field = TextFieldState(f.text, TextRange.Zero)
+        found = f.about()
+        more = others
+        failed = null
+        finding = Finding.No
+    }
     fun say(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
 
     val picker = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val text = read(ctx, uri)
-            if (text == null) say("This isn't a text file, or it's too large") else field = TextFieldState(text, TextRange.Zero)
+            if (text == null) say("This isn't a text file, or it's too large") else { field = TextFieldState(text, TextRange.Zero); found = null }
         }
+    }
+    LaunchedEffect(finding, before) {
+        if (finding != Finding.First || before == null) return@LaunchedEffect
+        val about = about(ctx, song)
+        val answer = LrcLib.search(LrcLib.query(about))
+        failed = answer as? Answer.Failed
+        val (list, clear) = (answer as? Answer.Results)?.let { LrcLib.rank(about, it.list) } ?: (emptyList<LrcLib.Found>() to 0)
+        // What the user has written is only replaced by what they choose.
+        if (clear > 0 && !changed) fill(list[0], others = list.size > 1) else finding = Finding.List
     }
 
     ModalBottomSheet(
@@ -110,10 +146,27 @@ internal fun EditLyricsSheet(path: String, onDismiss: () -> Unit) {
             val short = maxHeight < 280.dp
             Column(Modifier.fillMaxSize().padding(bottom = Dimens.Inner)) {
                 if (!short) Header(path)
+                if (finding == Finding.List) {
+                    BackHandler { finding = Finding.No }
+                    FindLyrics(song, short, failed, onBack = { finding = Finding.No }, onPick = { fill(it, others = true) })
+                    return@Column
+                }
+                if (finding == Finding.First) Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Dimens.RowInset).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
+                ) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Searching on LRCLIB…", style = MaterialTheme.typography.bodyMedium)
+                } else found?.let {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Dimens.RowInset), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Found on LRCLIB  ·  $it", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (more) TextButton({ finding = Finding.List }) { Text("Other results") }
+                    }
+                }
                 field?.let {
                     OutlinedTextField(
                         it, Modifier.weight(1f).fillMaxWidth().padding(horizontal = Dimens.RowInset),
-                        placeholder = { Text("Paste the lyrics here, or choose a .lrc or .txt file. Lines with times, such as [01:23.45], follow the song.") },
+                        placeholder = { Text("Find the lyrics, paste them here, or choose a .lrc or .txt file. Lines with times, such as [01:23.45], follow the song.") },
                     )
                 }
                 FlowRow(
@@ -121,6 +174,7 @@ internal fun EditLyricsSheet(path: String, onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row {
+                        TextButton({ finding = Finding.First }, enabled = field != null && finding == Finding.No) { Text("Find") }
                         TextButton({
                             scope.launch {
                                 val text = clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
@@ -151,6 +205,9 @@ internal fun EditLyricsSheet(path: String, onDismiss: () -> Unit) {
         )
     }
 }
+
+/** The song of [file], for looking it up. */
+internal suspend fun about(ctx: Context, file: File) = MediaInfo.load(ctx, file).let { LrcLib.Song(it.title, it.artist, it.durationMs) }
 
 private suspend fun read(ctx: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     runCatching { ctx.contentResolver.openInputStream(uri)?.use(Lyrics::readChosen) }.getOrNull()

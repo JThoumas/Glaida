@@ -108,7 +108,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
         Step.Move, Step.Copy -> TransferSheet(remember { Transfer(listOf(file), copy = step == Step.Copy) }, onDismiss)
         Step.Info -> SongInfoSheet(file, folder?.let { { onDismiss(); onFolder(it.id) } }, onDismiss)
         Step.Edit -> EditTagsPage(remember(file) { listOf(file) }, onDismiss)
-        Step.Lyrics -> EditLyricsSheet(path, onDismiss)
+        Step.Lyrics -> EditLyricsSheet(path, find = false, onDismiss)
         Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
     }
 }

@@ -10,7 +10,7 @@ import java.nio.charset.CharacterCodingException
 import java.util.Locale
 
 /**
- * The lyrics of a song, from its tags or from a file next to it. Glaida never looks them up online. If they're [timed],
+ * The lyrics of a song, from its tags or from a file next to it, or as [LrcLib] has them. If they're [timed],
  * the lines are in the order of their times, and one without text is a pause. Otherwise all times are 0.
  */
 data class Lyrics(val lines: List<Line>, val timed: Boolean) {
