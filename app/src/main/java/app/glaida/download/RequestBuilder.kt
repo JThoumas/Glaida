@@ -51,10 +51,10 @@ object RequestBuilder {
         r.addOption("--newline")
         r.addOption("--no-mtime")                    // keeps "date added" sensible in Poweramp
         r.addOption("-P", o.destinationPath)
-        r.addOption("-P", "temp:${temp.absolutePath}") // partial files never land in the music folder
         r.applyNetwork(ctx, s)
 
         if (o.type == "command") {
+            r.addOption("-P", "temp:${temp.absolutePath}")
             r.addOption("--print", "after_move:filepath")
             RequestBuilder.tokenize(o.commandTemplate.orEmpty()).let { if (it.isNotEmpty()) r.addCommands(it) }
             return r
@@ -120,6 +120,10 @@ object RequestBuilder {
         }
 
         if (o.isAudio) applyAudio(r, o, s) else applyVideo(r, url, o, s)
+        // Partial files never land in the music folder. Each choice of streams has its own place, because the files of two streams can
+        // have the same name, and yt-dlp would go on with the rest of the other one.
+        val streams = Integer.toHexString(listOf("-f", "-S").map(r::getOption).hashCode())
+        r.addOption("-P", "temp:${File(temp, streams).absolutePath}")
 
         // In one option, because yt-dlp only counts the last one for a site.
         val youtube = listOfNotNull(
