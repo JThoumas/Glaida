@@ -10,9 +10,12 @@ import java.net.URI
  * YouTube sometimes refuses them, so a download that [isRefused] is tried again the normal way.
  */
 internal object ShortRoute {
-    /** Not with cookies, which "visionos" can't use, or when the user says which streams to take, because it may not have them. */
+    /**
+     * Not with cookies, which "visionos" can't use, or a format of the user's own, because it may not have that. A stream from the
+     * list is fine, because the quick lookup shows those of "visionos", and one that it doesn't have is tried again.
+     */
     fun fits(url: String, o: DownloadOptions, s: Settings): Boolean =
-        o.type != "command" && isYouTube(url) && !s[P.cookies] && o.formatId.isNullOrBlank() &&
+        o.type != "command" && isYouTube(url) && !s[P.cookies] &&
             !(s[P.customFormat] && s[P.customFormatValue].isNotBlank()) && !(s[P.formatSorting] && s[P.formatSortingValue].isNotBlank())
 
     /** Only "tv_samsung" has surround sound. A video keeps it, and a song is saved in stereo, because asking both takes longer. */
@@ -24,7 +27,7 @@ internal object ShortRoute {
 
     private fun isOffline(error: String) = "No address associated with hostname" in error || "Network is unreachable" in error
 
-    private fun isYouTube(url: String): Boolean {
+    fun isYouTube(url: String): Boolean {
         val host = runCatching { URI(url.trim()).host }.getOrNull()?.lowercase()
         return host == "youtu.be" || host in YOUTUBE_HOSTS
     }

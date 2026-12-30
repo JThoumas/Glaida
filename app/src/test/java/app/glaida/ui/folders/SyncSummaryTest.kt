@@ -12,20 +12,19 @@ class SyncSummaryTest {
     )
     private val video = audio.copy(type = "video", getLyrics = true)
 
-    private fun summary(o: DownloadOptions, customFormat: Boolean = false, customSorting: Boolean = false) =
-        syncSummary(o, customFormat, customSorting)
+    private fun summary(o: DownloadOptions, customFormat: Boolean = false) = syncSummary(o, customFormat)
 
-    @Test fun `songs have their format, quality and lyrics, but no subtitles`() {
-        assertEquals("Audio · M4A · 256 kbps", summary(audio))
-        assertEquals("Audio · Opus · 128 kbps · lyrics", summary(audio.copy(audioFormat = "opus", audioQuality = "128", getLyrics = true)))
-        assertEquals("Audio · M4A · Original · no sponsors", summary(audio.copy(audioQuality = "", sponsorBlock = true)))
+    @Test fun `songs have their format and lyrics, but no subtitles or bitrate`() {
+        assertEquals("Audio · M4A", summary(audio))
+        assertEquals("Audio · Opus · lyrics", summary(audio.copy(audioFormat = "opus", audioQuality = "128", getLyrics = true)))
+        assertEquals("Audio · M4A · no sponsors", summary(audio.copy(audioQuality = "", sponsorBlock = true)))
     }
 
-    @Test fun `converting decides about the format`() {
+    @Test fun `converting decides about the format, and has a bitrate`() {
         val mp3 = audio.copy(audioFormat = "opus", audioConvert = "mp3")
         assertEquals("Audio · MP3 · 256 kbps", summary(mp3))
-        assertEquals("Audio · MP3 · 256 kbps", summary(mp3, customFormat = true, customSorting = true))
-        assertEquals("Audio · MP3 · Original", summary(mp3.copy(audioQuality = ""), customSorting = true))
+        assertEquals("Audio · MP3 · 256 kbps", summary(mp3, customFormat = true))
+        assertEquals("Audio · MP3 · Original", summary(mp3.copy(audioQuality = "")))
     }
 
     @Test fun `videos have their resolution and subtitles, but no lyrics`() {
@@ -36,10 +35,7 @@ class SyncSummaryTest {
     }
 
     @Test fun `what the settings decide isn't mentioned`() {
-        assertEquals("Audio · 256 kbps · lyrics", summary(audio.copy(getLyrics = true), customFormat = true))
-        assertEquals("Audio · M4A", summary(audio, customSorting = true))
-        assertEquals("Audio · M4A", summary(audio.copy(audioQuality = ""), customSorting = true))
-        assertEquals("Audio", summary(audio.copy(audioQuality = ""), customFormat = true))
+        assertEquals("Audio · lyrics", summary(audio.copy(getLyrics = true), customFormat = true))
         assertEquals("Video · subtitles", summary(video, customFormat = true))
     }
 }

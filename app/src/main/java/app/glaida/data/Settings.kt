@@ -69,11 +69,10 @@ object P {
     val mergeToMkv = bool("merge_to_mkv", false)
     val mergeMultiAudio = bool("merge_multi_audio", false)
     val audioFormat = str("audio_format", "m4a")             // m4a | opus
-    val audioQuality = str("audio_quality", "")              // kbps, blank is the original quality
+    val audioQuality = str("audio_quality", "")              // kbps when converting, blank is the best
     val audioConvert = str("audio_convert", "none")          // none | mp3 | m4a
     val formatSorting = bool("format_sorting", false)
     val formatSortingValue = str("format_sorting_value", "")
-    val formatSelection = bool("format_selection", false)    // per-download manual format chooser
     val customFormat = bool("custom_format", false)
     val customFormatValue = str("custom_format_value", "")
     val maxFileSize = str("max_file_size", "")               // e.g. 200M

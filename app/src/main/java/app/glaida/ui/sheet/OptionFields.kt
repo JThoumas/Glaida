@@ -21,7 +21,7 @@ internal val RESOLUTIONS = listOf(
     "best" to "Best", "2160" to "4K", "1440" to "1440p", "1080" to "1080p", "720" to "720p", "480" to "480p", "360" to "360p", "worst" to "Lowest",
 )
 
-/** In kbps. Blank takes the best audio there is, and converts it with the best quality. */
+/** In kbps, for songs that are converted. Blank is the best that the encoder can do. */
 internal val AUDIO_QUALITIES = listOf("" to "Original") + listOf("320", "256", "192", "128", "96", "64", "32").map { it to it }
 
 @Composable
@@ -40,13 +40,14 @@ internal fun SubtitlesToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleL
 @Composable
 internal fun LyricsToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleLine("Get lyrics (LRCLIB)", on, onChange)
 
+/** A bitrate can't make a song better than its source, so there's only a choice when it's converted. Null as [format] leaves that out. */
 @Composable
 internal fun AudioChoices(
-    format: String, onFormat: (String) -> Unit, convert: String, onConvert: (String) -> Unit, quality: String, onQuality: (String) -> Unit,
+    format: String?, onFormat: (String) -> Unit, convert: String, onConvert: (String) -> Unit, quality: String, onQuality: (String) -> Unit,
 ) {
-    Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), format, onFormat) }
+    if (format != null) Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), format, onFormat) }
     Labeled("Convert to") { ChipChoice(listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"), convert, onConvert) }
-    Labeled("Quality (kbps)") { ChipChoice(AUDIO_QUALITIES, quality, onQuality) }
+    if (convert != "none") Labeled("Quality (kbps)") { ChipChoice(AUDIO_QUALITIES, quality, onQuality) }
 }
 
 @Composable

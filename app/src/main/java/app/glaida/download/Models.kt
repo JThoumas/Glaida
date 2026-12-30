@@ -38,7 +38,7 @@ data class DownloadOptions(
     val playlistItems: String? = null,      // "1,3,5-7"
     val clipStart: String? = null,
     val clipEnd: String? = null,
-    val formatId: String? = null,           // manual "137+140"
+    val formatId: String? = null,           // chosen by hand, such as "137+140"
     val commandTemplate: String? = null,
     val getLyrics: Boolean = false,         // only for audio
     /** The other folders that get a copy. Never for commands, which save where they want, or for linked playlists. */
@@ -75,17 +75,36 @@ data class DownloadOptions(
     }
 }
 
+/** A stream that a song or video can be downloaded as. Numbers are 0 if the site doesn't say them. */
 data class FormatInfo(
     val id: String,
     val ext: String,
-    val resolution: String,
-    val vcodec: String,
-    val acodec: String,
-    val sizeBytes: Long,
-    val note: String,
+    /** "none" if it has no picture, and null if the site doesn't say. The same goes for the sound in [acodec]. */
+    val vcodec: String?,
+    val acodec: String?,
+    val width: Int = 0,
+    val height: Int = 0,
+    val fps: Int = 0,
+    val hdr: Boolean = false,
+    val kbps: Int = 0,
+    val sampleRate: Int = 0,
+    val channels: Int = 0,
+    val language: String? = null,
+    val note: String = "",
+    val sizeBytes: Long = 0,
+    /** [sizeBytes] was worked out from the length and the bitrate. */
+    val sizeGuessed: Boolean = false,
+    /** It comes in many small parts (HLS). */
+    val inParts: Boolean = false,
+    /** How much yt-dlp likes it, if it says so. */
+    val preference: Int? = null,
 ) {
-    val hasVideo get() = vcodec != "none" && vcodec.isNotBlank()
-    val hasAudio get() = acodec != "none" && acodec.isNotBlank()
+    val hasVideo get() = vcodec != "none"
+    val hasAudio get() = acodec != "none"
+    val onlyAudio get() = hasAudio && !hasVideo
+
+    /** What a resolution such as 1080p counts, also for a video in portrait. */
+    val lines get() = listOf(width, height).filter { it > 0 }.minOrNull() ?: 0
 }
 
 /**

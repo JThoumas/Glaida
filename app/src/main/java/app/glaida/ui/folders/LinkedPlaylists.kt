@@ -145,7 +145,6 @@ private fun PlaylistRow(
     val options = remember(link.options) { DownloadOptions.fromJson(link.options) }
     val st = LocalSettingsState.current
     val customFormat = st[P.customFormat] && st[P.customFormatValue].isNotBlank()
-    val customSorting = st[P.formatSorting] && st[P.formatSortingValue].isNotBlank()
     var menu by remember { mutableStateOf(false) }
     var unlinking by remember { mutableStateOf(false) }
     val failed = task?.status == TaskStatus.Failed
@@ -164,7 +163,7 @@ private fun PlaylistRow(
                     syncStatus(link, task), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (options != null) Text(syncSummary(options, customFormat, customSorting))
+                if (options != null) Text(syncSummary(options, customFormat))
                 DownloadAgain(link, enabled = task?.active != true)
             }
         },

@@ -45,9 +45,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Where a [GrowingPage] comes from, and how far it has gone away with the sheet under it. */
+/**
+ * Where a [GrowingPage] comes from, and how far it has gone away with the sheet under it. What's below the line looks the same in
+ * both, unless it's a line in the [middle] of the sheet.
+ */
 @Stable
-internal class Growth {
+internal class Growth(val middle: Boolean = false) {
     /** The place on the screen of the line that it grows out of. */
     var line by mutableStateOf(Rect.Zero)
         private set
@@ -125,7 +128,7 @@ internal fun GrowingPage(growth: Growth, color: Color, onClosed: () -> Unit, lin
                 alpha = if (origin == null) 0f else 1f
                 translationY = growth.away.value * size.height
                 clip = true
-                shape = Part(lerp(start().copy(bottom = size.height), Rect(Offset.Zero, size), grown.value))
+                shape = Part(lerp(start().let { if (growth.middle) it else it.copy(bottom = size.height) }, Rect(Offset.Zero, size), grown.value))
             }.background(color),
         ) {
             page(close)

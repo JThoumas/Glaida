@@ -236,11 +236,10 @@ private fun FormatPage() {
     GroupCard("Audio") {
         ChoiceRow("Preferred format", P.audioFormat, listOf("m4a" to "M4A (AAC)", "opus" to "Opus"))
         ChoiceRow("Convert to", P.audioConvert, listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"))
-        ChoiceRow("Quality", P.audioQuality, AUDIO_QUALITIES.map { (value, label) -> value to if (value.isBlank()) label else "$label kbps" })
+        if (st[P.audioConvert] != "none") ChoiceRow("Quality", P.audioQuality, AUDIO_QUALITIES.map { (value, label) -> value to if (value.isBlank()) label else "$label kbps" })
     }
     GroupCard("Advanced") {
-        SwitchRow("Choose exact format manually", P.formatSelection, "Under Advanced when you download")
-        SwitchRow("Custom format sorting", P.formatSorting, "Replaces the video priority and audio quality")
+        SwitchRow("Custom format sorting", P.formatSorting, "Replaces the video priority")
         TextPrefRow("Sorting rule", P.formatSortingValue, hint = "res:1080,vcodec:h264", enabled = st[P.formatSorting])
         SwitchRow("Custom format expression", P.customFormat, "Replaces the format and resolution")
         TextPrefRow("Format expression", P.customFormatValue, hint = "bv*+ba/b", enabled = st[P.customFormat])

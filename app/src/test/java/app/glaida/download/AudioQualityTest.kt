@@ -29,8 +29,8 @@ class AudioQualityTest {
         assertEquals(listOf(null, "0"), options("", "mp3"))
     }
 
-    @Test fun `a bitrate picks the closest audio, or is what it's converted to`() {
-        assertEquals(listOf("abr~192", null), options("192", "none"))
+    @Test fun `a bitrate only counts when it's converted`() {
+        assertEquals(listOf(null, null), options("192", "none"))
         assertEquals(listOf(null, "192K"), options("192", "mp3"))
     }
 }
