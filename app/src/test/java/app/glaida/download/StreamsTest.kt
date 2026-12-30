@@ -86,6 +86,14 @@ class StreamsTest {
         assertEquals("18" to "18", chosen("mixed", video(), "18", "251"))
     }
 
+    @Test fun `a chosen sound is taken alone if no video can be added to it`() {
+        assertEquals("hls_opus" to "hls_opus", chosen("onlysound", video(), null, "hls_opus"))
+        assertEquals(null to "hls_opus", chosen("onlysound", video(custom = true), null, "hls_opus"))
+        // The only video has its own sound.
+        val sound = formats("only18").last { it.onlyAudio }.id
+        assertEquals(sound to sound, chosen("only18", video(), null, sound))
+    }
+
     @Test fun `a choice still counts while the streams aren't known`() {
         assertEquals("313+ba/313", Streams.request(emptyList(), video(), "313", null))
         assertEquals("bv+251", Streams.request(emptyList(), video(), null, "251"))
