@@ -79,7 +79,8 @@ internal object Streams {
     fun request(formats: List<FormatInfo>, w: Wish, video: String?, sound: String?): String? = when {
         w.audio -> sound
         video == null && sound == null -> null
-        // One with sound can't be combined with another.
+        // One with sound can't be combined with another, so there may be no video to add.
+        video == null && formats.isNotEmpty() && formats.none { it.hasVideo && !it.hasAudio } -> sound
         video == null -> "${choose(formats, w, null, sound)?.video?.id ?: "bv"}+$sound"
         formats.find { it.id == video }?.hasAudio == true -> video
         sound != null -> "$video+$sound"
