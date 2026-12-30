@@ -259,4 +259,27 @@ class DownloadProgressTest {
         assertEquals("One\tTwo", t.view().title)
         assertNull(tracker().apply { feed(started("a")) }.view().thumbnail)
     }
+
+    @Test fun `songs that YouTube refused wait again, and the others stay as they are`() {
+        val t = tracker(item(1, "a"), item(2, "b"), item(3, "c"), item(4, "d"))
+        t.feed(started("a", index = 1, count = 4)); t.saved(isNew = true)
+        t.feed(started("b", index = 2, count = 4)); t.error("ERROR: unable to download video data: HTTP Error 403: Forbidden")
+        t.error("ERROR: [youtube] c: Private video")
+        t.error("ERROR: [youtube] d: Requested format is not available")
+        assertEquals(listOf(2, 4), t.retryRefused())
+        assertEquals(listOf(ItemStatus.Done, ItemStatus.Waiting, ItemStatus.Unavailable, ItemStatus.Waiting), t.view().items.map { it.status })
+        assertEquals(50f, t.view().percent)
+
+        t.feed(started("b", index = 2, count = 4)); t.saved(isNew = true)
+        t.error("ERROR: [youtube] d: This video is not available")
+        t.finish()
+        assertEquals(listOf(ItemStatus.Done, ItemStatus.Done, ItemStatus.Unavailable, ItemStatus.Failed), t.view().items.map { it.status })
+    }
+
+    @Test fun `nothing waits again without a refusal`() {
+        val t = tracker(item(1, "a"))
+        t.error("ERROR: [youtube] a: Private video")
+        assertEquals(emptyList<Int>(), t.retryRefused())
+        assertEquals(ItemStatus.Unavailable, t.view().items.single().status)
+    }
 }

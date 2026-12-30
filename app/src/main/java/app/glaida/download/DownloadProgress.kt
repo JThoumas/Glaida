@@ -112,6 +112,8 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
     private var event: ProgressEvent.Item? = null
     /** Songs that are over, whatever came of them. */
     private var passed = 0
+    /** The places in the playlist of the songs that YouTube refused, but may give the normal way. */
+    private val refused = linkedSetOf<Int>()
     /** Songs that took time to download, for the time left. */
     private var loaded = 0
 
@@ -178,7 +180,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
             }
         }
         current = at
-        passed = if (known) at else (e.index ?: (at + 1)) - 1
+        passed = if (known) over() else (e.index ?: (at + 1)) - 1
         event = e
         partsDone = 0; bytesDone = 0; bytes = null; fraction = 0f; step = null
     }
@@ -222,12 +224,25 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
     fun error(line: String) {
         val named = items.indexOfFirst { it.status.open && it.key != null && PlaylistSync.isAbout(line, it.key) }
         val at = if (named >= 0) named else current
-        if (at >= 0) end(at, if (PlaylistSync.isGone(line)) ItemStatus.Unavailable else ItemStatus.Failed, PlaylistSync.message(line))
+        if (at < 0) return
+        if (ShortRoute.isRefused(line)) refused += items[at].index
+        end(at, if (PlaylistSync.isGone(line)) ItemStatus.Unavailable else ItemStatus.Failed, PlaylistSync.message(line))
     }
+
+    /** Has the songs that YouTube refused wait again, and returns their places in the playlist. */
+    fun retryRefused(): List<Int> {
+        val again = refused.sorted()
+        refused.clear()
+        items = items.map { if (it.index in again) it.reset() else it }
+        if (known) passed = over()
+        return again
+    }
+
+    private fun over() = items.count { !it.status.open }
 
     private fun end(at: Int, status: ItemStatus, reason: String?) {
         items = items.mapIndexed { i, item -> if (i == at) item.copy(status = status, reason = reason) else item }
-        passed = if (known) at + 1 else passed + 1
+        passed = if (known) over() else passed + 1
         if (at == current) current = -1
     }
 
