@@ -130,18 +130,33 @@ enum class ItemStatus {
     val open get() = this == Waiting || this == Downloading
 }
 
-/** Whether a downloaded song has lyrics now, or would get some. [None] if LRCLIB has no clear match, [Failed] if they couldn't be looked up or saved. */
+/**
+ * Whether a downloaded song has lyrics now, or would get some. [None] if LRCLIB has no clear match, [Failed] if they couldn't be looked
+ * up or saved. From best to worst, because [SongLyrics.result] is the worst one of a song's files.
+ */
 enum class LyricsResult { Saved, None, Failed }
 
 /**
+ * What came of looking up the lyrics of a song, for each of its [files] by the path it has now. Null for one that is still
+ * looked up.
+ */
+data class SongLyrics(val files: Map<String, LyricsResult?>) {
+    /** [LyricsResult.Saved] only if all the files have some. */
+    val result: LyricsResult? get() = if (null in files.values) null else files.values.filterNotNull().maxOrNull()
+
+    /** The file that the user can add lyrics to, or null if none is without. */
+    val without: String? get() = result?.takeIf { it != LyricsResult.Saved }?.let { r -> files.entries.first { it.value == r }.key }
+}
+
+/**
  * One song or video of a playlist download. [index] is its place in the playlist, [key] its [PlaylistEntry.archiveKey], and
- * [lyrics] is null unless they were looked for.
+ * [file] its key in [TaskState.lyrics], or null if lyrics weren't looked for.
  */
 data class TaskItem(
     val index: Int, val title: String, val key: String?, val status: ItemStatus = ItemStatus.Waiting, val reason: String? = null,
-    val lyrics: LyricsResult? = null,
+    val file: String? = null,
 ) {
-    fun reset() = copy(status = ItemStatus.Waiting, reason = null, lyrics = null)
+    fun reset() = copy(status = ItemStatus.Waiting, reason = null, file = null)
 }
 
 data class TaskState(
@@ -170,14 +185,24 @@ data class TaskState(
     val files: List<String> = emptyList(),
     /** Those of the [files] that this download made. The others were there before. */
     val created: List<String> = emptyList(),
-    /** For a single song, if its lyrics were looked for. In a playlist, each of the [items] has its own. */
-    val lyrics: LyricsResult? = null,
+    /**
+     * What came of the songs whose lyrics were looked for, by the path that their first file was saved to. That stays the key when the
+     * file is moved or deleted. The results change when the user adds or removes some.
+     */
+    val lyrics: Map<String, SongLyrics> = emptyMap(),
     /** The songs of a playlist. Empty until they're known. */
     val items: List<TaskItem> = emptyList(),
     /** [items] is every song it will try, and not only the ones that have started. */
     val itemsKnown: Boolean = false,
 ) {
     val active get() = status == TaskStatus.Queued || status == TaskStatus.Running
+    private val gotThrough get() = status == TaskStatus.Done || status == TaskStatus.Skipped
+
+    /** For a single song, if its lyrics were looked for. In a playlist, each of the [items] has its own. */
+    val ownLyrics get() = lyrics.values.singleOrNull()?.takeIf { gotThrough && it.result != null && !isPlaylist && playlistId == null }
+
+    /** The [line], and how many songs have no lyrics. The card of a single song shows that with an icon instead. */
+    val said get() = listOfNotNull(line.ifEmpty { null }, if (gotThrough && ownLyrics == null) lyricsText(lyrics.values.mapNotNull { it.result }) else null).joinToString(" · ")
 
     /** The files that its card can delete. Not those that were there before, or that are only a guess after a command. */
     val deletable get() = if (active || options.type == "command") emptyList() else created
@@ -217,7 +242,7 @@ data class TaskState(
 
     /** The same from the start. What it made stays its own, because the next try finds that already there. */
     fun restarted() = copy(
-        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = null,
+        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = emptyMap(),
         items = if (itemsKnown) items.map(TaskItem::reset) else emptyList(),
     )
 }

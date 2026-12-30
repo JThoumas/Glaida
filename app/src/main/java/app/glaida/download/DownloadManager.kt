@@ -276,6 +276,9 @@ class DownloadManager(
     /** Files got a new path, from the old one to the new one. */
     fun moved(paths: Map<String, String>) = change { it.moved(paths) }
 
+    /** The song at [path] got lyrics, or lost them if it [has] none now. */
+    fun lyricsChanged(path: String, has: Boolean) = change { it.withLyrics(path, has) }
+
     /** Also for the ones that have ended and are still to be told in a notification. */
     private fun change(how: (List<TaskState>) -> List<TaskState>) = synchronized(batch) {
         _tasks.update(how)
@@ -347,11 +350,11 @@ class DownloadManager(
 
     /**
      * Ends a sync. Only a sync that got through counts as one, so a failure keeps the old "last synced" time. [names] are
-     * the names of the files yt-dlp told, by archive key, and [lyrics] is what came of those of the new files, by path.
+     * the names of the files yt-dlp told, by archive key.
      */
     private suspend fun finishSync(
         task: TaskState, link: LinkedPlaylist, info: MediaInfo, o: DownloadOptions, result: PlaylistSync.Outcome,
-        names: Map<String, String> = emptyMap(), lyrics: Map<String, LyricsResult> = emptyMap(),
+        names: Map<String, String> = emptyMap(),
     ) {
         val inFolder = filesFor(info, o)
         val songs = songs(info, link, inFolder, names)
@@ -366,7 +369,7 @@ class DownloadManager(
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
                 title = info.title, progress = 100f,
-                line = PlaylistSync.line(result, task.existing, deleted, lyricsText(lyrics.values)), items = it.items.withLyrics(names, lyrics),
+                line = PlaylistSync.line(result, task.existing, deleted),
             )
         }
     }
@@ -439,6 +442,8 @@ class DownloadManager(
         val started = System.currentTimeMillis()
         val printed = linkedSetOf<String>()
         val names = hashMapOf<String, String>()
+        // The same files with their paths, because two folders can have one with the same name.
+        val paths = hashMapOf<String, String>()
         // One playlist can be linked to two folders. Their own temp folders keep parallel syncs of it apart.
         val request = if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"))
         else RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
@@ -482,7 +487,7 @@ class DownloadManager(
                     }
                 } else {
                     if (saved) {
-                        tracker.key?.let { names[it] = File(line).name }
+                        tracker.key?.let { names[it] = File(line).name; paths[it] = File(line).path }
                         if (target != null && line.lowercase() !in there) made += line
                         val isNew = line.lowercase() !in before
                         // The rest of a playlist can take long, and the song can be deleted or moved meanwhile.
@@ -529,7 +534,8 @@ class DownloadManager(
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
             (produced - told).let { saved(task.id, it, created = it) }
             try {
-                finishSync(task, link, playlist, o, result, names, getLyrics(task.id, o, produced.map { listOf(File(it)) }))
+                getLyrics(task.id, o, produced.map { listOf(File(it)) }, paths)
+                finishSync(task, link, playlist, o, result, names)
                 return dropDeleted(task.id, produced)
             } catch (e: CancellationException) {
                 saveNames(link.id, playlist, o, names)
@@ -554,16 +560,14 @@ class DownloadManager(
         val copies = copyToOthers(task, o, s, found, RequestBuilder.playlistDir(o, s, isPlaylist))
         // Each song with its new copies, which get the same lyrics.
         val new = found.map { path -> listOfNotNull(File(path).takeIf { path in produced }) + copies.files[path].orEmpty() }.filter { it.isNotEmpty() }
-        val lyrics = getLyrics(task.id, o, new)
+        getLyrics(task.id, o, new, paths)
         end(task.id) {
             val said = if (produced.isEmpty()) alreadyText(o.folders.map { f -> f.name }, copies.into, copies.failed.keys, failure != null)
             else savedText(produced.size, it.items, failure != null)
-            val one = lyrics.values.singleOrNull().takeIf { _ -> !it.isPlaylist }
             it.copy(
                 status = if (new.isEmpty()) TaskStatus.Skipped else TaskStatus.Done,
-                progress = 100f, lyrics = one, items = it.items.withLyrics(names, lyrics),
-                // For one song, the card shows them with an icon.
-                line = listOfNotNull(said, notCopiedText(found.size, copies.failed), if (one == null) lyricsText(lyrics.values) else null).joinToString(" · "),
+                progress = 100f,
+                line = listOfNotNull(said, notCopiedText(found.size, copies.failed)).joinToString(" · "),
             )
         }
         dropDeleted(task.id, found, made = own + copies.files.values.flatten().map { it.path })
@@ -623,42 +627,49 @@ class DownloadManager(
     }
 
     /**
-     * Adds lyrics to the new [files], if [o] asks for them, and returns what came of each song, by the path of its first file.
-     * Each song comes with all its files. They are saved already, so nothing that goes wrong here makes the download fail.
+     * Adds lyrics to the new [files], if [o] asks for them, and shows what came of each song. Each song comes with all its files, and
+     * [paths] are those that yt-dlp told, by archive key. They are saved already, so nothing that goes wrong here makes the download
+     * fail. They can also be moved, deleted or edited meanwhile, so the task knows from the start on which ones it's about.
      */
-    private suspend fun getLyrics(id: String, o: DownloadOptions, files: List<List<File>>): Map<String, LyricsResult> {
-        if (!o.isAudio || !o.getLyrics) return emptyMap()
-        val app = ctx.applicationContext as? GlaidaApp ?: return emptyMap()
-        val songs = files.filter { MediaFiles.isMedia(it[0].name) }.associateBy { it[0] }
-        return try {
-            // One that was downloaded before can still have its file with lyrics.
-            val open = songs.filterValues { all -> all.any { Lyrics.load(it) == null } }.keys.toList()
-            val texts = linkedMapOf<File, String>()
+    private suspend fun getLyrics(id: String, o: DownloadOptions, files: List<List<File>>, paths: Map<String, String>) {
+        if (!o.isAudio || !o.getLyrics) return
+        val app = ctx.applicationContext as? GlaidaApp ?: return
+        val songs = files.filter { MediaFiles.isMedia(it[0].name) }.associate { all -> all[0].path to all.filter(File::exists) }.filterValues { it.isNotEmpty() }
+        if (songs.isEmpty()) return
+        // One that was downloaded before can still have its file with lyrics.
+        val before = songs.mapValues { (_, all) ->
+            SongLyrics(all.associate { f -> f.path to if (runCatching { Lyrics.load(f) }.getOrNull() != null) LyricsResult.Saved else null })
+        }
+        currentCoroutineContext().ensureActive()
+        patch(id) { it.copy(lyrics = before, items = it.items.withFiles(paths, before.keys)) }
+        // Where they are now. A retry that was asked for after a cancel has emptied the list.
+        fun now(song: String): List<File> =
+            _tasks.value.firstOrNull { it.id == id }?.lyrics?.ifEmpty { null }?.let { l -> l[song]?.files?.keys.orEmpty().map(::File) } ?: songs.getValue(song)
+        try {
+            val open = before.filterValues { it.result == null }.keys.toList()
+            val texts = linkedMapOf<String, String>()
             var unsaved = emptySet<File>()
             val found = try {
-                findLyrics(open, { LrcLib.song(ctx, it) }, LrcLib::search, texts, recent = RecentLyrics.shared) { n ->
+                findLyrics(open, { LrcLib.song(ctx, now(it).first()) }, LrcLib::search, texts, recent = RecentLyrics.shared) { n ->
                     val line = "Looking for lyrics…" + if (open.size > 1) " $n of ${open.size}" else ""
                     patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
                 }
             } finally {
                 // Also when it's canceled, because the songs are there and aren't looked up again.
                 if (texts.isNotEmpty()) {
-                    unsaved = withContext(NonCancellable) { app.addLyrics(texts.flatMap { (song, text) -> songs.getValue(song).map { it to text } }.toMap()) }
+                    unsaved = withContext(NonCancellable) { app.addLyrics(texts.flatMap { (song, text) -> now(song).map { it to text } }.toMap()) }
                     // The download doesn't wait for the copies from earlier.
-                    app.appScope.launch { app.addToCopies(texts.keys) }
+                    val done = texts.keys.mapNotNull { now(it).firstOrNull() }
+                    app.appScope.launch { app.addToCopies(done) }
                 }
             }
-            songs.entries.associate { (song, all) ->
-                song.path to if (all.any(unsaved::contains)) LyricsResult.Failed else found.results[song] ?: LyricsResult.Saved
-            }
+            patch(id) { it.withResults(found.results, unsaved.mapTo(hashSetOf()) { f -> f.path }) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w("DownloadManager", "Lyrics", e)
-            // Some may have got theirs before it went wrong.
-            songs.entries.associate { (song, all) ->
-                song.path to if (runCatching { all.all { Lyrics.load(it) != null } }.getOrDefault(false)) LyricsResult.Saved else LyricsResult.Failed
-            }
+            // Those that got theirs before it went wrong are known already.
+            patch(id) { it.withResults(emptyMap()) }
         }
     }
 
@@ -747,9 +758,11 @@ internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
     val paths = gone.mapTo(hashSetOf()) { it.lowercase() }
     fun List<String>.anyMedia() = any { MediaFiles.isMedia(File(it).name) }
     return mapNotNull { t ->
-        val left = t.copy(files = t.files.filter { it.lowercase() !in paths }, created = t.created.filter { it.lowercase() !in paths })
+        // A song keeps its results as long as one of its copies is there.
+        val lyrics = t.lyrics.mapValues { (_, l) -> SongLyrics(l.files.filterKeys { it.lowercase() !in paths }) }.filterValues { it.files.isNotEmpty() }
+        val left = t.copy(files = t.files.filter { it.lowercase() !in paths }, created = t.created.filter { it.lowercase() !in paths }, lyrics = lyrics)
         when {
-            left.files.size == t.files.size -> t
+            left.files.size == t.files.size -> left
             t.active -> left
             !left.files.anyMedia() || (t.created.anyMedia() && !left.created.anyMedia()) -> null
             else -> left
@@ -761,8 +774,13 @@ internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
 internal fun List<TaskState>.moved(paths: Map<String, String>): List<TaskState> {
     // Shared storage ignores case.
     val new = paths.mapKeys { it.key.lowercase() }
-    fun List<String>.moved() = map { new[it.lowercase()] ?: it }
-    return map { it.copy(files = it.files.moved(), created = it.created.moved()) }
+    fun String.moved() = new[lowercase()] ?: this
+    fun List<String>.moved() = map { it.moved() }
+    return map { t ->
+        t.copy(
+            files = t.files.moved(), created = t.created.moved(), lyrics = t.lyrics.mapValues { (_, l) -> SongLyrics(l.files.mapKeys { it.key.moved() }) },
+        )
+    }
 }
 
 /** The paths, in lowercase, of the files next to [file] that have its name, whatever their ending is. */

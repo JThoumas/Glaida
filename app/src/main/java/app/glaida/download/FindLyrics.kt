@@ -68,9 +68,30 @@ internal fun lyricsText(songs: Collection<LyricsResult>): String? {
     }
 }
 
-/** With the [lyrics] of the new files, by path. [names] are the names of the files that yt-dlp told, by archive key. */
-internal fun List<TaskItem>.withLyrics(names: Map<String, String>, lyrics: Map<String, LyricsResult>): List<TaskItem> {
-    if (lyrics.isEmpty()) return this
-    val byName = lyrics.mapKeys { File(it.key).name }
-    return map { it.copy(lyrics = names[it.key]?.let(byName::get)) }
+/** With their files among the [songs] that lyrics are looked for. [paths] are the files that yt-dlp told, by archive key. */
+internal fun List<TaskItem>.withFiles(paths: Map<String, String>, songs: Set<String>): List<TaskItem> =
+    if (songs.isEmpty()) this else map { it.copy(file = paths[it.key]?.takeIf(songs::contains)) }
+
+/**
+ * This download after its songs were looked up. [found] is what came of them, by their key in [TaskState.lyrics], and the files in
+ * [unsaved] couldn't be changed. What the user did in the meantime stays.
+ */
+internal fun TaskState.withResults(found: Map<String, LyricsResult>, unsaved: Set<String> = emptySet()): TaskState =
+    copy(lyrics = lyrics.mapValues { (song, l) ->
+        SongLyrics(l.files.mapValues { (path, known) -> known ?: if (path in unsaved) LyricsResult.Failed else found[song] ?: LyricsResult.Failed })
+    })
+
+/** These downloads after the file at [path], which can be any copy of a song, got lyrics, or lost them if it [has] none now. */
+internal fun List<TaskState>.withLyrics(path: String, has: Boolean): List<TaskState> = map { t ->
+    t.copy(lyrics = t.lyrics.mapValues { (_, l) ->
+        SongLyrics(l.files.mapValues { (file, known) ->
+            when {
+                // Shared storage ignores case.
+                !file.equals(path, ignoreCase = true) -> known
+                has -> LyricsResult.Saved
+                // One that couldn't be looked up is still open.
+                else -> if (known == LyricsResult.Saved) LyricsResult.None else known
+            }
+        })
+    })
 }

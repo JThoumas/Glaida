@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -57,11 +58,13 @@ import androidx.compose.ui.unit.dp
 import app.glaida.data.deleteDownload
 import app.glaida.download.ItemStatus
 import app.glaida.download.LyricsResult
+import app.glaida.download.SongLyrics
 import app.glaida.download.Target
 import app.glaida.download.TaskItem
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
 import app.glaida.ui.theme.success
+import app.glaida.ui.player.EditLyricsSheet
 import coil.compose.AsyncImage
 import java.io.File
 
@@ -74,6 +77,11 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
     val app = LocalApp.current
     var unfolded by rememberSaveable(t.id) { mutableStateOf(false) }
     var deleting by remember(t.id) { mutableStateOf(false) }
+    // The song that gets lyrics from the user, and whether they're looked up first.
+    var adding by rememberSaveable(t.id) { mutableStateOf<String?>(null) }
+    var find by rememberSaveable(t.id) { mutableStateOf(false) }
+    // LRCLIB was asked already, unless that failed.
+    fun add(song: String, result: LyricsResult) { find = result == LyricsResult.Failed; adding = song }
     val hasList = t.isPlaylist && t.items.isNotEmpty()
     val label = if (unfolded) "Hide the list" else "Show the list"
     val toggle = { unfolded = !unfolded }
@@ -126,17 +134,19 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 else -> Unit
             }
             Text(
-                if (failed) t.error.orEmpty() else if (t.status == TaskStatus.Queued) "Waiting…" else t.line,
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = t.lyrics == null),
+                if (failed) t.error.orEmpty() else if (t.status == TaskStatus.Queued) "Waiting…" else t.said,
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = t.ownLyrics == null),
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (t.active) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
             )
-            t.lyrics?.let {
+            t.ownLyrics?.let { l ->
+                val it = l.result ?: return@let
                 Text(
                     if (it == LyricsResult.Failed) "Couldn't get lyrics" else "Lyrics",
                     Modifier.padding(start = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 )
                 LyricsIcon(it, if (it == LyricsResult.Saved) "Saved" else if (it == LyricsResult.None) "None found" else null)
+                l.without?.let { song -> TextButton({ add(song, it) }) { Text(ADD_LYRICS) } }
             }
             // As far from the edge as the buttons above it.
             if (hasList) Icon(
@@ -144,8 +154,9 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 Modifier.padding(end = 12.dp).indication(touch, ripple(bounded = false, radius = 20.dp)),
             )
         }
-        AnimatedVisibility(unfolded && hasList) { ItemList(t.items) }
+        AnimatedVisibility(unfolded && hasList) { ItemList(t.items, t.lyrics, ::add) }
     }
+    adding?.let { EditLyricsSheet(it, find, onDismiss = { adding = null }) }
     // The card goes away once its files are deleted.
     if (deleting && t.deletable.isNotEmpty()) DeleteDialog(t) { deleting = false }
 }
@@ -167,19 +178,22 @@ private fun LinearProgressIndicator(t: TaskState) {
 
 /** Its own scrolling area, so a playlist of hundreds stays smooth. Opens at the song being downloaded. Keeps its taps from the card. */
 @Composable
-private fun ItemList(items: List<TaskItem>) {
+private fun ItemList(items: List<TaskItem>, lyrics: Map<String, SongLyrics>, onAdd: (String, LyricsResult) -> Unit) {
     val at = items.indexOfFirst { it.status == ItemStatus.Downloading }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (at - 1).coerceAtLeast(0))
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).scrollsAlone(state).pointerInput(Unit) { detectTapGestures {} }, state) {
-        items(items) { ItemRow(it) }
+        items(items) { ItemRow(it, lyrics[it.file], onAdd) }
     }
 }
 
 @Composable
-private fun ItemRow(item: TaskItem) {
+private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsResult) -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val lyrics = song?.result
+    val without = song?.without
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        (if (without == null) Modifier else Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = ADD_LYRICS) { onAdd(without, lyrics!!) })
+            .fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
     ) {
         when (item.status) {
@@ -203,12 +217,15 @@ private fun ItemRow(item: TaskItem) {
                     color = if (item.status == ItemStatus.Failed) MaterialTheme.colorScheme.error else quiet,
                 )
             }
+            if (without != null) Text(ADD_LYRICS, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-        item.lyrics?.let {
+        lyrics?.let {
             LyricsIcon(it, if (it == LyricsResult.Saved) "Lyrics saved" else if (it == LyricsResult.None) "No lyrics found" else "Couldn't get lyrics")
         }
     }
 }
+
+private const val ADD_LYRICS = "Add lyrics"
 
 @Composable
 internal fun LyricsIcon(result: LyricsResult, description: String?) =

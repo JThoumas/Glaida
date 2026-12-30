@@ -58,6 +58,83 @@ class DeletedDownloadTest {
         assertEquals(listOf(playlist), moved.without(setOf("/n/A.m4a")))
     }
 
+    private fun lyrics(vararg files: Pair<String, LyricsResult?>) = SongLyrics(mapOf(*files))
+
+    private val withLyrics = playlist.copy(
+        isPlaylist = true, line = "Saved 2 songs", lyrics = mapOf("/m/B.m4a" to lyrics("/m/B.m4a" to LyricsResult.None), "/m/C.m4a" to lyrics("/m/C.m4a" to LyricsResult.Failed)),
+        items = listOf(TaskItem(1, "B", "b", ItemStatus.Done, file = "/m/B.m4a"), TaskItem(2, "C", "c", ItemStatus.Done, file = "/m/C.m4a")),
+    )
+
+    @Test fun `a card knows when the user adds or removes lyrics`() {
+        assertEquals("Saved 2 songs · 1 without lyrics · couldn't get lyrics for 1", withLyrics.said)
+        val added = listOf(song, withLyrics).withLyrics("/M/b.m4a", has = true)
+        assertEquals(song, added[0])
+        assertEquals(LyricsResult.Saved, added[1].lyrics["/m/B.m4a"]?.result)
+        assertEquals("Saved 2 songs · couldn't get lyrics for 1", added[1].said)
+        assertEquals("Saved 2 songs", added.withLyrics("/m/C.m4a", has = true)[1].said)
+        assertEquals("Saved 2 songs · 1 without lyrics · couldn't get lyrics for 1", added.withLyrics("/m/B.m4a", has = false)[1].said)
+        // Nothing was removed from one that never had any.
+        assertEquals(listOf(withLyrics), listOf(withLyrics).withLyrics("/m/C.m4a", has = false))
+    }
+
+    @Test fun `lyrics can be added to a song that was moved, but not to one that was deleted`() {
+        val moved = listOf(withLyrics).moved(mapOf("/m/B.m4a" to "/n/B.m4a")).single()
+        assertEquals("/n/B.m4a", moved.lyrics[moved.items[0].file]?.without)
+        assertEquals(withLyrics.items[1], moved.items[1])
+        val left = listOf(moved).without(setOf("/n/B.m4a")).single()
+        assertEquals(null, left.lyrics[left.items[0].file])
+        assertEquals("Saved 2 songs · couldn't get lyrics", left.said)
+    }
+
+    @Test fun `a single song says nothing about lyrics in its text`() {
+        val one = song.copy(line = "Saved", lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.None)))
+        assertEquals("Saved", one.said)
+        assertEquals("/m/A.m4a", one.ownLyrics?.without)
+        // A sync shows no icon, also with only one new song.
+        assertEquals("Saved · no lyrics found", one.copy(playlistId = 1).said)
+    }
+
+    private val copied = task("copied", TaskStatus.Done, "/m/A.m4a", "/p/A.m4a").copy(
+        line = "Saved", lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.None, "/p/A.m4a" to LyricsResult.None)),
+    )
+
+    @Test fun `lyrics can still be added when only one copy of the song is left`() {
+        val left = listOf(copied).without(setOf("/m/A.m4a")).single()
+        assertEquals("/p/A.m4a", left.ownLyrics?.without)
+        assertEquals(LyricsResult.Saved, listOf(left).withLyrics("/p/A.m4a", has = true).single().ownLyrics?.result)
+    }
+
+    @Test fun `a song has lyrics when all its copies have some`() {
+        val second = listOf(copied).withLyrics("/P/a.m4a", has = true)
+        assertEquals("/m/A.m4a", second.single().ownLyrics?.without)
+        val both = second.withLyrics("/m/A.m4a", has = true)
+        assertEquals(lyrics("/m/A.m4a" to LyricsResult.Saved, "/p/A.m4a" to LyricsResult.Saved), both.single().ownLyrics)
+        assertEquals(null, both.single().ownLyrics?.without)
+        assertEquals("/p/A.m4a", both.withLyrics("/p/A.m4a", has = false).single().ownLyrics?.without)
+    }
+
+    @Test fun `a deleted song isn't counted, also if the download has no other trace of it`() {
+        val left = listOf(withLyrics.copy(files = listOf("/m/C.m4a"))).without(setOf("/m/B.m4a")).single()
+        assertEquals(setOf("/m/C.m4a"), left.lyrics.keys)
+        assertEquals("Saved 2 songs · couldn't get lyrics", left.said)
+    }
+
+    @Test fun `what happens to the files during the lookup stays`() {
+        val names = listOf("A", "B", "C", "D")
+        val start = task("running", TaskStatus.Running, *names.map { "/m/$it.m4a" }.toTypedArray())
+            .copy(isPlaylist = true, line = "Looking for lyrics…", lyrics = names.associate { "/m/$it.m4a" to lyrics("/m/$it.m4a" to null) })
+        val during = listOf(start).moved(mapOf("/m/A.m4a" to "/n/A.m4a")).without(setOf("/m/B.m4a")).withLyrics("/m/C.m4a", has = true).single()
+        assertEquals("Looking for lyrics…", during.said)
+        val end = during.withResults(mapOf("/m/A.m4a" to LyricsResult.None, "/m/B.m4a" to LyricsResult.None, "/m/C.m4a" to LyricsResult.None, "/m/D.m4a" to LyricsResult.Saved), unsaved = setOf("/m/D.m4a"))
+        assertEquals(
+            mapOf(
+                "/m/A.m4a" to lyrics("/n/A.m4a" to LyricsResult.None), "/m/C.m4a" to lyrics("/m/C.m4a" to LyricsResult.Saved),
+                "/m/D.m4a" to lyrics("/m/D.m4a" to LyricsResult.Failed),
+            ),
+            end.lyrics,
+        )
+    }
+
     @Test fun `a card deletes only what its download saved`() {
         val files = listOf("/m/B.m4a", "/m/C.m4a")
         fun deletable(status: TaskStatus) = playlist.copy(status = status).deletable
@@ -127,7 +204,7 @@ class DeletedDownloadTest {
     }
 
     @Test fun `a retry doesn't show the lyrics of the first try`() =
-        assertEquals(null, song.copy(status = TaskStatus.Canceled, lyrics = LyricsResult.Saved).restarted().lyrics)
+        assertEquals(emptyMap<String, SongLyrics>(), song.copy(status = TaskStatus.Canceled, lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.Saved))).restarted().lyrics)
 
     @Test fun `a video that is there already is found by its name, whatever its ending`() {
         val dir = File(folder.root, "Music").apply { mkdirs() }

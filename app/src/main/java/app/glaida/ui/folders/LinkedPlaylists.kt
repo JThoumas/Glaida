@@ -218,7 +218,7 @@ internal fun syncStatus(link: LinkedPlaylist, task: TaskState?, now: Long = Syst
         TaskStatus.Queued -> "Waiting…"
         TaskStatus.Running -> task.line
         TaskStatus.Failed -> task.error.orEmpty()
-        TaskStatus.Done, TaskStatus.Skipped -> listOfNotNull(task.line, last?.let { "synced $it" }).joinToString(" · ")
+        TaskStatus.Done, TaskStatus.Skipped -> listOfNotNull(task.said, last?.let { "synced $it" }).joinToString(" · ")
         TaskStatus.Canceled, null -> last?.let { "Last synced $it" } ?: "Not synced yet"
     }
 }

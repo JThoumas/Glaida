@@ -46,8 +46,13 @@ fun GlaidaApp.saveLyrics(song: File, text: String, from: Lyrics.Source?) {
         if (file == null) editText(fileWork.withLock { edit(mapOf(song to TagChanges(mapOf(SongDetails.Tag.Lyrics to text)))) }, LYRICS_SAVED)
         else {
             // The lyrics [from] the tags of a song that can't be changed aren't in this file.
-            val ok = fileWork.withLock { withContext(Dispatchers.IO) { Lyrics.write(file, text, from?.takeIf { it.file != null }?.text) } }
-            if (ok) withContext(Dispatchers.Main) { MediaInfo.lyricsChanged(song) }
+            val ok = fileWork.withLock {
+                withContext(Dispatchers.IO) { Lyrics.write(file, text, from?.takeIf { it.file != null }?.text) }.also {
+                    if (it) withContext(Dispatchers.Main) { MediaInfo.lyricsChanged(song) }
+                    // Before the song can be moved or saved again, or the card would miss it.
+                    if (it) tellDownloads(song)
+                }
+            }
             if (ok) LYRICS_SAVED else "Couldn't save ${file.name}"
         }
     }
@@ -97,11 +102,14 @@ suspend fun GlaidaApp.addLyrics(found: Map<File, String>): Set<File> = fileWork.
     val lyrics = found.filterKeys { Lyrics.load(it) == null }
     val (inFiles, inTags) = lyrics.entries.partition { Lyrics.target(it.key, null) != null }
     withContext(Dispatchers.IO) {
-        inFiles.forEach { (song, text) -> if (Lyrics.write(Lyrics.target(song, null)!!, text, null)) MediaInfo.lyricsChanged(song) }
+        inFiles.forEach { (song, text) -> if (Lyrics.write(Lyrics.target(song, null)!!, text, null)) { MediaInfo.lyricsChanged(song); tellDownloads(song) } }
     }
     if (inTags.isNotEmpty()) edit(inTags.associate { (song, text) -> song to TagChanges(mapOf(SongDetails.Tag.Lyrics to text)) })
     lyrics.keys.filterTo(hashSetOf()) { Lyrics.load(it) == null }
 }
+
+/** The card of a download shows which songs have lyrics. A song can still have some elsewhere after they're removed from one place. */
+private suspend fun GlaidaApp.tellDownloads(song: File) = downloads.lyricsChanged(song.path, has = Lyrics.load(song) != null)
 
 private suspend fun GlaidaApp.edit(songs: Map<File, TagChanges>): List<SongEdit.Result> {
     if (runCatching { awaitReady() }.isFailure) return songs.keys.map { SongEdit.Result.Failed }
@@ -125,6 +133,7 @@ private suspend fun GlaidaApp.edit(songs: Map<File, TagChanges>): List<SongEdit.
                     MediaInfo.changed(this@edit, song, keys.getValue(song))
                     // Right away, because the player can seek in a song at any time, and it opens the file again for that.
                     changedFiles.emit(setOf(song.path))
+                    if (SongDetails.Tag.Lyrics in songs.getValue(song).tags) tellDownloads(song)
                 }
                 results.values
             }
