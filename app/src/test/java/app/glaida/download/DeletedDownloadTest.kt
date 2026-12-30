@@ -98,6 +98,9 @@ class DeletedDownloadTest {
         assertEquals(emptyList<String>(), listOf(again).without(setOf("/m/A.m4a")).single().saved(listOf("/m/A.m4a"), emptyList()).copy(status = TaskStatus.Done).deletable)
     }
 
+    @Test fun `a retry doesn't show the lyrics of the first try`() =
+        assertEquals(null, song.copy(status = TaskStatus.Canceled, lyrics = LyricsResult.Saved).restarted().lyrics)
+
     @Test fun `a video that is there already is found by its name, whatever its ending`() {
         val dir = File(folder.root, "Music").apply { mkdirs() }
         listOf("A. b.m4a", "a. B.OPUS", "A. b.en.srt", "A. bc.m4a", "A.m4a").forEach { File(dir, it).createNewFile() }
