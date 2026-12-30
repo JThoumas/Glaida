@@ -1,6 +1,8 @@
 package app.glaida.download
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -77,10 +79,36 @@ class DeletedDownloadTest {
         assertEquals(listOf("/n/A.m4a", "/q/A.m4a", "/x/A.m4a"), moved.files)
         assertEquals(listOf("/q/A.m4a"), moved.deletable)
 
-        val left = listOf(moved).without(setOf("/Q/a.m4a")).single()
-        assertEquals(listOf("/n/A.m4a", "/x/A.m4a"), left.files)
-        assertEquals(emptyList<String>(), left.deletable)
-        assertEquals(emptyList<TaskState>(), listOf(left).without(setOf("/n/A.m4a", "/x/A.m4a")))
+        val left = listOf(moved).without(setOf("/n/A.m4a")).single()
+        assertEquals(listOf("/q/A.m4a", "/x/A.m4a"), left.files)
+        assertEquals(listOf("/q/A.m4a"), left.deletable)
+    }
+
+    @Test fun `the card goes with the last file that the download made, also if an older one stays`() {
+        val copied = task("copied", TaskStatus.Done).saved(listOf("/m/A.m4a"), emptyList())
+            .saved(listOf("/p/A.m4a", "/q/A.m4a", "/q/A.description"), listOf("/p/A.m4a", "/q/A.m4a", "/q/A.description"))
+        val one = listOf(copied).without(setOf("/P/a.m4a"))
+        assertEquals(listOf("/m/A.m4a", "/q/A.m4a", "/q/A.description"), one.single().files)
+        assertEquals(emptyList<TaskState>(), one.without(setOf("/q/A.m4a")))
+        // While it's active, it can still make more.
+        assertEquals(listOf("/m/A.m4a"), listOf(copied.copy(status = TaskStatus.Running)).without(copied.created.toSet()).single().files)
+    }
+
+    @Test fun `a card whose download made nothing stays until all its files are deleted`() {
+        val there = task("there", TaskStatus.Skipped).saved(listOf("/m/A.m4a", "/p/A.m4a"), emptyList())
+        val one = listOf(there).without(setOf("/m/A.m4a"))
+        assertEquals(listOf("/p/A.m4a"), one.single().files)
+        assertEquals(emptyList<TaskState>(), one.without(setOf("/p/A.m4a")))
+    }
+
+    @Test fun `a download whose files were deleted before it ended has nothing left`() {
+        val running = task("running", TaskStatus.Running).saved(listOf("/m/A.m4a"), emptyList()).saved(listOf("/p/A.m4a"), listOf("/p/A.m4a"))
+        val made = listOf("/p/A.m4a")
+        assertFalse(running.nothingLeft(made))
+        assertTrue(listOf(running).without(made.toSet()).single().nothingLeft(made))
+        // It made nothing, so the older file is what its card is about.
+        assertFalse(task("there", TaskStatus.Running).saved(listOf("/m/A.m4a"), emptyList()).nothingLeft(emptyList()))
+        assertTrue(task("there", TaskStatus.Running).nothingLeft(emptyList()))
     }
 
     @Test fun `what was there before is all that is left out`() =

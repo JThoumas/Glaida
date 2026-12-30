@@ -523,7 +523,7 @@ class DownloadManager(
         if (link != null && linkArchive != null && plan != null && playlist != null) {
             if (produced.isNotEmpty()) {
                 scanForMedia(produced)
-                if (!s[P.privateMode]) record(task, o, produced)
+                record(task, o, s, o.folders.first(), produced)
             }
             val error = failure?.let { it.message ?: it.javaClass.simpleName }
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
@@ -547,12 +547,11 @@ class DownloadManager(
 
         if (produced.isNotEmpty()) {
             scanForMedia(produced)
-            // yt-dlp may have told the title and the cover, and that it's a playlist, if this started from a bare link. Only
-            // the first folder, so the history has a song once.
-            if (!s[P.privateMode]) record(_tasks.value.firstOrNull { it.id == task.id } ?: task, o, produced)
+            record(task, o, s, o.folders.first(), produced)
         }
-        saved(task.id, produced.ifEmpty { found } - told, created = if (several) produced - told else produced.filter { it in made })
-        val copies = copyToOthers(task.id, o, found, RequestBuilder.playlistDir(o, s, isPlaylist))
+        val own = if (several) produced else produced.filter { it in made }
+        saved(task.id, produced.ifEmpty { found } - told, created = own - told)
+        val copies = copyToOthers(task, o, s, found, RequestBuilder.playlistDir(o, s, isPlaylist))
         // Each song with its new copies, which get the same lyrics.
         val new = found.map { path -> listOfNotNull(File(path).takeIf { path in produced }) + copies.files[path].orEmpty() }.filter { it.isNotEmpty() }
         val lyrics = getLyrics(task.id, o, new)
@@ -567,7 +566,7 @@ class DownloadManager(
                 line = listOfNotNull(said, notCopiedText(found.size, copies.failed), if (one == null) lyricsText(lyrics.values) else null).joinToString(" · "),
             )
         }
-        dropDeleted(task.id, found)
+        dropDeleted(task.id, found, made = own + copies.files.values.flatten().map { it.path })
     }
 
     /** The new [files] by the path of their original, the names of the folders [into] which there are any, and how many [failed], by folder. */
@@ -576,14 +575,17 @@ class DownloadManager(
     /**
      * Copies the [songs] in the first folder of [o] to the others, unless those have them already. [playlistDir] is where their
      * paths have the playlist's own subfolder. The songs are saved already, so a copy that fails doesn't make the download fail.
+     * The history gets the new copies too, because each can be deleted on its own.
      */
-    private suspend fun copyToOthers(id: String, o: DownloadOptions, songs: List<String>, playlistDir: Int?): Copies {
+    private suspend fun copyToOthers(task: TaskState, o: DownloadOptions, s: Settings, songs: List<String>, playlistDir: Int?): Copies {
+        val id = task.id
         val files = hashMapOf<String, MutableList<File>>()
         val into = linkedSetOf<String>()
         val failed = linkedMapOf<String, Int>()
-        if (o.alsoTo.isEmpty()) return Copies(files, into, failed)
+        if (o.alsoTo.isEmpty()) return Copies(files, emptySet(), failed)
         val job = currentCoroutineContext().job
         val siblings = hashMapOf<File?, List<String>>()
+        val listed = historyFiles(songs.map(::File)).toSet()
         try {
             for (to in o.alsoTo) for ((i, path) in songs.withIndex()) {
                 val line = "Copying to ${to.name}…" + if (songs.size > 1) " ${i + 1} of ${songs.size}" else ""
@@ -591,11 +593,20 @@ class DownloadManager(
                 val song = File(path)
                 val copy = CopySongs.place(song, File(o.destinationPath), File(to.path), playlistDir.takeUnless { to.playlistSubfolder })
                 val near = siblings.getOrPut(song.parentFile) { song.parentFile?.list().orEmpty().toList() }
-                val outcome = fileWork.withLock { CopySongs.copy(song, copy, near) { job.isActive } }
-                job.ensureActive()
+                val outcome = fileWork.withLock {
+                    CopySongs.copy(song, copy, near) { job.isActive }.also {
+                        // Before the copy can be moved, so its entry moves with it. Also after a cancel, because the copy stays.
+                        if (it == CopySongs.Outcome.Copied && song in listed) withContext(NonCancellable) { record(task, o, s, to, listOf(copy.path), listed.size > 1) }
+                    }
+                }
                 if (outcome == CopySongs.Outcome.Failed) failed.merge(to.name, 1, Int::plus)
                 else saved(id, listOf(copy.path), created = if (outcome == CopySongs.Outcome.Copied) listOf(copy.path) else emptyList())
-                if (outcome == CopySongs.Outcome.Copied) { files.getOrPut(path) { mutableListOf() } += copy; into += to.name }
+                if (outcome == CopySongs.Outcome.Copied) {
+                    files.getOrPut(path) { mutableListOf() } += copy
+                    into += to.name
+                }
+                // Only now, because a copy that got done stays, also after a cancel.
+                job.ensureActive()
             }
         } finally {
             if (files.isNotEmpty()) scanForMedia(files.values.flatten().map { it.path })
@@ -606,9 +617,9 @@ class DownloadManager(
     /** The [files] are there before the download ends, so they can be deleted or moved while it still looks for lyrics. */
     private fun saved(id: String, files: List<String>, created: List<String>) = patch(id) { it.saved(files, created) }
 
-    /** Takes a download that just ended off the list if all its [files] were deleted in the meantime. */
-    private fun dropDeleted(id: String, files: List<String>) {
-        if (files.isNotEmpty()) change { list -> list.filterNot { it.id == id && it.files.isEmpty() } }
+    /** Takes a download that just ended off the list if all its [files], or all of those that it [made], were deleted in the meantime. */
+    private fun dropDeleted(id: String, files: List<String>, made: List<String> = files) {
+        if (files.isNotEmpty()) change { list -> list.filterNot { it.id == id && it.nothingLeft(made) } }
     }
 
     /**
@@ -669,26 +680,13 @@ class DownloadManager(
         MediaScannerConnection.scanFile(ctx, all.toTypedArray(), null, null)
     }
 
-    private suspend fun record(task: TaskState, o: DownloadOptions, saved: List<String>) {
+    /** Adds the files with the paths in [saved], which are all in the folder [to], to the history. For [several], see [historyItems]. */
+    private suspend fun record(task: TaskState, o: DownloadOptions, s: Settings, to: Target, saved: List<String>, several: Boolean = false) {
+        if (s[P.privateMode]) return
+        // yt-dlp may have told the title and the cover, and that it's a playlist, if this started from a bare link.
+        val now = _tasks.value.firstOrNull { it.id == task.id } ?: task
         // One that was deleted while the others still downloaded doesn't belong in the history.
-        val files = saved.filter { File(it).exists() }
-        val mediaExt = setOf("mp3", "m4a", "opus", "ogg", "flac", "wav", "aac", "mp4", "mkv", "webm", "mov", "avi", "3gp")
-        files.filter { File(it).extension.lowercase() in mediaExt }.ifEmpty { files.take(1) }.forEach { path ->
-            val f = File(path)
-            db.history().insert(
-                HistoryItem(
-                    title = if (files.size > 1 || task.isPlaylist) f.nameWithoutExtension else task.title,
-                    url = task.url,
-                    thumbnail = if (files.size > 1 || task.isPlaylist) null else task.thumbnail,
-                    filePath = path,
-                    destinationName = o.destinationName,
-                    destinationId = o.destinationId.takeIf { it > 0 },
-                    isAudio = o.isAudio,
-                    sizeBytes = f.length(),
-                    createdAt = System.currentTimeMillis(),
-                )
-            )
-        }
+        db.history().insertAll(historyItems(now, o, to, saved.map(::File).filter { it.exists() }, System.currentTimeMillis(), several))
     }
 
     private companion object {
@@ -696,6 +694,33 @@ class DownloadManager(
             type = "audio", destinationId = 0, destinationName = "", destinationPath = "", playlistSubfolder = false,
             saveThumbnail = false, embedThumbnail = false, sponsorBlock = false, subtitles = false, videoQuality = "",
             audioFormat = "", audioConvert = "", audioQuality = "", downloadPlaylist = true,
+        )
+    }
+}
+
+private val mediaExt = setOf("mp3", "m4a", "opus", "ogg", "flac", "wav", "aac", "mp4", "mkv", "webm", "mov", "avi", "3gp")
+
+/** Those of the [files] of a download that the history lists: its songs and videos, or one file if it has none. */
+internal fun historyFiles(files: List<File>) = files.filter { it.extension.lowercase() in mediaExt }.ifEmpty { files.take(1) }
+
+/**
+ * The entries of the history for the [files] that [task] saved in the folder [to]. Each has the name of its file as the title
+ * if there are [several], which has to be told if [files] are only some of those that the download has.
+ */
+internal fun historyItems(task: TaskState, o: DownloadOptions, to: Target, files: List<File>, now: Long, several: Boolean = false): List<HistoryItem> {
+    val media = historyFiles(files)
+    val ownTitles = several || media.size > 1 || task.isPlaylist
+    return media.map { f ->
+        HistoryItem(
+            title = if (ownTitles) f.nameWithoutExtension else task.title,
+            url = task.url,
+            thumbnail = if (ownTitles) null else task.thumbnail,
+            filePath = f.path,
+            destinationName = to.name,
+            destinationId = to.id.takeIf { it > 0 },
+            isAudio = o.isAudio,
+            sizeBytes = f.length(),
+            createdAt = now,
         )
     }
 }
@@ -715,17 +740,18 @@ private fun TaskState.ended(status: TaskStatus, line: String) = copy(
 
 /**
  * These downloads after the files with the paths in [gone] were deleted. One that ended goes away with its last song or
- * video. Active ones stay, and so do those without files, such as failed ones.
+ * video, or with the last one that it made itself. Active ones stay, and so do those without files, such as failed ones.
  */
 internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
     // Shared storage ignores case.
     val paths = gone.mapTo(hashSetOf()) { it.lowercase() }
+    fun List<String>.anyMedia() = any { MediaFiles.isMedia(File(it).name) }
     return mapNotNull { t ->
         val left = t.copy(files = t.files.filter { it.lowercase() !in paths }, created = t.created.filter { it.lowercase() !in paths })
         when {
             left.files.size == t.files.size -> t
             t.active -> left
-            left.files.none { MediaFiles.isMedia(File(it).name) } -> null
+            !left.files.anyMedia() || (t.created.anyMedia() && !left.created.anyMedia()) -> null
             else -> left
         }
     }
