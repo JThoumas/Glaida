@@ -14,12 +14,20 @@ class DownloadProgressTest {
     private val mb = 1024 * 1024L
 
     private fun ProgressTracker.feed(vararg lines: String) = lines.forEach { assertTrue(it, accept(it)) }
-    private fun started(id: String, bytes: Long? = null, format: String = "251", index: Int? = null, count: Int? = null, title: String = "Song $id", list: String = "", cover: String = "") =
-        "@glaida-item|${index ?: ""}|${count ?: ""}|Youtube|$id|${bytes ?: ""}|$format|$list\t$cover\t$title"
+    private fun started(id: String, bytes: Long? = null, format: String = "251", index: Int? = null, count: Int? = null, title: String = "Song $id", list: String = "", cover: String = "", file: String = "") =
+        "@glaida-item|${index ?: ""}|${count ?: ""}|Youtube|$id|${bytes ?: ""}|$format|$list\t$cover\t$file\t$title"
     private fun bytes(id: String, done: Long, total: Long?, speed: Double? = null, status: String = "downloading") =
         "@glaida-dl|$id|$status|$done|${total ?: ""}|${speed ?: ""}|"
 
     // --- one file ---
+
+    @Test fun `it tells where the file goes, whatever is in the title`() {
+        val t = tracker()
+        assertNull(t.file)
+        t.feed(started("a", title = "Song | live\tat home", file = "/m/Song ｜ live at home.webm"))
+        assertEquals("/m/Song ｜ live at home.webm", t.file)
+        assertEquals("Song | live\tat home", t.view().title)
+    }
 
     @Test fun `a single file shows percent, size, speed and time left`() {
         val t = tracker()

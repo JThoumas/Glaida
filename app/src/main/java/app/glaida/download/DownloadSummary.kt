@@ -18,6 +18,13 @@ internal class Batch {
     /** These run again, or something newer takes their place. */
     fun forget(ids: Collection<String>) { ended.keys.removeAll(ids.toSet()) }
 
+    /** Files of them were moved or deleted. */
+    fun change(how: (List<TaskState>) -> List<TaskState>) {
+        val left = how(ended.values.toList())
+        ended.clear()
+        left.forEach(::end)
+    }
+
     fun done(): List<TaskState> = ended.values.filter { it.status != TaskStatus.Canceled }
 }
 

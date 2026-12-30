@@ -178,6 +178,11 @@ dependencies {
         ).forEach {
             implementation(it) { because("the versions other libraries ask for have known vulnerabilities") }
         }
+        // Lint and KSP run on their own, apart from the plugins in the root build.gradle.kts.
+        libs.bundles.build.tool.fixes.get().forEach {
+            androidLintTool(it) { because("the versions the build tools ask for have known vulnerabilities") }
+            ksp(it) { because("the versions the build tools ask for have known vulnerabilities") }
+        }
     }
 
     testImplementation(libs.junit)
