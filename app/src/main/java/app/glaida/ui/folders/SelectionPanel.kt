@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import app.glaida.data.TagWriter
 import app.glaida.data.deleteSongs
 import app.glaida.ui.common.ActionButton
+import app.glaida.ui.common.DeleteFilesDialog
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.shareFiles

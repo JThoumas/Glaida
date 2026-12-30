@@ -92,6 +92,21 @@ class DownloadSummaryTest {
         assertEquals(listOf("C"), batch.take().map { it.title })
     }
 
+    @Test fun `a file that is moved or deleted before the others end isn't told with its old place`() {
+        val music = Target(1, "Music", "/m", false)
+        val podcasts = Target(2, "Podcasts", "/p", false)
+        fun done(title: String, vararg files: String) = saved(title).let {
+            it.copy(files = files.toList(), options = it.options.savedTo(listOf(music, podcasts)))
+        }
+        val batch = Batch()
+        batch.end(done("A", "/m/A.m4a", "/p/A.m4a"))
+        batch.end(done("B", "/m/B.m4a"))
+        batch.change { it.without(setOf("/p/A.m4a", "/m/B.m4a")) }
+        assertEquals("Saved to Music", summary(batch.done())!!.title)
+        batch.change { it.moved(mapOf("/m/A.m4a" to "/p/A.m4a")) }
+        assertEquals("Saved to Podcasts", summary(batch.take())!!.title)
+    }
+
     @Test fun `a retry counts once, with how it ended the last time`() {
         val batch = Batch()
         batch.end(failed("A"))
