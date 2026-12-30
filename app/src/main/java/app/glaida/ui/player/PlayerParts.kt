@@ -176,6 +176,8 @@ internal class SongPosition(private val player: PlayerConnection, private val no
     var finger by mutableStateOf<Float?>(null)
     /** From 0 to 1. */
     val part get() = finger ?: (now.longValue.toFloat() / duration).coerceIn(0f, 1f)
+    /** [part] in steps too small to see. It changes on every frame, and a slider is built again for every new value. */
+    val slider by derivedStateOf { finger ?: inSteps(part) }
     private val seconds by derivedStateOf { (finger?.let { (it * duration).toLong() } ?: now.longValue).coerceIn(0L, duration) / 1000 }
     val time get() = formatDuration(seconds).ifEmpty { "0:00" }
     val total = formatDuration(durationMs / 1000).ifEmpty { "0:00" }
@@ -191,6 +193,9 @@ internal class SongPosition(private val player: PlayerConnection, private val no
     }
 }
 
+/** The nearest of 2000 steps. On a phone, each is less than a pixel of a slider. */
+internal fun inSteps(part: Float): Float = (part * 2000).roundToInt() / 2000f
+
 @Composable
 internal fun rememberSongPosition(np: NowPlaying, state: PlayerOverlayState): SongPosition {
     val player = LocalPlayer.current
@@ -200,7 +205,7 @@ internal fun rememberSongPosition(np: NowPlaying, state: PlayerOverlayState): So
 
 @Composable
 internal fun PositionSlider(at: SongPosition, colors: PlayerColors, modifier: Modifier = Modifier) = Slider(
-    value = at.part, onValueChange = { at.finger = it }, onValueChangeFinished = at::letGo,
+    value = at.slider, onValueChange = { at.finger = it }, onValueChangeFinished = at::letGo,
     modifier = modifier.semantics { contentDescription = "Position in the song"; stateDescription = at.spoken },
     enabled = at.known,
     colors = SliderDefaults.colors(
