@@ -19,29 +19,13 @@ class EngineCacheTest {
     @get:Rule val tmp = TemporaryFolder()
     private val now = 1_800_000_000_000L
     private val cacheDir by lazy { tmp.newFolder("cache") }
-    private val plugins by lazy { File(tmp.root, "plugins") }
-    private val cache by lazy { EngineCache(cacheDir, plugins) }
+    private val cache by lazy { EngineCache(cacheDir) }
 
     private fun file(path: String, minutesAgo: Int) = File(cacheDir, path).apply { parentFile!!.mkdirs(); writeText("x"); setLastModified(now - minutesAgo * 60_000L) }
     private fun player(section: String, id: String, minutesAgo: Int) = file("yt-dlp/$section/player,3Ahttps,3A,2F,2F$id.json", minutesAgo)
 
-    @Test fun `yt-dlp gets the cache and the plugin`() {
-        val r = YoutubeDLRequest("u").also(cache::addTo)
-        assertEquals(File(cacheDir, "yt-dlp").path, r.getOption("--cache-dir"))
-        assertEquals(plugins.path, r.getOption("--plugin-dirs"))
-        assertTrue(File(plugins, "glaida/yt_dlp_plugins/extractor/glaida_cache.py").readText().contains("_ENABLE_PREPROCESSED_PLAYER_CACHE = True"))
-    }
-
-    @Test fun `a plugin of an earlier version is replaced`() {
-        val f = File(plugins, "glaida/yt_dlp_plugins/extractor/glaida_cache.py").apply { parentFile!!.mkdirs(); writeText("old") }
-        cache.addTo(YoutubeDLRequest("u"))
-        assertFalse("old" == f.readText())
-    }
-
-    @Test fun `without the plugin yt-dlp still runs`() {
-        plugins.writeText("a file in its place")
-        assertFalse(YoutubeDLRequest("u").also(cache::addTo).hasOption("--plugin-dirs"))
-    }
+    @Test fun `yt-dlp gets the cache`() =
+        assertEquals(File(cacheDir, "yt-dlp").path, YoutubeDLRequest("u").also(cache::addTo).getOption("--cache-dir"))
 
     @Test fun `only the newest scripts stay, whichever yt-dlp made them`() {
         val old = listOf(player("challenge-solver-1", "a", 50), player("challenge-solver-2", "b", 40))
@@ -68,5 +52,5 @@ class EngineCacheTest {
         assertTrue((others + used).all { it.exists() })
     }
 
-    @Test fun `nothing to clean is fine`() = EngineCache(File(tmp.root, "none"), plugins).clean(now)
+    @Test fun `nothing to clean is fine`() = EngineCache(File(tmp.root, "none")).clean(now)
 }

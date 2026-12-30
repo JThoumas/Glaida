@@ -476,7 +476,7 @@ class DownloadManager(
 
         fun execute(request: YoutubeDLRequest): String {
             // Errors come in between the rest here, and not at the end, so a song can be marked as soon as it fails.
-            val resp = YtDlpEngine.execute(ctx, request, task.id, redirectErrorStream = tracker != null) { progress, _, raw ->
+            val resp = YtDlpEngine.execute(ctx, request, task.id, redirectErrorStream = tracker != null, keepBoth = link == null && tracker != null) { progress, _, raw ->
                 val line = raw.trim()
                 val saved = line.startsWith("/") && File(line).exists()
                 if (saved) printed += line
@@ -489,7 +489,7 @@ class DownloadManager(
                     if (saved) {
                         tracker.key?.let { names[it] = File(line).name; paths[it] = File(line).path }
                         if (target != null && line.lowercase() !in there) made += line
-                        val isNew = line.lowercase() !in before
+                        val isNew = line.lowercase().let { it !in before && it !in there }
                         // The rest of a playlist can take long, and the song can be deleted or moved meanwhile.
                         if (several && isNew && told.add(line)) saved(task.id, listOf(line), created = listOf(line))
                         tracker.saved(isNew)
@@ -546,7 +546,7 @@ class DownloadManager(
 
         out.lines().map { it.trim() }.filter { it.startsWith("/") && File(it).exists() }.forEach { printed += it }
         val found = producedFiles(o.type, printed.toList()) { newestFiles(o.destinationPath, started) }
-        val produced = found.filter { it.lowercase() !in before }
+        val produced = found.filter { file -> file.lowercase().let { it !in before && it !in there } }
 
         if (link != null && linkArchive != null && plan != null && playlist != null) {
             if (produced.isNotEmpty()) {
