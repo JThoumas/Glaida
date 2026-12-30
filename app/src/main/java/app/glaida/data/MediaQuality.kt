@@ -1,8 +1,10 @@
 package app.glaida.data
 
 import java.util.Locale
+import kotlinx.serialization.Serializable
 
 /** What's known about a file's format. A null field couldn't be read, and is left out of the labels. */
+@Serializable
 data class Quality(
     val format: String,
     val codec: String? = null,

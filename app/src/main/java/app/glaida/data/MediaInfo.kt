@@ -8,7 +8,12 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -16,16 +21,26 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Title, artist, duration, quality and cover art of a media file. Art comes from the embedded picture, else a sidecar
  * image with the same base name, else (for video) a frame. It is scaled down and cached as a small JPEG in
- * `cacheDir/artwork`, keyed by path, size and modification time, so a changed file gets fresh art. The full player
- * uses a larger copy, made the first time it's needed.
+ * `cacheDir/artwork`, keyed by path, size and modification time, so a changed file gets fresh art. The rest is next to it,
+ * because opening a file takes far longer than reading that. The full player uses a larger copy of the art, made the first
+ * time it's needed.
  */
 object MediaInfo {
     data class Info(val title: String, val artist: String?, val durationMs: Long, val art: File?, val quality: Quality? = null)
+
+    /** What [read] found in a file. Without a title in the file [title] is null, because the file's name can change. */
+    @Serializable
+    private data class Kept(val title: String?, val artist: String?, val durationMs: Long, val quality: Quality)
+
+    /** The end of the name of a file with [Kept]. The number has to go up when the app reads something else from the songs. */
+    private const val KEPT = "-info-1.json"
 
     private const val ART_PX = 512
     private const val COVER_PX = 1080
     private val memory = ConcurrentHashMap<String, Pair<String, Info>>()
     private val versions = mutableStateMapOf<String, Int>()
+    /** A row in a list asks for the title and the cover of the same file at once; the second one waits for the first. */
+    private val loading = ConcurrentHashMap<String, Mutex>()
 
     /** Goes up when the file at [path] gets other tags. What the screen loads by path has to load again then. */
     fun version(path: String?): Int = path?.let { versions[it] } ?: 0
@@ -34,13 +49,15 @@ object MediaInfo {
     fun peek(file: File): Info? = memory[file.path]?.second
 
     suspend fun load(ctx: Context, file: File): Info = withContext(Dispatchers.IO) {
-        val key = key(file)
-        memory[file.path]?.let { (k, info) -> if (k == key) return@withContext info }
-        val info = read(ctx, file, key)
-        // Of a file that's gone only its name is known, which mustn't replace a better title. If the file was changed
-        // meanwhile, this is about the old one.
-        if (file.exists() && key(file) == key) memory[file.path] = key to info
-        info
+        loading.getOrPut(file.path) { Mutex() }.withLock {
+            val key = key(file)
+            memory[file.path]?.let { (k, info) -> if (k == key) return@withContext info }
+            val info = read(ctx, file, key)
+            // Of a file that's gone only its name is known, which mustn't replace a better title. If the file was changed
+            // meanwhile, this is about the old one.
+            if (file.exists() && key(file) == key) memory[file.path] = key to info
+            info
+        }
     }
 
     /** The cover art of [file] in the full player's size, or null when it has none. */
@@ -75,8 +92,10 @@ object MediaInfo {
     fun moved(ctx: Context, from: File, to: File) {
         val old = key(from.path, to)
         val new = key(to)
+        // Without a title it isn't known whether the file has none or the same one as its old name, so it's read again.
+        val sameName = MediaFiles.baseName(from.name) == MediaFiles.baseName(to.name)
         for (name in listOf("artwork", "waveform")) {
-            File(ctx.cacheDir, name).listFiles { f -> f.name.startsWith(old) }.orEmpty()
+            File(ctx.cacheDir, name).listFiles { f -> f.name.startsWith(old) && (sameName || !f.name.endsWith(KEPT)) }.orEmpty()
                 .forEach { f -> runCatching { f.copyTo(File(f.parentFile, new + f.name.removePrefix(old)), overwrite = true) } }
         }
         val info = memory[from.path]?.takeIf { (key) -> key == old }?.second ?: return
@@ -101,6 +120,12 @@ object MediaInfo {
         val dir = File(ctx.cacheDir, "artwork").apply { mkdirs() }
         val art = File(dir, "$key.jpg")
         val none = File(dir, "$key.none")
+        val name = MediaFiles.baseName(file.name)
+        val kept = File(dir, key + KEPT)
+        // Not without the art or the note that there is none: Android can delete any file in the cache.
+        if (art.exists() || none.exists()) runCatching { Json.decodeFromString<Kept>(kept.readText()) }.getOrNull()?.let {
+            return Info(it.title ?: name, it.artist, it.durationMs, art.takeIf { f -> f.exists() }, it.quality)
+        }
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(file.path)
@@ -109,10 +134,15 @@ object MediaInfo {
                 val bmp = art(r, file, ART_PX)
                 if (bmp != null) save(bmp, art) else none.createNewFile()
             }
-            return Info(tags.title, tags.artist, tags.lengthMs, art.takeIf { it.exists() }, quality(file, r, tags.lengthMs))
+            val quality = quality(file, r, tags.lengthMs)
+            // Without the quality something went wrong, which may not happen again.
+            if (quality != null) runCatching {
+                kept.writeText(Json.encodeToString(Kept(tags.title.takeIf { it != name }, tags.artist, tags.lengthMs, quality)))
+            }
+            return Info(tags.title, tags.artist, tags.lengthMs, art.takeIf { it.exists() }, quality)
         } catch (_: Exception) {
             // Unreadable or not really media: show the file name and the folder icon.
-            return Info(MediaFiles.baseName(file.name), null, 0L, art.takeIf { it.exists() })
+            return Info(name, null, 0L, art.takeIf { it.exists() })
         } finally {
             runCatching { r.release() }
         }
