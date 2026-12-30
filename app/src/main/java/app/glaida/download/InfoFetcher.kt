@@ -20,6 +20,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import java.net.URI
+import kotlin.math.roundToInt
 
 /** A text that is only an email address. archive.org names the uploader by theirs. Read by Kotlin and by yt-dlp (Python). */
 internal const val EMAIL_PATTERN = """[^@\s]+@[^@\s]+\.[^@\s]+"""
@@ -56,8 +57,6 @@ object InfoFetcher {
 
     /** Looks the URL up without downloading. Playlists are flattened so this stays fast. [processId] lets it be canceled. */
     suspend fun fetch(ctx: Context, url: String, s: Settings, processId: String? = null): MediaInfo {
-        // Only the stream list needs every format.
-        if (s[P.formatSelection]) return lookUp(ctx, url, s, processId, quick = false)
         return try {
             lookUp(ctx, url, s, processId, quick = true)
         } catch (e: YoutubeDLException) {
@@ -119,6 +118,23 @@ object InfoFetcher {
         return (all.firstOrNull { (it.num("width") ?: 0) >= 320 } ?: all.lastOrNull())?.str("url") ?: e.str("thumbnail")
     }
 
+    private fun format(id: String, f: JsonObject, seconds: Double): FormatInfo {
+        fun real(k: String) = (f[k] as? JsonPrimitive)?.doubleOrNull?.takeIf { it > 0 }
+        val vcodec = f.str("vcodec")
+        val kbps = (if (vcodec == "none") real("abr") else null) ?: real("tbr") ?: 0.0
+        val size = f.num("filesize") ?: 0
+        return FormatInfo(
+            id = id, ext = f.str("ext") ?: "", vcodec = vcodec, acodec = f.str("acodec"),
+            width = real("width")?.toInt() ?: 0, height = real("height")?.toInt() ?: 0, fps = real("fps")?.roundToInt() ?: 0,
+            hdr = f.str("dynamic_range").let { it != null && it != "SDR" },
+            kbps = kbps.roundToInt(), sampleRate = real("asr")?.toInt() ?: 0, channels = real("audio_channels")?.toInt() ?: 0,
+            language = f.str("language"), note = f.str("format_note") ?: "",
+            // A kilobit per second is 125 bytes.
+            sizeBytes = if (size > 0) size else f.num("filesize_approx")?.takeIf { it > 0 } ?: (seconds * kbps * 125).toLong(), sizeGuessed = size <= 0,
+            inParts = f.str("protocol")?.startsWith("m3u8") == true, preference = f.num("preference")?.toInt(),
+        )
+    }
+
     internal fun parse(url: String, o: JsonObject): MediaInfo {
         val isPlaylist = o.str("_type") == "playlist"
         val entries = if (isPlaylist) {
@@ -136,16 +152,7 @@ object InfoFetcher {
             ((o["formats"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { f ->
                 val fo = f as? JsonObject ?: return@mapNotNull null
                 val id = fo.str("format_id") ?: return@mapNotNull null
-                if (fo.str("protocol")?.startsWith("m3u8") == true && fo.str("vcodec") == null) return@mapNotNull null
-                FormatInfo(
-                    id = id,
-                    ext = fo.str("ext") ?: "",
-                    resolution = fo.str("resolution") ?: fo.str("format_note") ?: "",
-                    vcodec = fo.str("vcodec") ?: "none",
-                    acodec = fo.str("acodec") ?: "none",
-                    sizeBytes = fo.num("filesize") ?: fo.num("filesize_approx") ?: 0,
-                    note = fo.str("format_note") ?: "",
-                )
+                format(id, fo, (o["duration"] as? JsonPrimitive)?.doubleOrNull ?: 0.0)
             }.filter { it.hasVideo || it.hasAudio }
         } else emptyList()
         return MediaInfo(

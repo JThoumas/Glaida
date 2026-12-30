@@ -44,12 +44,16 @@ class ShortRouteTest {
         assertFalse(fits("not a link"))
     }
 
-    @Test fun `not with cookies, a custom command or streams the user asked for`() {
+    @Test fun `not with cookies, a custom command or a format of the user's own`() {
         assertFalse(fits(s = settings(P.cookies.key to true)))
         assertFalse(fits(o = opts(type = "command")))
-        assertFalse(fits(o = opts(formatId = "258")))
         assertFalse(fits(s = settings(P.customFormat.key to true, P.customFormatValue.key to "258")))
         assertFalse(fits(s = settings(P.formatSorting.key to true, P.formatSortingValue.key to "channels")))
+    }
+
+    @Test fun `a stream from the list takes it too`() {
+        assertTrue(fits(o = opts(formatId = "251")))
+        assertTrue(fits(o = opts("video", formatId = "137+ba/137")))
     }
 
     @Test fun `a custom format that is off or empty doesn't matter`() {

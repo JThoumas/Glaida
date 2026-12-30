@@ -51,10 +51,10 @@ object RequestBuilder {
         r.addOption("--newline")
         r.addOption("--no-mtime")                    // keeps "date added" sensible in Poweramp
         r.addOption("-P", o.destinationPath)
-        r.addOption("-P", "temp:${temp.absolutePath}") // partial files never land in the music folder
         r.applyNetwork(ctx, s)
 
         if (o.type == "command") {
+            r.addOption("-P", "temp:${temp.absolutePath}")
             r.addOption("--print", "after_move:filepath")
             RequestBuilder.tokenize(o.commandTemplate.orEmpty()).let { if (it.isNotEmpty()) r.addCommands(it) }
             return r
@@ -119,7 +119,11 @@ object RequestBuilder {
             )
         }
 
-        if (o.isAudio) applyAudio(r, o, s) else applyVideo(r, o, s)
+        if (o.isAudio) applyAudio(r, o, s) else applyVideo(r, url, o, s)
+        // Partial files never land in the music folder. Each choice of streams has its own place, because the files of two streams can
+        // have the same name, and yt-dlp would go on with the rest of the other one.
+        val streams = Integer.toHexString(listOf("-f", "-S").map(r::getOption).hashCode())
+        r.addOption("-P", "temp:${File(temp, streams).absolutePath}")
 
         // In one option, because yt-dlp only counts the last one for a site.
         val youtube = listOfNotNull(
@@ -144,6 +148,8 @@ object RequestBuilder {
     internal fun playlistDir(o: DownloadOptions, s: Settings, isPlaylist: Boolean): Int? =
         if (isPlaylist && o.downloadPlaylist && o.playlistSubfolder) (if (s[P.subdirExtractor]) 1 else 0) else null
 
+    // What these two take without a format of the user's own, Streams works out for the options.
+
     private fun applyAudio(r: YoutubeDLRequest, o: DownloadOptions, s: Settings) {
         r.addOption("-x")
         val custom = s[P.customFormat] && s[P.customFormatValue].isNotBlank()
@@ -156,8 +162,6 @@ object RequestBuilder {
         }
         if (s[P.formatSorting] && s[P.formatSortingValue].isNotBlank()) {
             r.addOption("-S", s[P.formatSortingValue].trim())
-        } else if (o.audioConvert == "none" && o.audioQuality.isNotBlank()) {
-            r.addOption("-S", "abr~${o.audioQuality}")
         }
         if (o.audioConvert != "none") {
             r.addOption("--audio-format", o.audioConvert)
@@ -166,11 +170,12 @@ object RequestBuilder {
         }
     }
 
-    private fun applyVideo(r: YoutubeDLRequest, o: DownloadOptions, s: Settings) {
+    private fun applyVideo(r: YoutubeDLRequest, url: String, o: DownloadOptions, s: Settings) {
         val compat = s[P.videoPreference] == "compat"
         val h = o.videoQuality.toIntOrNull()
         val hf = if (h != null) "[height<=?$h]" else ""
         val av1 = if (!s[P.av1Hardware] && !compat) "[vcodec!*=av01]" else ""
+        val apart = if (ShortRoute.isYouTube(url)) "[format_id!=${Streams.YOUTUBE_WHOLE}]" else ""
         val audioPart = if (s[P.mergeMultiAudio]) "mergeall[vcodec=none]" else "ba"
         if (s[P.mergeMultiAudio]) r.addOption("--audio-multistreams")
 
@@ -178,7 +183,7 @@ object RequestBuilder {
             !o.formatId.isNullOrBlank() -> o.formatId
             s[P.customFormat] && s[P.customFormatValue].isNotBlank() -> s[P.customFormatValue].trim()
             o.videoQuality == "worst" -> "wv*+wa/w"
-            else -> "bv*$hf$av1+$audioPart/b$hf"
+            else -> "bv*$apart$hf$av1+$audioPart/b$hf"
         }
         r.addOption("-f", fmt)
 

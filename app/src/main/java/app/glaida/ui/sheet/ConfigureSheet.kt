@@ -82,7 +82,10 @@ import app.glaida.download.InfoFetcher
 import app.glaida.download.MediaInfo
 import app.glaida.download.PlaylistChoice
 import app.glaida.download.PlaylistSync
+import app.glaida.download.ShortRoute
+import app.glaida.download.Streams
 import app.glaida.download.Target
+import app.glaida.download.isSingleVideo
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
@@ -205,7 +208,9 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var clipStart by rememberSaveable { mutableStateOf("") }
     var clipEnd by rememberSaveable { mutableStateOf("") }
     var vFormat by rememberSaveable { mutableStateOf<String?>(null) }
+    var vSound by rememberSaveable { mutableStateOf<String?>(null) }
     var aFormat by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosingQuality by rememberSaveable { mutableStateOf(false) }
     var command by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(st[P.sheetAdvanced]) }
     var addFolder by remember { mutableStateOf(false) }
@@ -232,10 +237,12 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     val latestChoice by rememberUpdatedState(chosenSongs)
     LaunchedEffect(playlist, checkingLyrics, starting) { if (checkingLyrics && !starting) lyricsCheck.run({ latestChoice }) }
     val growth = remember { Growth() }
-    /** Closes the sheet, and the list of songs with it if that's open. */
+    val qualityGrowth = remember { Growth(middle = true) }
+    /** Closes the sheet, and the list of songs or streams with it if that's open. */
     suspend fun leave() {
         coroutineScope {
             launch { growth.leave() }
+            launch { qualityGrowth.leave() }
             sheetState.hide()
         }
         onQueued()
@@ -280,29 +287,38 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     val unlinked = choosable && !allChosen && chosen.isNotEmpty() && keepLinked && firstChoice.size == info!!.entries.size &&
         clipStart.isBlank() && clipEnd.isBlank() && !st[P.privateMode] && PlaylistSync.canLink(info!!)
 
+    // The streams of a single song or video, and what is saved of them.
+    val formats = info?.takeIf { type != "command" && !it.isPlaylist }?.formats.orEmpty()
+    val wish = Streams.Wish(url, type == "audio", vq, af, ac, st.snapshot)
+    val video = vFormat.takeIf { type == "video" }
+    val sound = if (type == "video") vSound else aFormat
+    val part = clipStart.isNotBlank() || clipEnd.isNotBlank()
+    fun about(pick: Streams.Pick?) = when {
+        pick != null -> saved(pick, wish, aq, part)
+        wish.custom -> "By your custom format or sorting"
+        else -> "The best there is"
+    }
+    val quality = remember(formats, wish, video, sound, aq, part) { about(Streams.choose(formats, wish, video, sound)) }
+    // It has its place already while a link that can't be a playlist is looked up.
+    val showQuality = formats.isNotEmpty() || (loading && type != "command" && isSingleVideo(url))
+
     fun start() {
         if (starting) return
         val d = dests.firstOrNull() ?: return
         starting = true
-        val formatId = when {
-            type == "video" && vFormat != null -> vFormat + (aFormat?.let { "+$it" } ?: "+ba/b")
-            type == "video" && aFormat != null -> "bv*+$aFormat"
-            type == "audio" && aFormat != null -> aFormat
-            else -> null
-        }
         // Someone who doesn't want whole playlists gets the video of the link as if it had no playlist.
         val onlyVideo = !st[P.playlist] && !allChosen && chosen == firstChoice
         // Without the playlist, such as right after turning the phone, what was chosen before still counts.
-        val part = if (info == null) picked.takeIf { type != "command" } else chosen.takeUnless { allChosen || onlyVideo }
+        val items = if (info == null) picked.takeIf { type != "command" } else chosen.takeUnless { allChosen || onlyVideo }
         val opts = DownloadOptions(
             type = type, destinationId = d.id, destinationName = d.name, destinationPath = d.path,
             playlistSubfolder = d.playlistSubfolder,
             saveThumbnail = saveThumb, embedThumbnail = embedThumb, sponsorBlock = sponsor, subtitles = subs,
             videoQuality = vq, audioFormat = af, audioConvert = ac, audioQuality = aq,
-            downloadPlaylist = if (info == null) st[P.playlist] || part != null else isPlaylist && !onlyVideo,
-            playlistItems = part?.let(PlaylistChoice::ranges),
+            downloadPlaylist = if (info == null) st[P.playlist] || items != null else isPlaylist && !onlyVideo,
+            playlistItems = items?.let(PlaylistChoice::ranges),
             clipStart = clipStart.ifBlank { null }, clipEnd = clipEnd.ifBlank { null },
-            formatId = formatId,
+            formatId = if (type == "command") null else Streams.request(formats, wish, video, sound),
             commandTemplate = if (type == "command") command else null, getLyrics = lyrics,
         ).savedTo(dests.map(::Target))
         val (kind, ids) = type to dests.map { it.id }
@@ -447,6 +463,12 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 }
             }
 
+            if (showQuality) QualityRow(
+                if (formats.isEmpty()) "Looking up…" else quality,
+                Modifier.onGloballyPositioned(qualityGrowth::lineIsAt)
+                    .clickable(enabled = formats.isNotEmpty(), onClickLabel = "Choose") { behind.clearFocus(); choosingQuality = true },
+            )
+
             // --- advanced
             if (type != "command") {
                 Row(
@@ -458,20 +480,13 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 }
                 AnimatedVisibility(advanced) {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                        if (type == "audio") AudioChoices(af, { af = it }, ac, { ac = it }, aq, { aq = it }) else VideoChoices(vq) { vq = it }
+                        // The list of streams takes the place of the preferred format.
+                        if (type == "audio") AudioChoices(af.takeUnless { showQuality }, { af = it }, ac, { ac = it }, aq, { aq = it })
+                        else VideoChoices(vq) { vq = it; vFormat = null }
                         Labeled("Download only a part") {
                             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                                 OutlinedTextField(clipStart, { clipStart = it }, label = { Text("From") }, placeholder = { Text("0:30") }, singleLine = true, modifier = Modifier.weight(1f))
                                 OutlinedTextField(clipEnd, { clipEnd = it }, label = { Text("To") }, placeholder = { Text("2:00") }, singleLine = true, modifier = Modifier.weight(1f))
-                            }
-                        }
-                        val formats = info?.formats.orEmpty()
-                        if (st[P.formatSelection] && formats.isNotEmpty() && !isPlaylist) {
-                            if (type == "video") Labeled("Video stream") {
-                                FormatList(formats.filter { it.hasVideo }, vFormat) { vFormat = if (vFormat == it) null else it }
-                            }
-                            Labeled("Audio stream") {
-                                FormatList(formats.filter { it.hasAudio && !it.hasVideo }, aFormat) { aFormat = if (aFormat == it) null else it }
                             }
                         }
                     }
@@ -501,6 +516,17 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
             ChooseSongsPage(
                 info!!, chosen, before ?: chosen, noun, songStatus, if (canCheckLyrics) lyricsCheck.results else null, download,
                 onChoose = { picked = it }, onClose = close,
+            )
+        }
+    }
+
+    if (choosingQuality && formats.isNotEmpty()) {
+        val color = BottomSheetDefaults.ContainerColor
+        GrowingPage(qualityGrowth, color, onClosed = { choosingQuality = false }, line = { QualityRow(quality, Modifier.background(color)) }) { close ->
+            QualityPage(
+                formats, type == "audio", video, sound, remember(formats, wish, aq, part) { about(Streams.suggest(formats, wish)) }, quality,
+                moreSurround = ShortRoute.isYouTube(url), download,
+                onChoose = { v, s -> if (type == "video") { vFormat = v; vSound = s } else aFormat = s }, onClose = close,
             )
         }
     }
@@ -540,26 +566,6 @@ private fun MediaHeader(info: MediaInfo) {
                 if (info.isPlaylist) "${info.entries.size} items" else null,
             ).joinToString(" · ")
             if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun FormatList(formats: List<app.glaida.download.FormatInfo>, selected: String?, onPick: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().height(160.dp).verticalScroll(rememberScrollState())) {
-        formats.forEach { f ->
-            Row(
-                Modifier.fillMaxWidth().clickable { onPick(f.id) }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "${f.id} · ${f.ext} · ${f.resolution.ifBlank { f.note }} · ${if (f.hasVideo) f.vcodec.substringBefore('.') else f.acodec.substringBefore('.')}" +
-                        if (f.sizeBytes > 0) " · ${Storage.humanSize(f.sizeBytes)}" else "",
-                    Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                    color = if (f.id == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                )
-                if (f.id == selected) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-            }
         }
     }
 }

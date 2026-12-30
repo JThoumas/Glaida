@@ -41,10 +41,10 @@ import app.glaida.ui.sheet.VideoChoices
 import kotlinx.coroutines.launch
 
 /**
- * What a sync downloads, such as "Audio · M4A · 256 kbps · lyrics". A [customFormat] or [customSorting] in the settings goes
- * before the format or quality of a song that isn't converted (see RequestBuilder), so those aren't mentioned then.
+ * What a sync downloads, such as "Audio · MP3 · 256 kbps · lyrics". A [customFormat] in the settings goes before the format of a
+ * song that isn't converted (see RequestBuilder), so that isn't mentioned then. A bitrate only counts for one that is.
  */
-internal fun syncSummary(o: DownloadOptions, customFormat: Boolean, customSorting: Boolean): String {
+internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): String {
     val converted = o.isAudio && o.audioConvert != "none"
     val format = when {
         converted -> o.audioConvert.uppercase()
@@ -58,8 +58,8 @@ internal fun syncSummary(o: DownloadOptions, customFormat: Boolean, customSortin
         if (o.isAudio) "Audio" else "Video",
         format,
         when {
-            !o.isAudio || (customSorting && !converted) -> null
-            o.audioQuality.isBlank() -> if (customFormat && !converted) null else "Original"
+            !converted -> null
+            o.audioQuality.isBlank() -> "Original"
             else -> "${o.audioQuality} kbps"
         },
         if (o.isAudio && o.getLyrics) "lyrics" else null,
