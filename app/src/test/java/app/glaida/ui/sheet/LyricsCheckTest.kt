@@ -10,6 +10,8 @@ import app.glaida.download.LyricsResult.Failed
 import app.glaida.download.LyricsResult.None
 import app.glaida.download.LyricsResult.Saved
 import app.glaida.download.PlaylistEntry
+import app.glaida.download.RecentLyrics
+import app.glaida.download.hasLyrics
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -24,6 +26,7 @@ class LyricsCheckTest {
         PlaylistEntry(index, "Song $index", 200, song = Song("Song $index", "The Lamps", 200_000).takeIf { song })
     private val four = (1..4).map { entry(it) }
     private val asked = mutableListOf<String>()
+    private val recent = RecentLyrics()
 
     /** Has lyrics for every song but the third. */
     private fun answer(query: String): Answer {
@@ -32,75 +35,71 @@ class LyricsCheckTest {
         return Answer.Results(if (asked.last() == "3") emptyList() else listOf(Found(title, "The Lamps", 200_000, "words", Lyrics.parse("words")!!)))
     }
 
-    private fun status(chosen: List<PlaylistEntry>, vararg results: Pair<Int, LyricsResult>, asked: Set<Int> = emptySet()) = lyricsStatus(chosen, mapOf(*results), asked)
+    private suspend fun LyricsCheck.run(chosen: List<PlaylistEntry>) = run({ chosen }, { answer(it) }, recent)
+    private fun status(chosen: List<PlaylistEntry>, vararg results: Pair<Int, LyricsResult>) = lyricsStatus(chosen, LyricsCheck(mapOf(*results)))
 
-    @Test fun `checks only the songs it was asked for`() = runTest {
+    @Test fun `another choice only checks songs that weren't checked yet`() = runTest {
         val check = LyricsCheck()
-        check.run(four) { answer(it) }
-        assertEquals(emptyList<String>(), asked)
-        check.start(setOf(2, 3))
-        check.run(four) { answer(it) }
-        assertEquals(listOf("2", "3"), asked)
+        check.run(four.subList(1, 3))
         assertEquals(mapOf(2 to Saved, 3 to None), check.results)
-        assertEquals(emptySet<Int>(), check.asked)
+        check.run(four.take(3))
+        check.run(four.take(1))
+        assertEquals(listOf("2", "3", "1"), asked)
     }
 
-    @Test fun `shows each result right away, and keeps them when it's stopped`() = runTest {
+    @Test fun `follows the choice while it runs`() = runTest {
         val check = LyricsCheck()
-        check.start(setOf(1, 2, 3, 4))
-        val job = launch { check.run(four) { if (it.endsWith("3")) awaitCancellation() else answer(it) } }
+        var chosen = four.take(2)
+        // Another one is chosen during the first request, and one that wasn't checked yet isn't any more.
+        check.run({ chosen }, { q -> answer(q).also { chosen = listOf(four[0], four[3]) } }, recent)
+        assertEquals(listOf("1", "4"), asked)
+    }
+
+    @Test fun `keeps each result when it's stopped, and goes on from there`() = runTest {
+        val check = LyricsCheck()
+        val job = launch { check.run({ four }, { if (it.endsWith("3")) awaitCancellation() else answer(it) }, recent) }
         testScheduler.runCurrent()
-        assertEquals("Checking for lyrics… 3 of 4", lyricsStatus(four, check.results, check.asked).progress)
-        check.stop()
+        assertEquals("checking lyrics 3 of 4", lyricsStatus(four, check))
         job.cancelAndJoin()
         assertEquals(mapOf(1 to Saved, 2 to Saved), check.results)
-        assertEquals("Check 2 more for lyrics", lyricsStatus(four, check.results, check.asked).check)
+        // Also after the phone was turned.
+        val saved = with(LyricsCheck.Saver) { SaverScope { true }.save(check) }!!
+        val after = LyricsCheck.Saver.restore(saved)!!
+        after.run(four)
+        assertEquals(listOf("1", "2", "3", "4"), asked)
+        assertEquals("3 with lyrics", lyricsStatus(four, after))
     }
 
-    @Test fun `goes on where it was after the phone was turned`() = runTest {
-        val saved = with(LyricsCheck.Saver) { SaverScope { true }.save(LyricsCheck(mapOf(1 to Saved, 3 to None, 7 to Failed), setOf(1, 3, 4))) }!!
-        val check = LyricsCheck.Saver.restore(saved)!!
-        assertEquals(setOf(1, 3, 4), check.asked)
-        assertEquals(mapOf(1 to Saved, 3 to None, 7 to Failed), check.results)
-        check.run(four) { answer(it) }
-        assertEquals(listOf("4"), asked)
-        assertEquals(mapOf(1 to Saved, 3 to None, 7 to Failed, 4 to Saved), check.results)
-    }
-
-    @Test fun `songs it doesn't get to can be tried again`() = runTest {
+    @Test fun `gives up when LRCLIB can't be reached, until it's asked to try again`() = runTest {
         val check = LyricsCheck()
-        check.start(setOf(1, 2, 3, 4))
-        check.run(four) { Answer.Failed("No") }
-        val status = lyricsStatus(four, check.results, check.asked)
-        assertEquals(LyricsStatus(check = "Couldn't check 4 songs. Try again", open = setOf(1, 2, 3, 4)), status)
-        check.start(status.open)
-        check.run(four) { answer(it) }
-        assertEquals(LyricsStatus(found = "3 of 4 songs have lyrics"), lyricsStatus(four, check.results, check.asked))
+        var requests = 0
+        check.run({ four + entry(5, song = false) }, { requests++; Answer.Failed("No") }, recent)
+        assertEquals(2, requests)
+        assertEquals("couldn't check lyrics", lyricsStatus(four, check))
+        check.retry()
+        check.run(four)
+        assertEquals("3 with lyrics", lyricsStatus(four, check))
     }
 
-    @Test fun `offers to check the chosen songs`() {
-        assertEquals(LyricsStatus(check = "Check 4 songs for lyrics", open = setOf(1, 2, 3, 4)), status(four))
-        assertEquals("Check 1 song for lyrics", status(four.take(1)).check)
-        assertEquals(LyricsStatus(), status(emptyList()))
+    @Test fun `the download has what the check found`() = runTest {
+        LyricsCheck().run(four)
+        assertEquals(Saved, hasLyrics(Song("Song 1 (Official Audio)", "The Lamps - Topic", 200_900), { error("Asked again") }, recent))
     }
 
-    @Test fun `counts only the chosen songs`() {
-        val results = arrayOf(1 to Saved, 2 to Saved, 3 to None)
-        assertEquals(LyricsStatus(found = "2 of 3 songs have lyrics"), status(four.take(3), *results))
-        assertEquals(LyricsStatus(found = "1 of 2 songs has lyrics"), status(four.subList(1, 3), *results))
-        assertEquals(LyricsStatus("2 of 3 checked songs have lyrics", check = "Check 1 more for lyrics", open = setOf(4)), status(four, *results))
+    @Test fun `says what's known about the chosen songs`() {
+        assertEquals("checking lyrics 1 of 4", status(four))
+        assertEquals("checking lyrics 3 of 4", status(four, 1 to Saved, 2 to None))
+        assertEquals("2 with lyrics", status(four.take(3), 1 to Saved, 2 to Saved, 3 to None, 4 to Saved))
+        assertEquals("none with lyrics", status(four.take(1), 1 to None))
+        assertEquals("1 with lyrics, 2 not checked", status(four, 1 to Saved, 2 to None, 3 to Failed, 4 to Failed))
+        assertEquals("couldn't check lyrics", status(four.take(2), 1 to Failed, 2 to Failed))
+        assertEquals(null, status(emptyList()))
     }
 
     @Test fun `a song without a length isn't one without lyrics`() {
         val gone = entry(5, song = false)
-        assertEquals(LyricsStatus(check = "Check 4 songs for lyrics", open = setOf(1, 2, 3, 4)), status(four + gone))
-        assertEquals("1 of 1 songs has lyrics · can't check 1", status(listOf(four[0], gone), 1 to Saved).found)
-        assertEquals(LyricsStatus(found = "Can't check 1 song for lyrics"), status(listOf(gone)))
-    }
-
-    @Test fun `says how far it is`() {
-        assertEquals(LyricsStatus(progress = "Checking for lyrics… 1 of 4"), status(four, asked = setOf(1, 2, 3, 4)))
-        assertEquals("Checking for lyrics… 2 of 2", status(four, 1 to Saved, 2 to None, asked = setOf(1, 2)).progress)
-        assertEquals("Checking for lyrics…", status(four, asked = setOf(1)).progress)
+        assertEquals("checking lyrics 2 of 4", status(four + gone, 1 to Saved))
+        assertEquals("1 with lyrics, 1 not checked", status(listOf(four[0], gone), 1 to Saved))
+        assertEquals("couldn't check lyrics", status(listOf(gone)))
     }
 }

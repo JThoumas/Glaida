@@ -39,8 +39,8 @@ class FindLyricsTest {
 
     @Test fun `tells before a download whether a song has lyrics`() = runTest {
         val all = Answer.Results(listOf(found("Paper Boats"), found("Harbor", sec = 230)))
-        assertEquals(listOf(Saved, None), listOf(song("Paper Boats"), song("Harbor")).map { hasLyrics(it) { all } })
-        assertEquals(Failed, hasLyrics(song("Paper Boats")) { Answer.Failed("No") })
+        assertEquals(listOf(Saved, None), listOf(song("Paper Boats"), song("Harbor")).map { hasLyrics(it, { all }, RecentLyrics()) })
+        assertEquals(Failed, hasLyrics(song("Paper Boats"), { Answer.Failed("No") }, RecentLyrics()))
     }
 
     @Test fun `stops after two failures in a row`() = runTest {

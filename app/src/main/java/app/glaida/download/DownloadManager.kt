@@ -636,7 +636,7 @@ class DownloadManager(
             val texts = linkedMapOf<File, String>()
             var unsaved = emptySet<File>()
             val found = try {
-                findLyrics(open, { LrcLib.song(ctx, it) }, LrcLib::search, texts) { n ->
+                findLyrics(open, { LrcLib.song(ctx, it) }, LrcLib::search, texts, recent = RecentLyrics.shared) { n ->
                     val line = "Looking for lyrics…" + if (open.size > 1) " $n of ${open.size}" else ""
                     patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
                 }
