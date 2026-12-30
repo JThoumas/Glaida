@@ -68,9 +68,17 @@ internal fun lyricsText(songs: Collection<LyricsResult>): String? {
     }
 }
 
-/** With the [lyrics] of the new files, by path. [names] are the names of the files that yt-dlp told, by archive key. */
-internal fun List<TaskItem>.withLyrics(names: Map<String, String>, lyrics: Map<String, LyricsResult>): List<TaskItem> {
-    if (lyrics.isEmpty()) return this
-    val byName = lyrics.mapKeys { File(it.key).name }
-    return map { it.copy(lyrics = names[it.key]?.let(byName::get)) }
+/** With their files among the [paths] that lyrics were looked for. [names] are the names of the files that yt-dlp told, by archive key. */
+internal fun List<TaskItem>.withFiles(names: Map<String, String>, paths: Collection<String>): List<TaskItem> {
+    if (paths.isEmpty()) return this
+    val byName = paths.associateBy { File(it).name }
+    return map { it.copy(file = names[it.key]?.let(byName::get)) }
+}
+
+/** These downloads after the song at [path] got lyrics, or lost them if it [has] none now. */
+internal fun List<TaskState>.withLyrics(path: String, has: Boolean): List<TaskState> = map { t ->
+    // Shared storage ignores case.
+    val known = t.lyrics.keys.firstOrNull { it.equals(path, ignoreCase = true) } ?: return@map t
+    // One that couldn't be looked up is still open.
+    if (!has && t.lyrics[known] != LyricsResult.Saved) t else t.copy(lyrics = t.lyrics + (known to if (has) LyricsResult.Saved else LyricsResult.None))
 }

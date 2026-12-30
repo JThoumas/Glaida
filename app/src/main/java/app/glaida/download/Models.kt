@@ -135,13 +135,13 @@ enum class LyricsResult { Saved, None, Failed }
 
 /**
  * One song or video of a playlist download. [index] is its place in the playlist, [key] its [PlaylistEntry.archiveKey], and
- * [lyrics] is null unless they were looked for.
+ * [file] its path in [TaskState.lyrics], or null if lyrics weren't looked for.
  */
 data class TaskItem(
     val index: Int, val title: String, val key: String?, val status: ItemStatus = ItemStatus.Waiting, val reason: String? = null,
-    val lyrics: LyricsResult? = null,
+    val file: String? = null,
 ) {
-    fun reset() = copy(status = ItemStatus.Waiting, reason = null, lyrics = null)
+    fun reset() = copy(status = ItemStatus.Waiting, reason = null, file = null)
 }
 
 data class TaskState(
@@ -170,14 +170,20 @@ data class TaskState(
     val files: List<String> = emptyList(),
     /** Those of the [files] that this download made. The others were there before. */
     val created: List<String> = emptyList(),
-    /** For a single song, if its lyrics were looked for. In a playlist, each of the [items] has its own. */
-    val lyrics: LyricsResult? = null,
+    /** What came of the songs whose lyrics were looked for, by the path of their first file. It changes when the user adds or removes some. */
+    val lyrics: Map<String, LyricsResult> = emptyMap(),
     /** The songs of a playlist. Empty until they're known. */
     val items: List<TaskItem> = emptyList(),
     /** [items] is every song it will try, and not only the ones that have started. */
     val itemsKnown: Boolean = false,
 ) {
     val active get() = status == TaskStatus.Queued || status == TaskStatus.Running
+
+    /** For a single song, if its lyrics were looked for. In a playlist, each of the [items] has its own. */
+    val ownLyrics get() = lyrics.entries.singleOrNull()?.takeIf { !isPlaylist && playlistId == null }
+
+    /** The [line], and how many songs have no lyrics. The card of a single song shows that with an icon instead. */
+    val said get() = listOfNotNull(line.ifEmpty { null }, if (ownLyrics == null) lyricsText(lyrics.values) else null).joinToString(" · ")
 
     /** The files that its card can delete. Not those that were there before, or that are only a guess after a command. */
     val deletable get() = if (active || options.type == "command") emptyList() else created
@@ -217,7 +223,7 @@ data class TaskState(
 
     /** The same from the start. What it made stays its own, because the next try finds that already there. */
     fun restarted() = copy(
-        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = null,
+        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = emptyMap(),
         items = if (itemsKnown) items.map(TaskItem::reset) else emptyList(),
     )
 }

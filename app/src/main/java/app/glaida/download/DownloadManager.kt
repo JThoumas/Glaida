@@ -276,6 +276,9 @@ class DownloadManager(
     /** Files got a new path, from the old one to the new one. */
     fun moved(paths: Map<String, String>) = change { it.moved(paths) }
 
+    /** The song at [path] got lyrics, or lost them if it [has] none now. */
+    fun lyricsChanged(path: String, has: Boolean) = change { it.withLyrics(path, has) }
+
     /** Also for the ones that have ended and are still to be told in a notification. */
     private fun change(how: (List<TaskState>) -> List<TaskState>) = synchronized(batch) {
         _tasks.update(how)
@@ -366,7 +369,7 @@ class DownloadManager(
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
                 title = info.title, progress = 100f,
-                line = PlaylistSync.line(result, task.existing, deleted, lyricsText(lyrics.values)), items = it.items.withLyrics(names, lyrics),
+                line = PlaylistSync.line(result, task.existing, deleted), lyrics = lyrics, items = it.items.withFiles(names, lyrics.keys),
             )
         }
     }
@@ -558,12 +561,10 @@ class DownloadManager(
         end(task.id) {
             val said = if (produced.isEmpty()) alreadyText(o.folders.map { f -> f.name }, copies.into, copies.failed.keys, failure != null)
             else savedText(produced.size, it.items, failure != null)
-            val one = lyrics.values.singleOrNull().takeIf { _ -> !it.isPlaylist }
             it.copy(
                 status = if (new.isEmpty()) TaskStatus.Skipped else TaskStatus.Done,
-                progress = 100f, lyrics = one, items = it.items.withLyrics(names, lyrics),
-                // For one song, the card shows them with an icon.
-                line = listOfNotNull(said, notCopiedText(found.size, copies.failed), if (one == null) lyricsText(lyrics.values) else null).joinToString(" · "),
+                progress = 100f, lyrics = lyrics, items = it.items.withFiles(names, lyrics.keys),
+                line = listOfNotNull(said, notCopiedText(found.size, copies.failed)).joinToString(" · "),
             )
         }
         dropDeleted(task.id, found, made = own + copies.files.values.flatten().map { it.path })
@@ -747,7 +748,7 @@ internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
     val paths = gone.mapTo(hashSetOf()) { it.lowercase() }
     fun List<String>.anyMedia() = any { MediaFiles.isMedia(File(it).name) }
     return mapNotNull { t ->
-        val left = t.copy(files = t.files.filter { it.lowercase() !in paths }, created = t.created.filter { it.lowercase() !in paths })
+        val left = t.copy(files = t.files.filter { it.lowercase() !in paths }, created = t.created.filter { it.lowercase() !in paths }, lyrics = t.lyrics.filterKeys { it.lowercase() !in paths })
         when {
             left.files.size == t.files.size -> t
             t.active -> left
@@ -761,8 +762,14 @@ internal fun List<TaskState>.without(gone: Set<String>): List<TaskState> {
 internal fun List<TaskState>.moved(paths: Map<String, String>): List<TaskState> {
     // Shared storage ignores case.
     val new = paths.mapKeys { it.key.lowercase() }
-    fun List<String>.moved() = map { new[it.lowercase()] ?: it }
-    return map { it.copy(files = it.files.moved(), created = it.created.moved()) }
+    fun String.moved() = new[lowercase()] ?: this
+    fun List<String>.moved() = map { it.moved() }
+    return map { t ->
+        t.copy(
+            files = t.files.moved(), created = t.created.moved(), lyrics = t.lyrics.mapKeys { it.key.moved() },
+            items = t.items.map { i -> i.copy(file = i.file?.moved()) },
+        )
+    }
 }
 
 /** The paths, in lowercase, of the files next to [file] that have its name, whatever their ending is. */

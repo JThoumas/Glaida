@@ -99,16 +99,16 @@ class FindLyricsTest {
 
     @Test fun `matches the files to the songs of the playlist`() {
         val names = mapOf("a" to "One.mp3", "b" to "Two.mp3", "c" to "There before.mp3")
-        val lyrics = mapOf("/m/List/One.mp3" to Saved, "/m/List/Two.mp3" to None, "/m/List/Unknown.mp3" to Failed)
+        val paths = listOf("/m/List/One.mp3", "/m/List/Two.mp3", "/m/List/Unknown.mp3")
         // One that the folder had already isn't looked up, and one without a key can't be told apart.
-        assertEquals(listOf(Saved, None, null, null), items.withLyrics(names, lyrics).map { it.lyrics })
+        assertEquals(listOf(paths[0], paths[1], null, null), items.withFiles(names, paths).map { it.file })
     }
 
     @Test fun `shows nothing when nobody asked`() {
-        assertEquals(items, items.withLyrics(mapOf("a" to "One.mp3"), emptyMap()))
+        assertEquals(items, items.withFiles(mapOf("a" to "One.mp3"), emptyList()))
     }
 
     @Test fun `a retry starts without results`() {
-        assertNull(items[0].copy(lyrics = Failed).reset().lyrics)
+        assertNull(items[0].copy(file = "/m/One.mp3").reset().file)
     }
 }
