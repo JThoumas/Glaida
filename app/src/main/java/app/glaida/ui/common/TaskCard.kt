@@ -211,7 +211,7 @@ private fun ItemRow(item: TaskItem) {
 }
 
 @Composable
-private fun LyricsIcon(result: LyricsResult, description: String?) =
+internal fun LyricsIcon(result: LyricsResult, description: String?) =
     if (result == LyricsResult.Saved) StatusIcon(Icons.Rounded.Check, description, MaterialTheme.colorScheme.success)
     else StatusIcon(Icons.Rounded.Close, description, MaterialTheme.colorScheme.onSurfaceVariant)
 

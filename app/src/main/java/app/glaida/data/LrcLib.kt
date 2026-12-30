@@ -60,7 +60,7 @@ object LrcLib {
     const val MAX_TEXT = 100_000
     private const val SAME_LENGTH_MS = 2000
     /** LRCLIB asks for requests one after another, with a pause between them. */
-    private const val PAUSE_MS = 300L
+    private const val PAUSE_MS = 500L
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     private val lock = Mutex()

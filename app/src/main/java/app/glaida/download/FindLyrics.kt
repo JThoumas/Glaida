@@ -2,6 +2,7 @@ package app.glaida.download
 
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
+import app.glaida.download.RecentLyrics.Lookup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.io.File
@@ -15,43 +16,43 @@ private const val MAX_WAIT_MS = 120_000L
 /**
  * Looks for the lyrics of [songs], one after another, and takes only clear matches, because nobody checks them. After two
  * failures in a row it stops, so that a long playlist doesn't wait for a site that is down. [show] gets the number of the song.
- * The lyrics go into [texts] right away, so the ones found so far are there when it's canceled.
+ * The lyrics go into [texts] right away, so the ones found so far are there when it's canceled. [onResult] gets what came of each
+ * song that was looked up, as soon as it's known. What [recent] has isn't asked for again.
  */
 internal suspend fun <T> findLyrics(
     songs: List<T>, about: suspend (T) -> LrcLib.Song, search: suspend (String) -> Answer,
-    texts: MutableMap<T, String> = linkedMapOf(), show: (Int) -> Unit = {},
+    texts: MutableMap<T, String> = linkedMapOf(), onResult: (T, LyricsResult) -> Unit = { _, _ -> }, recent: RecentLyrics = RecentLyrics(),
+    show: (Int) -> Unit = {},
 ): FoundLyrics<T> {
     // Also for the ones it doesn't get to.
     val results = songs.associateWithTo(linkedMapOf()) { LyricsResult.Failed }
+    fun result(song: T, result: LyricsResult) { results[song] = result; onResult(song, result) }
     var inARow = 0
     for ((i, song) in songs.withIndex()) {
         if (inARow == 2) break
         show(i + 1)
         // One file that can't be read says nothing about the others.
-        val known = try { about(song) } catch (e: CancellationException) { throw e } catch (_: Exception) { continue }
-        if (!LrcLib.canMatch(known)) { results[song] = LyricsResult.None; continue }
-        val query = LrcLib.query(known)
-        var answer = search(query)
-        if (answer is Answer.Failed && answer.waitMs in 1..MAX_WAIT_MS) {
-            delay(answer.waitMs)
-            answer = search(query)
+        val known = try { about(song) } catch (e: CancellationException) { throw e } catch (_: Exception) { result(song, LyricsResult.Failed); continue }
+        if (!LrcLib.canMatch(known)) { result(song, LyricsResult.None); continue }
+        var found = recent.lookUp(known, search)
+        if (found is Lookup.Failed && found.waitMs in 1..MAX_WAIT_MS) {
+            delay(found.waitMs)
+            found = recent.lookUp(known, search)
         }
-        when (answer) {
-            is Answer.Failed -> inARow++
-            is Answer.Results -> {
-                inARow = 0
-                val (list, clear) = LrcLib.rank(known, answer.list)
-                if (clear > 0) texts[song] = list[0].text
-                results[song] = if (clear > 0) LyricsResult.Saved else LyricsResult.None
-            }
+        inARow = if (found is Lookup.Failed) inARow + 1 else 0
+        when (found) {
+            is Lookup.Failed -> result(song, LyricsResult.Failed)
+            is Lookup.None -> result(song, LyricsResult.None)
+            is Lookup.Found -> { texts[song] = found.text; result(song, LyricsResult.Saved) }
         }
     }
     return FoundLyrics(texts, results)
 }
 
-/** Whether a download of [song] would get lyrics. */
-internal suspend fun hasLyrics(song: LrcLib.Song, search: suspend (String) -> Answer = LrcLib::search): LyricsResult =
-    findLyrics(listOf(song), { it }, search).results.getValue(song)
+/** Whether a download of [song] would get lyrics. If so, they're in [recent] for it. */
+internal suspend fun hasLyrics(
+    song: LrcLib.Song, search: suspend (String) -> Answer = LrcLib::search, recent: RecentLyrics = RecentLyrics.shared,
+): LyricsResult = findLyrics(listOf(song), { it }, search, recent = recent).results.getValue(song)
 
 /** What a download says about the lyrics of its songs at its end, or null if all of them have some. */
 internal fun lyricsText(songs: Collection<LyricsResult>): String? {
