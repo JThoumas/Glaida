@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -50,6 +51,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +64,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.data.P
@@ -71,6 +75,8 @@ import app.glaida.data.Storage
 import app.glaida.data.db.CommandTemplate
 import app.glaida.data.db.Destination
 import app.glaida.download.DownloadOptions
+import app.glaida.download.LyricsResult
+import app.glaida.download.hasLyrics
 import app.glaida.download.ExistingSongs
 import app.glaida.download.InfoFetcher
 import app.glaida.download.MediaInfo
@@ -122,6 +128,22 @@ internal class SheetLink(url: String? = null) {
 @Composable
 internal fun rememberSheetLink(): SheetLink =
     rememberSaveable(saver = Saver(save = { link: SheetLink -> link.url.takeUnless { link.started } }, restore = { url: String -> SheetLink(url) })) { SheetLink() }
+
+/**
+ * Whether the open keyboard leaves so little of the window, as on a phone held sideways, that the download button would cover
+ * the field that is being filled in. The button is back once the keyboard is closed.
+ */
+@Composable
+private fun keyboardFillsWindow(): Boolean {
+    val density = LocalDensity.current
+    val window = LocalWindowInfo.current.containerSize.height
+    val keyboard = WindowInsets.ime
+    // The keyboard slides in, but only the answer matters here.
+    val fills by remember(density, window, keyboard) {
+        derivedStateOf { with(density) { keyboard.getBottom(this).let { it > 0 && (window - it).toDp() < 300.dp } } }
+    }
+    return fills
+}
 
 /**
  * Options for downloading [url]. [folder] is preselected when the sheet was opened from that folder to link a playlist.
@@ -187,6 +209,14 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     // Before a playlist is linked, its folders are checked for songs they already have. Unclear ones are asked about.
     var checking by remember { mutableStateOf(false) }
     var ask by remember { mutableStateOf<Ask?>(null) }
+    // Only while lyrics are asked for. A part of a song has another length, so it gets none.
+    val aboutLyrics = info?.song.takeIf { type == "audio" && lyrics && clipStart.isBlank() && clipEnd.isBlank() }
+    var foundLyrics by remember(info) { mutableStateOf<LyricsResult?>(null) }
+    LaunchedEffect(aboutLyrics) {
+        if (aboutLyrics == null || foundLyrics == LyricsResult.Saved || foundLyrics == LyricsResult.None) return@LaunchedEffect
+        foundLyrics = null
+        foundLyrics = hasLyrics(aboutLyrics)
+    }
     // Not this sheet's scope, which ends when it closes.
     fun rememberOptions(o: DownloadOptions) { app.appScope.launch { app.settings.remember(o) } }
     suspend fun startLinked(o: DownloadOptions) {
@@ -283,6 +313,14 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 if (type != "command") {
                     FileToggles(saveThumb, { saveThumb = it }, embedThumb, { embedThumb = it }, sponsor, { sponsor = it })
                     if (type == "video") SubtitlesToggle(subs) { subs = it } else LyricsToggle(lyrics) { lyrics = it }
+                    if (aboutLyrics != null) Hint(
+                        when (foundLyrics) {
+                            null -> "Looking for lyrics…"
+                            LyricsResult.Saved -> "LRCLIB has lyrics for this song"
+                            LyricsResult.None -> "No lyrics found for this song"
+                            LyricsResult.Failed -> "Couldn't check for lyrics"
+                        },
+                    )
                 }
                 if (choosable) Row(
                     Modifier.fillMaxWidth().clickable(onClickLabel = "Choose") { choosing = true }.heightIn(min = 48.dp).padding(vertical = 6.dp),
@@ -358,7 +396,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 }
             }
         }
-        Button(
+        if (!keyboardFillsWindow()) Button(
             onClick = {
                 val d = dests.firstOrNull() ?: return@Button
                 val formatId = when {

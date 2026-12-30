@@ -1,5 +1,6 @@
 package app.glaida.download
 
+import app.glaida.data.LrcLib
 import app.glaida.data.db.Destination
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -109,6 +110,11 @@ data class MediaInfo(
     val isPlaylist: Boolean,
     val entries: List<PlaylistEntry>,
     val formats: List<FormatInfo>,
+    /**
+     * The name of the song and who made it, as the downloaded file will have them. Null for a playlist, and if the length isn't
+     * known yet, because lyrics can't be looked up without it.
+     */
+    val song: LrcLib.Song? = null,
 )
 
 enum class TaskStatus { Queued, Running, Done, Skipped, Failed, Canceled }
@@ -120,7 +126,7 @@ enum class ItemStatus {
     val open get() = this == Waiting || this == Downloading
 }
 
-/** Whether a downloaded song has lyrics now. [None] if LRCLIB has no clear match, [Failed] if they couldn't be looked up or saved. */
+/** Whether a downloaded song has lyrics now, or would get some. [None] if LRCLIB has no clear match, [Failed] if they couldn't be looked up or saved. */
 enum class LyricsResult { Saved, None, Failed }
 
 /**
@@ -204,7 +210,7 @@ data class TaskState(
 
     /** The same from the start. What it made stays its own, because the next try finds that already there. */
     fun restarted() = copy(
-        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created,
+        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = null,
         items = if (itemsKnown) items.map(TaskItem::reset) else emptyList(),
     )
 }

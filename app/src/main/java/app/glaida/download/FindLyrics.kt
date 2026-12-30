@@ -49,6 +49,10 @@ internal suspend fun <T> findLyrics(
     return FoundLyrics(texts, results)
 }
 
+/** Whether a download of [song] would get lyrics. */
+internal suspend fun hasLyrics(song: LrcLib.Song, search: suspend (String) -> Answer = LrcLib::search): LyricsResult =
+    findLyrics(listOf(song), { it }, search).results.getValue(song)
+
 /** What a download says about the lyrics of its songs at its end, or null if all of them have some. */
 internal fun lyricsText(songs: Collection<LyricsResult>): String? {
     val without = songs.count { it == LyricsResult.None }

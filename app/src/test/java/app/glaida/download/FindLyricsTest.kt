@@ -37,6 +37,12 @@ class FindLyricsTest {
         assertEquals(emptyList<String>(), asked)
     }
 
+    @Test fun `tells before a download whether a song has lyrics`() = runTest {
+        val all = Answer.Results(listOf(found("Paper Boats"), found("Harbor", sec = 230)))
+        assertEquals(listOf(Saved, None), listOf(song("Paper Boats"), song("Harbor")).map { hasLyrics(it) { all } })
+        assertEquals(Failed, hasLyrics(song("Paper Boats")) { Answer.Failed("No") })
+    }
+
     @Test fun `stops after two failures in a row`() = runTest {
         val songs = listOf("One", "Two", "Three", "Four", "Five").map { song(it) }
         val f = find(*songs.toTypedArray()) { if ("Two" in it) Answer.Results(listOf(found("Two"))) else Answer.Failed("No") }
