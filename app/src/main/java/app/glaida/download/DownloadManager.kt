@@ -580,11 +580,12 @@ class DownloadManager(
     private suspend fun copyToOthers(task: TaskState, o: DownloadOptions, s: Settings, songs: List<String>, playlistDir: Int?): Copies {
         val id = task.id
         val files = hashMapOf<String, MutableList<File>>()
-        val into = linkedMapOf<Target, MutableList<String>>()
+        val into = linkedSetOf<String>()
         val failed = linkedMapOf<String, Int>()
         if (o.alsoTo.isEmpty()) return Copies(files, emptySet(), failed)
         val job = currentCoroutineContext().job
         val siblings = hashMapOf<File?, List<String>>()
+        val listed = historyFiles(songs.map(::File)).toSet()
         try {
             for (to in o.alsoTo) for ((i, path) in songs.withIndex()) {
                 val line = "Copying to ${to.name}…" + if (songs.size > 1) " ${i + 1} of ${songs.size}" else ""
@@ -592,23 +593,25 @@ class DownloadManager(
                 val song = File(path)
                 val copy = CopySongs.place(song, File(o.destinationPath), File(to.path), playlistDir.takeUnless { to.playlistSubfolder })
                 val near = siblings.getOrPut(song.parentFile) { song.parentFile?.list().orEmpty().toList() }
-                val outcome = fileWork.withLock { CopySongs.copy(song, copy, near) { job.isActive } }
+                val outcome = fileWork.withLock {
+                    CopySongs.copy(song, copy, near) { job.isActive }.also {
+                        // Before the copy can be moved, so its entry moves with it. Also after a cancel, because the copy stays.
+                        if (it == CopySongs.Outcome.Copied && song in listed) withContext(NonCancellable) { record(task, o, s, to, listOf(copy.path), listed.size > 1) }
+                    }
+                }
                 if (outcome == CopySongs.Outcome.Failed) failed.merge(to.name, 1, Int::plus)
                 else saved(id, listOf(copy.path), created = if (outcome == CopySongs.Outcome.Copied) listOf(copy.path) else emptyList())
                 if (outcome == CopySongs.Outcome.Copied) {
                     files.getOrPut(path) { mutableListOf() } += copy
-                    into.getOrPut(to) { mutableListOf() } += copy.path
+                    into += to.name
                 }
                 // Only now, because a copy that got done stays, also after a cancel.
                 job.ensureActive()
             }
         } finally {
-            if (into.isNotEmpty()) {
-                scanForMedia(into.values.flatten())
-                withContext(NonCancellable) { into.forEach { (to, new) -> record(task, o, s, to, new) } }
-            }
+            if (files.isNotEmpty()) scanForMedia(files.values.flatten().map { it.path })
         }
-        return Copies(files, into.keys.mapTo(linkedSetOf()) { it.name }, failed)
+        return Copies(files, into, failed)
     }
 
     /** The [files] are there before the download ends, so they can be deleted or moved while it still looks for lyrics. */
@@ -677,13 +680,13 @@ class DownloadManager(
         MediaScannerConnection.scanFile(ctx, all.toTypedArray(), null, null)
     }
 
-    /** Adds the files with the paths in [saved], which are all in the folder [to], to the history. */
-    private suspend fun record(task: TaskState, o: DownloadOptions, s: Settings, to: Target, saved: List<String>) {
+    /** Adds the files with the paths in [saved], which are all in the folder [to], to the history. For [several], see [historyItems]. */
+    private suspend fun record(task: TaskState, o: DownloadOptions, s: Settings, to: Target, saved: List<String>, several: Boolean = false) {
         if (s[P.privateMode]) return
         // yt-dlp may have told the title and the cover, and that it's a playlist, if this started from a bare link.
         val now = _tasks.value.firstOrNull { it.id == task.id } ?: task
         // One that was deleted while the others still downloaded doesn't belong in the history.
-        historyItems(now, o, to, saved.map(::File).filter { it.exists() }, System.currentTimeMillis()).forEach { db.history().insert(it) }
+        db.history().insertAll(historyItems(now, o, to, saved.map(::File).filter { it.exists() }, System.currentTimeMillis(), several))
     }
 
     private companion object {
@@ -695,16 +698,23 @@ class DownloadManager(
     }
 }
 
-/** The entries of the history for the [files] that [task] saved in the folder [to]. Only of this one, because the title depends on how many there are. */
-internal fun historyItems(task: TaskState, o: DownloadOptions, to: Target, files: List<File>, now: Long): List<HistoryItem> {
-    val mediaExt = setOf("mp3", "m4a", "opus", "ogg", "flac", "wav", "aac", "mp4", "mkv", "webm", "mov", "avi", "3gp")
-    val media = files.filter { it.extension.lowercase() in mediaExt }.ifEmpty { files.take(1) }
-    val several = media.size > 1 || task.isPlaylist
+private val mediaExt = setOf("mp3", "m4a", "opus", "ogg", "flac", "wav", "aac", "mp4", "mkv", "webm", "mov", "avi", "3gp")
+
+/** Those of the [files] of a download that the history lists: its songs and videos, or one file if it has none. */
+internal fun historyFiles(files: List<File>) = files.filter { it.extension.lowercase() in mediaExt }.ifEmpty { files.take(1) }
+
+/**
+ * The entries of the history for the [files] that [task] saved in the folder [to]. Each has the name of its file as the title
+ * if there are [several], which has to be told if [files] are only some of those that the download has.
+ */
+internal fun historyItems(task: TaskState, o: DownloadOptions, to: Target, files: List<File>, now: Long, several: Boolean = false): List<HistoryItem> {
+    val media = historyFiles(files)
+    val ownTitles = several || media.size > 1 || task.isPlaylist
     return media.map { f ->
         HistoryItem(
-            title = if (several) f.nameWithoutExtension else task.title,
+            title = if (ownTitles) f.nameWithoutExtension else task.title,
             url = task.url,
-            thumbnail = if (several) null else task.thumbnail,
+            thumbnail = if (ownTitles) null else task.thumbnail,
             filePath = f.path,
             destinationName = to.name,
             destinationId = to.id.takeIf { it > 0 },

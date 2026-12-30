@@ -187,6 +187,10 @@ interface HistoryDao {
     @Insert
     suspend fun insert(item: HistoryItem): Long
 
+    /** All of the [items] or, if one fails, none. */
+    @Insert
+    suspend fun insertAll(items: List<HistoryItem>)
+
     @Query("SELECT * FROM history WHERE destinationId = :id")
     suspend fun forDestination(id: Long): List<HistoryItem>
 

@@ -108,6 +108,16 @@ class SeveralFoldersTest {
         assertEquals(listOf("A" to null), historyItems(t, t.options, podcasts, inPodcasts, 5).map { it.title to it.thumbnail })
     }
 
+    @Test fun `a file of several has its own name in the history even if it's added alone`() {
+        val t = task().copy(thumbnail = "cover")
+        assertEquals(listOf("A" to null), historyItems(t, t.options, podcasts, listOf(File("/p/A.m4a")), 5, several = true).map { it.title to it.thumbnail })
+    }
+
+    @Test fun `the history lists songs and not their covers`() {
+        assertEquals(listOf(File("/p/A.m4a")), historyFiles(inPodcasts))
+        assertEquals(listOf(File("/p/A.jpg")), historyFiles(listOf(File("/p/A.jpg"), File("/p/B.jpg"))))
+    }
+
     @Test fun `a folder that isn't saved has no id in the history`() =
         assertNull(historyItems(task(), options, music.copy(id = 0), listOf(File("/m/A.m4a")), 5).single().destinationId)
 
