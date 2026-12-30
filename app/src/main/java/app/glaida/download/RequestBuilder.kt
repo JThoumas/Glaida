@@ -35,7 +35,7 @@ object RequestBuilder {
         return rules.filter { it.second == "remove" }.map { it.first } to rules.filter { it.second == "mark" }.map { it.first }
     }
 
-    /** [archive] lists what to skip: the global one if it's on, or a linked playlist's own. */
+    /** [archive] lists what to skip: the global one if it's on, or a linked playlist's own. [short] takes the [ShortRoute]. */
     fun build(
         ctx: Context,
         url: String,
@@ -44,6 +44,7 @@ object RequestBuilder {
         isPlaylist: Boolean,
         archive: File? = if (s[P.archive] && !s[P.privateMode]) Files.archiveFile(ctx) else null,
         temp: File = Files.tempDir(ctx),
+        short: Boolean = false,
     ): YoutubeDLRequest {
         val r = YoutubeDLRequest(url)
         r.addOption("--progress")
@@ -119,6 +120,13 @@ object RequestBuilder {
         }
 
         if (o.isAudio) applyAudio(r, o, s) else applyVideo(r, o, s)
+
+        // In one option, because yt-dlp only counts the last one for a site.
+        val youtube = listOfNotNull(
+            "player_client=${ShortRoute.clients(o)}".takeIf { short },
+            "skip=translated_subs".takeIf { !o.isAudio && o.subtitles && !s[P.translatedSubs] },
+        )
+        if (youtube.isNotEmpty()) r.addOption("--extractor-args", "youtube:${youtube.joinToString(";")}")
         return r
     }
 
@@ -194,7 +202,6 @@ object RequestBuilder {
                 if (s[P.keepSubtitles]) r.addOption("--write-subs")
             } else r.addOption("--write-subs")
             if (s[P.convertSubs] != "none") r.addOption("--convert-subs", s[P.convertSubs])
-            if (!s[P.translatedSubs]) r.addOption("--extractor-args", "youtube:skip=translated_subs")
         }
     }
 }

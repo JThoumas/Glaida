@@ -27,6 +27,7 @@ import app.glaida.data.notCopiedText
 import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
+import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -445,8 +446,9 @@ class DownloadManager(
         // The same files with their paths, because two folders can have one with the same name.
         val paths = hashMapOf<String, String>()
         // One playlist can be linked to two folders. Their own temp folders keep parallel syncs of it apart.
-        val request = if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"))
-        else RequestBuilder.build(ctx, task.url, o, s, isPlaylist)
+        fun request(o: DownloadOptions, short: Boolean) =
+            if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"), short)
+            else RequestBuilder.build(ctx, task.url, o, s, isPlaylist, short = short)
         // yt-dlp also prints the path of a file it found already there, which isn't a new download. Lowercase,
         // because shared storage ignores case. Not for a single video, because listing a big folder takes a while.
         val several = mayBePlaylist(task.url, o, isPlaylist, lookedUp)
@@ -472,9 +474,7 @@ class DownloadManager(
             patch(task.id) { if (it.active) change(it) else it }
         }
 
-        var failure: Throwable? = null
-        var out = ""
-        try {
+        fun execute(request: YoutubeDLRequest): String {
             // Errors come in between the rest here, and not at the end, so a song can be marked as soon as it fails.
             val resp = YtDlpEngine.execute(ctx, request, task.id, redirectErrorStream = tracker != null) { progress, _, raw ->
                 val line = raw.trim()
@@ -503,7 +503,30 @@ class DownloadManager(
                 }
             }
             // What yt-dlp says about itself is for the tracker.
-            out = if (tracker == null) resp.out else resp.out.lineSequence().filterNot { it.startsWith("[") }.joinToString("\n")
+            return if (tracker == null) resp.out else resp.out.lineSequence().filterNot { it.startsWith("[") }.joinToString("\n")
+        }
+
+        var failure: Throwable? = null
+        var out = ""
+        // The refused songs of a playlist are only known if the playlist is.
+        val short = ShortRoute.fits(task.url, o, s) && (!several || items.isNotEmpty())
+        try {
+            out = try {
+                execute(request(o, short))
+            } catch (e: YoutubeDLException) {
+                val (refused, rest) = messages.lines().filter { it.isNotBlank() }.partition(ShortRoute::isRefused)
+                if (!short || refused.isEmpty()) throw e
+                val again = tracker?.retryRefused().orEmpty()
+                if (several && again.isEmpty()) throw e
+                messages.clear()
+                rest.forEach(messages::appendLine)
+                // A cancel between the two has no process to stop.
+                currentCoroutineContext().ensureActive()
+                val out = execute(request(if (several) o.copy(playlistItems = again.joinToString(",")) else o, short = false))
+                // The other songs that failed still did.
+                if (rest.any { it.startsWith("ERROR:") }) throw e
+                out
+            }
         } catch (e: YoutubeDL.CanceledException) {
             if (link != null && playlist != null) saveNames(link.id, playlist, o, names)
             throw e
