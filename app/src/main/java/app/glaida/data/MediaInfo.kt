@@ -92,8 +92,10 @@ object MediaInfo {
     fun moved(ctx: Context, from: File, to: File) {
         val old = key(from.path, to)
         val new = key(to)
+        // Without a title it isn't known whether the file has none or the same one as its old name, so it's read again.
+        val sameName = MediaFiles.baseName(from.name) == MediaFiles.baseName(to.name)
         for (name in listOf("artwork", "waveform")) {
-            File(ctx.cacheDir, name).listFiles { f -> f.name.startsWith(old) }.orEmpty()
+            File(ctx.cacheDir, name).listFiles { f -> f.name.startsWith(old) && (sameName || !f.name.endsWith(KEPT)) }.orEmpty()
                 .forEach { f -> runCatching { f.copyTo(File(f.parentFile, new + f.name.removePrefix(old)), overwrite = true) } }
         }
         val info = memory[from.path]?.takeIf { (key) -> key == old }?.second ?: return

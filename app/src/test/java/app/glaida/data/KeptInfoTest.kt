@@ -61,6 +61,17 @@ class KeptInfoTest {
         assertEquals("2", MediaInfo.load(ctx, two).title)
     }
 
+    @Test fun `a song that gets another name when it's moved is read again, because its title can be the same as its old name`() = runTest {
+        val from = song("One.mp3", MediaMetadataRetriever.METADATA_KEY_TITLE to "One")
+        MediaInfo.load(ctx, from)
+        fun moved(name: String) = File(tmp.newFolder(), name).also { from.copyTo(it); it.setLastModified(from.lastModified()); MediaInfo.moved(ctx, from, it) }
+        assertEquals(1, cached(moved("One.mp3")).count { it.name.endsWith(".json") })
+        val renamed = cached(moved("One (1).mp3"))
+        assertEquals(0, renamed.count { it.name.endsWith(".json") })
+        // What's known about the cover still counts.
+        assertEquals(1, renamed.size)
+    }
+
     @Test fun `a file that couldn't be read is tried again`() = runTest {
         val bad = song("bad.mp3", readable = false)
         assertEquals(null, MediaInfo.load(ctx, bad).quality)
