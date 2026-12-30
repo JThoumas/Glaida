@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -36,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,13 +54,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.data.deleteDownload
 import app.glaida.download.ItemStatus
 import app.glaida.download.LyricsResult
+import app.glaida.download.Target
 import app.glaida.download.TaskItem
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
 import app.glaida.ui.theme.success
 import coil.compose.AsyncImage
+import java.io.File
 
 /**
  * A download with its progress and, for a playlist, a list of its songs. [onOpen] opens its folder. Then only the lower row
@@ -68,6 +73,7 @@ import coil.compose.AsyncImage
 fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
     val app = LocalApp.current
     var unfolded by rememberSaveable(t.id) { mutableStateOf(false) }
+    var deleting by remember(t.id) { mutableStateOf(false) }
     val hasList = t.isPlaylist && t.items.isNotEmpty()
     val label = if (unfolded) "Hide the list" else "Show the list"
     val toggle = { unfolded = !unfolded }
@@ -93,11 +99,16 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 )
             }
             if (t.active) IconButton({ app.downloads.cancel(t.id) }) { Icon(Icons.Rounded.Cancel, "Cancel") }
-            else Row {
-                if (t.status == TaskStatus.Failed || t.status == TaskStatus.Canceled) {
-                    IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, "Retry") }
+            else Column(horizontalAlignment = Alignment.End) {
+                Row {
+                    if (t.status == TaskStatus.Failed || t.status == TaskStatus.Canceled) {
+                        IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, "Retry") }
+                    }
+                    IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Check, "Dismiss", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Check, "Dismiss", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (t.deletable.isNotEmpty()) IconButton({ deleting = true }) {
+                    Icon(Icons.Rounded.Delete, "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (t.active) LinearProgressIndicator(t)
@@ -135,6 +146,17 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
         }
         AnimatedVisibility(unfolded && hasList) { ItemList(t.items) }
     }
+    // The card goes away once its files are deleted.
+    if (deleting && t.deletable.isNotEmpty()) DeleteDialog(t) { deleting = false }
+}
+
+@Composable
+private fun DeleteDialog(t: TaskState, onDismiss: () -> Unit) {
+    val app = LocalApp.current
+    // With the names and paths they have now, which can be others than when the download started.
+    val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
+    val from = if (t.options.alsoTo.isEmpty()) null else t.deletesFrom(folders?.map(::Target) ?: return)
+    DeleteFilesDialog(t.deletable.map(::File), from ?: "your device", onDismiss) { app.deleteDownload(t.id); onDismiss() }
 }
 
 @Composable

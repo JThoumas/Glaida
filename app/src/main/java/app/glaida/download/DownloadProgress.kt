@@ -5,10 +5,13 @@ import java.util.Locale
 
 /** One line of progress from yt-dlp or aria2c. Sizes are in bytes, speeds in bytes a second, times in seconds. */
 internal sealed interface ProgressEvent {
-    /** yt-dlp starts on a video. [index] and [count] are null outside a playlist. [parts] is 2 for separate video and sound. */
+    /**
+     * yt-dlp starts on a video. [index] and [count] are null outside a playlist. [parts] is 2 for separate video and sound.
+     * [file] is where it goes, but the ending can still change.
+     */
     data class Item(
         val index: Int?, val count: Int?, val key: String, val id: String,
-        val bytes: Long?, val parts: Int, val listTitle: String?, val thumbnail: String?, val title: String,
+        val bytes: Long?, val parts: Int, val listTitle: String?, val thumbnail: String?, val file: String?, val title: String,
     ) : ProgressEvent
 
     /** How far one part is. [id] is null for aria2c, which doesn't know which video it works for. */
@@ -30,7 +33,7 @@ internal sealed interface ProgressEvent {
             r.addOption("--no-quiet") // --print alone would hide what it's doing
             r.addOption(
                 "--print",
-                "before_dl:$ITEM%(playlist_index|)s|%(n_entries|)s|%(extractor_key)s|%(id)s|%(filesize,filesize_approx|)s|%(format_id|)s|%(playlist_title|)s\t%(thumbnail|)s\t%(title)s",
+                "before_dl:$ITEM%(playlist_index|)s|%(n_entries|)s|%(extractor_key)s|%(id)s|%(filesize,filesize_approx|)s|%(format_id|)s|%(playlist_title|)s\t%(thumbnail|)s\t%(filename|)s\t%(title)s",
             )
             r.addOption(
                 "--progress-template",
@@ -50,11 +53,11 @@ internal sealed interface ProgressEvent {
         }
 
         private fun item(f: List<String>): Item? {
-            val (listTitle, thumbnail, title) = f.getOrNull(6)?.split('\t', limit = 3)?.takeIf { it.size == 3 } ?: return null
+            val (listTitle, thumbnail, file, title) = f.getOrNull(6)?.split('\t', limit = 4)?.takeIf { it.size == 4 } ?: return null
             return Item(
                 index = f[0].toIntOrNull(), count = f[1].toIntOrNull(), key = PlaylistSync.archiveKey(f[2], f[3]), id = f[3],
                 bytes = number(f[4]), parts = f[5].count { it == '+' } + 1, listTitle = listTitle.ifBlank { null },
-                thumbnail = thumbnail.ifBlank { null }, title = title,
+                thumbnail = thumbnail.ifBlank { null }, file = file.ifBlank { null }, title = title,
             )
         }
 
@@ -124,6 +127,9 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
 
     /** The archive key of the song being downloaded. */
     val key: String? get() = event?.key.takeIf { current >= 0 }
+
+    /** Where the last song that started goes, but the ending can still change. */
+    val file: String? get() = event?.file
 
     /** The last line changed nothing but the numbers, so it can go unseen. */
     var onlyNumbers = false; private set
