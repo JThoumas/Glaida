@@ -176,6 +176,10 @@ interface HistoryDao {
     @Query("SELECT * FROM history ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<HistoryItem>>
 
+    /** The first [count] of [observeAll]. A long history takes a while to load. */
+    @Query("SELECT * FROM history ORDER BY createdAt DESC LIMIT :count")
+    fun observeLatest(count: Int): Flow<List<HistoryItem>>
+
     /** When each file was downloaded last. */
     @Query("SELECT filePath AS path, MAX(createdAt) AS at FROM history WHERE filePath IS NOT NULL GROUP BY filePath")
     suspend fun savedAt(): List<SavedAt>
