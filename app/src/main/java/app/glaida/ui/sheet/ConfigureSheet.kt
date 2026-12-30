@@ -1,12 +1,14 @@
 package app.glaida.ui.sheet
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,11 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -192,6 +196,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     var picked by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(null) }
     val chosen = picked ?: firstChoice
     var choosing by rememberSaveable { mutableStateOf(false) }
+    // What was chosen when the list opened, for going back to it.
+    var before by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(null) }
     var vq by rememberSaveable { mutableStateOf(st[P.videoQuality]) }
     var af by rememberSaveable { mutableStateOf(st[P.audioFormat]) }
     var ac by rememberSaveable { mutableStateOf(st[P.audioConvert]) }
@@ -270,6 +276,9 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     // A link is always the whole playlist, so it isn't offered once only a part of it is asked for.
     val wantsAll = isPlaylist && type != "command" && allChosen && clipStart.isBlank() && clipEnd.isBlank()
     val linkable = wantsAll && !st[P.privateMode] && PlaylistSync.canLink(info!!)
+    // It would have been linked, if only a part of it hadn't been chosen.
+    val unlinked = choosable && !allChosen && chosen.isNotEmpty() && keepLinked && firstChoice.size == info!!.entries.size &&
+        clipStart.isBlank() && clipEnd.isBlank() && !st[P.privateMode] && PlaylistSync.canLink(info!!)
 
     fun start() {
         if (starting) return
@@ -322,10 +331,10 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     val songStatus = listOfNotNull(
         "${chosen.size} of ${info?.entries?.size}", if (canCheckLyrics) lyricsStatus(chosenSongs, lyricsCheck) else null,
     ).joinToString(" · ")
-    // What's above the button. Only the songs of a playlist can be opened from there.
+    // What's above the button, unless that's the row that opens the songs of a playlist.
     val line = when {
         loading -> "Looking up link…"
-        choosable -> "${noun.replaceFirstChar(Char::uppercase)} · $songStatus"
+        choosable -> null
         aboutLyrics != null -> when (foundLyrics) {
             null -> "Looking for lyrics…"
             LyricsResult.Saved -> "LRCLIB has lyrics for this song"
@@ -335,15 +344,25 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         else -> null
     }
 
+    val songsRow: @Composable (Modifier) -> Unit = { modifier ->
+        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+        FooterRow(
+            noun.replaceFirstChar(Char::uppercase), songStatus, modifier,
+            start = { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, null, tint = quiet) }, end = { Icon(Icons.Rounded.ExpandLess, null, tint = quiet) },
+        )
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = sheetState,
         // Material pads the content by how far the sheet reaches into the status bar, which changes the sheet's height and
         // so its place. After a fling, that kept a tall sheet moving forever, and a moving sheet ignores taps.
-        modifier = Modifier.statusBarsPadding(), contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
+        modifier = Modifier.statusBarsPadding(),
+        // The shade of the footer goes down to the edge of the screen, so what's in the sheet keeps out of the insets itself.
+        contentWindowInsets = { WindowInsets(0) },
     ) {
         // The button stays in view below the options.
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset).padding(bottom = Dimens.Gutter),
             verticalArrangement = Arrangement.spacedBy(Dimens.Gutter),
         ) {
             // --- media preview
@@ -400,14 +419,15 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     ToggleLine("Keep linked to $where", keepLinked) { keepLinked = it }
                     if (keepLinked) Hint("Sync downloads songs added later")
                 }
+                if (unlinked) Hint("Only a whole playlist can be linked")
                 // Opened to link a playlist, so say why this one can't be.
-                if (folder != null && !linkable) info?.let { i ->
+                else if (folder != null && !linkable) info?.let { i ->
                     when {
                         !i.isPlaylist -> Hint("Not a playlist, so it can't be linked")
                         PlaylistSync.isMix(i.url) -> Hint("YouTube Mixes can't be linked")
                         st[P.privateMode] -> Hint("Can't be linked in private mode")
                         wantsAll -> Hint("This playlist can't be linked")
-                        !allChosen -> Hint("Only a whole playlist can be linked")
+                        !allChosen && chosen.isNotEmpty() -> Hint("Only a whole playlist can be linked")
                     }
                 }
             }
@@ -458,9 +478,12 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 }
             }
         }
-        if (!keyboardFillsWindow()) {
-            line?.let { FooterLine(it, Modifier.onGloballyPositioned(growth::lineIsAt), if (choosable) ({ choosing = true }) else null) }
-            DownloadButton(download, if (line == null) Modifier.padding(top = Dimens.Gutter) else Modifier)
+        val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+        if (keyboardFillsWindow()) Spacer(Modifier.windowInsetsBottomHeight(bottom))
+        else SheetFooter(bottom) {
+            if (choosable) songsRow(Modifier.onGloballyPositioned(growth::lineIsAt).clickable(onClickLabel = "Choose") { before = chosen; choosing = true })
+            else line?.let { FooterText(it) }
+            DownloadButton(download, if (choosable || line != null) Modifier else Modifier.padding(top = Dimens.Gutter))
         }
     }
 
@@ -474,13 +497,10 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     }
 
     if (choosing && choosable) {
-        // The options that say so are covered by the list.
-        val unlinked = keepLinked && !allChosen && firstChoice.size == info!!.entries.size && clipStart.isBlank() && clipEnd.isBlank() &&
-            !st[P.privateMode] && PlaylistSync.canLink(info!!)
-        GrowingPage(growth, BottomSheetDefaults.ContainerColor, onClosed = { choosing = false }, line = { line?.let { FooterLine(it) {} } }) { close ->
+        GrowingPage(growth, BottomSheetDefaults.ContainerColor, onClosed = { choosing = false }, line = { songsRow(Modifier.background(FooterColor)) }) { close ->
             ChooseSongsPage(
-                info!!, chosen, noun, songStatus, if (canCheckLyrics) lyricsCheck.results else null,
-                if (unlinked) "Not linked, because only a whole playlist can be" else null, download, onChoose = { picked = it }, onClose = close,
+                info!!, chosen, before ?: chosen, noun, songStatus, if (canCheckLyrics) lyricsCheck.results else null, download,
+                onChoose = { picked = it }, onClose = close,
             )
         }
     }

@@ -1,5 +1,6 @@
 package app.glaida.ui.sheet
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -26,18 +25,20 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TriStateCheckbox
@@ -76,15 +77,19 @@ internal val ChoiceSaver = Saver<Set<Int>?, IntArray>(save = { it?.toIntArray() 
 /**
  * Lets the user choose which songs of a playlist to download. What's [chosen] changes right away. [noun] is what they're called,
  * such as "songs", and [status] says how many are chosen and what's known about their lyrics. [lyrics] is what came of each song,
- * or null if it isn't about lyrics. [note] is a hint about the choice, and [download] is the button of the options.
+ * or null if it isn't about lyrics. [before] is the choice to go back to if the user discards the changes, and [download] is the
+ * button of the options.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChooseSongsPage(
-    info: MediaInfo, chosen: Set<Int>, noun: String, status: String, lyrics: Map<Int, LyricsResult>?, note: String?, download: DownloadAction,
+    info: MediaInfo, chosen: Set<Int>, before: Set<Int>, noun: String, status: String, lyrics: Map<Int, LyricsResult>?, download: DownloadAction,
     onChoose: (Set<Int>) -> Unit, onClose: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    fun cancel() { if (chosen == before) onClose() else leaving = true }
+    BackHandler(onBack = ::cancel)
     val shown = remember(info, query) { PlaylistChoice.search(info.entries, query) }
     val keyboard = LocalSoftwareKeyboardController.current
     // The color of the sheet, because it's the same page to the user.
@@ -93,28 +98,24 @@ internal fun ChooseSongsPage(
         Modifier.fillMaxSize().imePadding(), containerColor = color,
         topBar = {
             TopAppBar(
-                { Text("Choose $noun") }, navigationIcon = { IconButton(onClose) { Icon(Icons.Rounded.ExpandMore, "Close") } },
+                { Text("Choose $noun") }, navigationIcon = { IconButton(::cancel) { Icon(Icons.Rounded.Close, "Cancel") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = color, scrolledContainerColor = color),
             )
         },
         // While searching, the songs need the space above the keyboard.
         bottomBar = {
-            if (!keyboardIsOpen()) Column(
-                Modifier.fillMaxWidth().background(color).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                HorizontalDivider()
-                note?.let { Column(Modifier.fillMaxWidth().padding(horizontal = Dimens.Gutter).padding(top = Dimens.Inner)) { Hint(it) } }
-                SelectAll(shown, chosen, info.entries.size, status, onChoose)
+            if (!keyboardIsOpen()) SheetFooter(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)) {
                 // As wide as in the sheet.
-                DownloadButton(download, Modifier.widthIn(max = BottomSheetDefaults.SheetMaxWidth))
+                val width = Modifier.widthIn(max = BottomSheetDefaults.SheetMaxWidth)
+                SelectAll(shown, chosen, info.entries.size, status, width, onChoose, onClose)
+                DownloadButton(download, width)
             }
         },
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad)) {
             item("search") {
                 OutlinedTextField(
-                    query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.Gutter).padding(bottom = Dimens.Inner), singleLine = true,
+                    query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset).padding(bottom = Dimens.Inner), singleLine = true,
                     shape = MaterialTheme.shapes.extraLarge, placeholder = { Text("Search ${info.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, "Clear") } }),
@@ -122,10 +123,17 @@ internal fun ChooseSongsPage(
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
                 )
             }
-            if (shown.isEmpty()) item("empty") { EmptyState("No matches.", Modifier.padding(horizontal = Dimens.Gutter)) }
+            if (shown.isEmpty()) item("empty") { EmptyState("No matches.", Modifier.padding(horizontal = Dimens.RowInset)) }
             items(shown, key = { it.index }) { e -> SongRow(e, e.index in chosen, lyrics?.get(e.index)) { onChoose(if (it) chosen + e.index else chosen - e.index) } }
         }
     }
+    if (leaving) AlertDialog(
+        onDismissRequest = { leaving = false },
+        title = { Text("Discard your changes?") },
+        text = { Text("The $noun you had chosen before stay chosen.") },
+        confirmButton = { TextButton({ leaving = false; onChoose(before); onClose() }) { Text("Discard") } },
+        dismissButton = { TextButton({ leaving = false }) { Text("Keep choosing") } },
+    )
 }
 
 @Composable
@@ -137,28 +145,24 @@ private fun keyboardIsOpen(): Boolean {
     return open
 }
 
-/** For all the songs that are [shown], so a search can be added or removed at once. */
+/** For all the songs that are [shown], so a search can be added or removed at once. The arrow closes the list and keeps the choice. */
 @Composable
-private fun SelectAll(shown: List<PlaylistEntry>, chosen: Set<Int>, total: Int, status: String, onChange: (Set<Int>) -> Unit) {
+private fun SelectAll(
+    shown: List<PlaylistEntry>, chosen: Set<Int>, total: Int, status: String, modifier: Modifier, onChange: (Set<Int>) -> Unit, onClose: () -> Unit,
+) {
     val here = remember(shown) { shown.mapTo(hashSetOf()) { it.index } }
     val state = when (here.count { it in chosen }) { 0 -> ToggleableState.Off; here.size -> ToggleableState.On; else -> ToggleableState.Indeterminate }
-    Row(
-        Modifier.fillMaxWidth()
-            .triStateToggleable(state, enabled = here.isNotEmpty(), role = Role.Checkbox) { onChange(if (state == ToggleableState.On) chosen - here else chosen + here) }
-            .heightIn(min = 64.dp).padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
-    ) {
-        TriStateCheckbox(state, null, enabled = here.isNotEmpty())
-        Column(Modifier.weight(1f)) {
-            Text(when (here.size) { 0, total -> "Select all"; 1 -> "Select this one"; else -> "Select these ${here.size}" }, style = MaterialTheme.typography.bodyLarge)
-            Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+    FooterRow(
+        when (here.size) { 0, total -> "Select all"; 1 -> "Select this one"; else -> "Select these ${here.size}" }, status,
+        modifier.triStateToggleable(state, enabled = here.isNotEmpty(), role = Role.Checkbox) { onChange(if (state == ToggleableState.On) chosen - here else chosen + here) },
+        start = { TriStateCheckbox(state, null, enabled = here.isNotEmpty()) },
+        end = { IconButton(onClose) { Icon(Icons.Rounded.ExpandMore, "Close the list", tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
+    )
 }
 
 @Composable
 private fun SongRow(e: PlaylistEntry, checked: Boolean, lyrics: LyricsResult?, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
+    Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
 ) {
     Checkbox(checked, null)

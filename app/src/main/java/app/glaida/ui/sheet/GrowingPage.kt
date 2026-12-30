@@ -96,7 +96,8 @@ private data class Part(val part: Rect) : Shape {
 /**
  * A page as large as the screen that grows out of a [line] of the sheet under it, and back into it. A sheet is a window of its own,
  * so this is another one over it: at first it only shows the line and what's below, just as the sheet has it, and then more and
- * more of the [page]. Whatever both have below the line seems to stay where it is. [color] is the background of the sheet.
+ * more of the [page]. Whatever both have below the line seems to stay where it is. [color] is the background of the sheet, and
+ * [line] brings its own.
  */
 @Composable
 internal fun GrowingPage(growth: Growth, color: Color, onClosed: () -> Unit, line: @Composable () -> Unit, page: @Composable (close: () -> Unit) -> Unit) {
@@ -132,7 +133,7 @@ internal fun GrowingPage(growth: Growth, color: Color, onClosed: () -> Unit, lin
             if (grown.value < LINE_GONE) Box(
                 Modifier.offset { start().let { IntOffset(it.left.roundToInt(), it.top.roundToInt()) } }
                     .width(with(LocalDensity.current) { growth.line.width.toDp() })
-                    .graphicsLayer { alpha = 1 - grown.value / LINE_GONE }.background(color),
+                    .graphicsLayer { alpha = 1 - grown.value / LINE_GONE },
             ) { line() }
         }
     }
