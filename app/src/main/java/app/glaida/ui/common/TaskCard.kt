@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import app.glaida.data.deleteDownload
 import app.glaida.download.ItemStatus
 import app.glaida.download.LyricsResult
+import app.glaida.download.SongLyrics
 import app.glaida.download.Target
 import app.glaida.download.TaskItem
 import app.glaida.download.TaskState
@@ -138,13 +139,14 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (t.active) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
             )
-            t.ownLyrics?.let { (song, it) ->
+            t.ownLyrics?.let { l ->
+                val it = l.result ?: return@let
                 Text(
                     if (it == LyricsResult.Failed) "Couldn't get lyrics" else "Lyrics",
                     Modifier.padding(start = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 )
                 LyricsIcon(it, if (it == LyricsResult.Saved) "Saved" else if (it == LyricsResult.None) "None found" else null)
-                if (it != LyricsResult.Saved) TextButton({ add(song, it) }) { Text(ADD_LYRICS) }
+                l.without?.let { song -> TextButton({ add(song, it) }) { Text(ADD_LYRICS) } }
             }
             // As far from the edge as the buttons above it.
             if (hasList) Icon(
@@ -176,7 +178,7 @@ private fun LinearProgressIndicator(t: TaskState) {
 
 /** Its own scrolling area, so a playlist of hundreds stays smooth. Opens at the song being downloaded. Keeps its taps from the card. */
 @Composable
-private fun ItemList(items: List<TaskItem>, lyrics: Map<String, LyricsResult>, onAdd: (String, LyricsResult) -> Unit) {
+private fun ItemList(items: List<TaskItem>, lyrics: Map<String, SongLyrics>, onAdd: (String, LyricsResult) -> Unit) {
     val at = items.indexOfFirst { it.status == ItemStatus.Downloading }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (at - 1).coerceAtLeast(0))
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).scrollsAlone(state).pointerInput(Unit) { detectTapGestures {} }, state) {
@@ -185,9 +187,10 @@ private fun ItemList(items: List<TaskItem>, lyrics: Map<String, LyricsResult>, o
 }
 
 @Composable
-private fun ItemRow(item: TaskItem, lyrics: LyricsResult?, onAdd: (String, LyricsResult) -> Unit) {
+private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsResult) -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    val without = item.file.takeIf { lyrics == LyricsResult.None || lyrics == LyricsResult.Failed }
+    val lyrics = song?.result
+    val without = song?.without
     Row(
         (if (without == null) Modifier else Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = ADD_LYRICS) { onAdd(without, lyrics!!) })
             .fillMaxWidth().padding(vertical = 6.dp),

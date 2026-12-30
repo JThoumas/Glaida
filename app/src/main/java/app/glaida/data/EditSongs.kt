@@ -46,9 +46,13 @@ fun GlaidaApp.saveLyrics(song: File, text: String, from: Lyrics.Source?) {
         if (file == null) editText(fileWork.withLock { edit(mapOf(song to TagChanges(mapOf(SongDetails.Tag.Lyrics to text)))) }, LYRICS_SAVED)
         else {
             // The lyrics [from] the tags of a song that can't be changed aren't in this file.
-            val ok = fileWork.withLock { withContext(Dispatchers.IO) { Lyrics.write(file, text, from?.takeIf { it.file != null }?.text) } }
-            if (ok) withContext(Dispatchers.Main) { MediaInfo.lyricsChanged(song) }
-            if (ok) tellDownloads(song)
+            val ok = fileWork.withLock {
+                withContext(Dispatchers.IO) { Lyrics.write(file, text, from?.takeIf { it.file != null }?.text) }.also {
+                    if (it) withContext(Dispatchers.Main) { MediaInfo.lyricsChanged(song) }
+                    // Before the song can be moved or saved again, or the card would miss it.
+                    if (it) tellDownloads(song)
+                }
+            }
             if (ok) LYRICS_SAVED else "Couldn't save ${file.name}"
         }
     }

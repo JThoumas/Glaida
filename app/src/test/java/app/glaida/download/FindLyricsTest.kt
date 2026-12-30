@@ -98,14 +98,15 @@ class FindLyricsTest {
     private val items = listOf("a", "b", "c", null).mapIndexed { i, key -> TaskItem(i + 1, "Song ${i + 1}", key, ItemStatus.Done) }
 
     @Test fun `matches the files to the songs of the playlist`() {
-        val names = mapOf("a" to "One.mp3", "b" to "Two.mp3", "c" to "There before.mp3")
-        val paths = listOf("/m/List/One.mp3", "/m/List/Two.mp3", "/m/List/Unknown.mp3")
+        // Two folders can have a file with the same name.
+        val paths = listOf("/m/A/One.mp3", "/m/B/One.mp3", "/m/Unknown.mp3")
+        val told = mapOf("a" to paths[0], "b" to paths[1], "c" to "/m/There before.mp3")
         // One that the folder had already isn't looked up, and one without a key can't be told apart.
-        assertEquals(listOf(paths[0], paths[1], null, null), items.withFiles(names, paths).map { it.file })
+        assertEquals(listOf(paths[0], paths[1], null, null), items.withFiles(told, paths.toSet()).map { it.file })
     }
 
     @Test fun `shows nothing when nobody asked`() {
-        assertEquals(items, items.withFiles(mapOf("a" to "One.mp3"), emptyList()))
+        assertEquals(items, items.withFiles(mapOf("a" to "/m/One.mp3"), emptySet()))
     }
 
     @Test fun `a retry starts without results`() {
