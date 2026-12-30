@@ -1,5 +1,6 @@
 package app.glaida.download
 
+import app.glaida.data.LrcLib
 import app.glaida.data.db.Destination
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -109,6 +110,11 @@ data class MediaInfo(
     val isPlaylist: Boolean,
     val entries: List<PlaylistEntry>,
     val formats: List<FormatInfo>,
+    /**
+     * The name of the song and who made it, as the downloaded file will have them. Null for a playlist, and if the length isn't
+     * known yet, because lyrics can't be looked up without it.
+     */
+    val song: LrcLib.Song? = null,
 )
 
 enum class TaskStatus { Queued, Running, Done, Skipped, Failed, Canceled }
@@ -120,7 +126,7 @@ enum class ItemStatus {
     val open get() = this == Waiting || this == Downloading
 }
 
-/** Whether a downloaded song has lyrics now. [None] if LRCLIB has no clear match, [Failed] if they couldn't be looked up or saved. */
+/** Whether a downloaded song has lyrics now, or would get some. [None] if LRCLIB has no clear match, [Failed] if they couldn't be looked up or saved. */
 enum class LyricsResult { Saved, None, Failed }
 
 /**
@@ -158,6 +164,8 @@ data class TaskState(
     val line: String = "",
     val error: String? = null,
     val files: List<String> = emptyList(),
+    /** Those of the [files] that this download made. The others were there before. */
+    val created: List<String> = emptyList(),
     /** For a single song, if its lyrics were looked for. In a playlist, each of the [items] has its own. */
     val lyrics: LyricsResult? = null,
     /** The songs of a playlist. Empty until they're known. */
@@ -166,6 +174,9 @@ data class TaskState(
     val itemsKnown: Boolean = false,
 ) {
     val active get() = status == TaskStatus.Queued || status == TaskStatus.Running
+
+    /** The files that its card can delete. Not those that were there before, or that are only a guess after a command. */
+    val deletable get() = if (active || options.type == "command") emptyList() else created
 
     /**
      * Whether it belongs in the list of the folder with this [id]. One that was saved to several is only in those that still have
@@ -177,10 +188,29 @@ data class TaskState(
     /** The names of the folders that got it, which can be fewer than it was meant for. */
     val savedTo get() = if (options.alsoTo.isEmpty()) options.destinationName else having(options.folders).joinToString { it.name }.ifEmpty { options.destinationName }
 
-    /** Its folders among [all] that have any of its files. With one inside another, a file is only in the inner one. */
+    /** The names of the folders that the [deletable] files are in now, or null if one of them is in none of [all], the saved folders. */
+    fun deletesFrom(all: List<Target>): String? {
+        val holders = deletable.map { all.holding(it) ?: return null }
+        return all.filter { it in holders }.joinToString { it.name }.ifEmpty { null }
+    }
+
+    /** Its folders among [all] that have any of its files. */
     private fun having(all: List<Target>): List<Target> {
         val own = all.filter { f -> options.folders.any { it.id == f.id } }
-        val holders = files.mapNotNull { file -> own.filter { it.holds(file) }.maxByOrNull { it.path.length } }
+        val holders = files.mapNotNull { own.holding(it) }
         return own.filter { it in holders }
     }
+
+    /** With one folder inside another, a file is only in the inner one. */
+    private fun List<Target>.holding(file: String) = filter { it.holds(file) }.maxByOrNull { it.path.length }
+
+    /** With more [files], of which this download made the [created] ones. A retry keeps those of the tries before. */
+    fun saved(files: List<String>, created: List<String>) =
+        copy(files = (this.files + files).distinct(), created = (this.created + created).distinct())
+
+    /** The same from the start. What it made stays its own, because the next try finds that already there. */
+    fun restarted() = copy(
+        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = null,
+        items = if (itemsKnown) items.map(TaskItem::reset) else emptyList(),
+    )
 }

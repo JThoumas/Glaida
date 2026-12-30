@@ -57,6 +57,7 @@ import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
+import app.glaida.data.fileWork
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
@@ -74,6 +75,7 @@ import app.glaida.ui.common.selectable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
@@ -287,16 +289,19 @@ private fun moveQuestion(plan: FolderMove.Plan): String {
 private fun moveFiles(app: app.glaida.GlaidaApp, plan: FolderMove.Plan) {
     android.widget.Toast.makeText(app, "Moving files…", android.widget.Toast.LENGTH_SHORT).show()
     app.appScope.launch {
-        val result = withContext(Dispatchers.IO) { FolderMove.run(plan) }
-        Folders.relinkHistory(app.db, result.moved)
-        withContext(Dispatchers.IO) {
-            val moved = result.moved.flatMap { m ->
-                if (!m.isDir) listOf(m.from to m.to)
-                else File(m.to).walk().filter { it.isFile }.map { f -> m.from + f.path.removePrefix(m.to) to f.path }.toList()
+        val result = fileWork.withLock {
+            withContext(Dispatchers.IO) { FolderMove.run(plan) }.also { result ->
+                Folders.relinkHistory(app.db, result.moved)
+                withContext(Dispatchers.IO) {
+                    val moved = result.moved.flatMap { m ->
+                        if (!m.isDir) listOf(m.from to m.to)
+                        else File(m.to).walk().filter { it.isFile }.map { f -> m.from + f.path.removePrefix(m.to) to f.path }.toList()
+                    }
+                    app.downloads.moved(moved.toMap())
+                    val paths = moved.flatMap { it.toList() }
+                    if (paths.isNotEmpty()) android.media.MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
+                }
             }
-            app.downloads.moved(moved.toMap())
-            val paths = moved.flatMap { it.toList() }
-            if (paths.isNotEmpty()) android.media.MediaScannerConnection.scanFile(app, paths.toTypedArray(), null, null)
         }
         val msg = if (result.failed.isEmpty()) "Moved ${count(result.moved.size, "item")} to ${Storage.display(plan.to)}"
         else "Moved ${result.moved.size} of ${result.total}. The rest are still in ${Storage.display(plan.from)}."

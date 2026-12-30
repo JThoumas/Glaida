@@ -1,6 +1,7 @@
 package app.glaida.download
 
 import android.content.Context
+import app.glaida.data.LrcLib
 import app.glaida.data.P
 import app.glaida.data.Settings
 import app.glaida.update.YtDlpEngine
@@ -103,6 +104,11 @@ object InfoFetcher {
 
     private fun uploader(o: JsonObject): String? = listOf("uploader", "channel", "uploader_id").firstNotNullOfOrNull { k -> o.str(k)?.takeUnless(email::matches) }
 
+    /** The artist that RequestBuilder has yt-dlp write into the file. The first name counts even if it's then left out as an email address. */
+    private fun artist(o: JsonObject): String? =
+        listOf(listOf("artist", "creator", "uploader").firstNotNullOfOrNull { o.str(it) }, o.str("channel"), o.str("uploader_id"))
+            .firstOrNull { !it.isNullOrEmpty() && !email.matches(it) }
+
     /** The smallest picture that is sharp in a list. The sizes aren't always known, and the last one is the largest. */
     private fun picture(e: JsonObject): String? {
         val all = (e["thumbnails"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -147,6 +153,7 @@ object InfoFetcher {
             isPlaylist = isPlaylist,
             entries = entries,
             formats = formats,
+            song = LrcLib.Song(o.str("track") ?: o.str("title") ?: "", artist(o), (o.num("duration") ?: 0) * 1000).takeIf { !isPlaylist && it.durationMs > 0 },
         )
     }
 }

@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** One at a time, so two of them never want the same free name, and a song isn't moved while its tags are saved. */
+/** One at a time, so two of them never want the same free name, and a song isn't moved while its tags are saved or its download is deleted. */
 internal val fileWork = Mutex()
 
 /** Copying more than this takes long enough to say that it has started. */

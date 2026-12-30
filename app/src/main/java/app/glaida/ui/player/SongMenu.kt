@@ -48,6 +48,7 @@ import app.glaida.data.P
 import app.glaida.data.TagWriter
 import app.glaida.data.deleteSongs
 import app.glaida.ui.common.ActionButton
+import app.glaida.ui.common.DeleteFilesDialog
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
@@ -55,7 +56,6 @@ import app.glaida.ui.common.enabledIf
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.common.shareFiles
 import app.glaida.ui.folders.CANT_EDIT
-import app.glaida.ui.folders.DeleteFilesDialog
 import app.glaida.ui.folders.EditTagsPage
 import app.glaida.ui.folders.SongInfoSheet
 import app.glaida.ui.folders.Transfer
@@ -109,7 +109,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
         Step.Info -> SongInfoSheet(file, folder?.let { { onDismiss(); onFolder(it.id) } }, onDismiss)
         Step.Edit -> EditTagsPage(remember(file) { listOf(file) }, onDismiss)
         Step.Lyrics -> EditLyricsSheet(path, find = false, onDismiss)
-        Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
+        Step.Delete -> DeleteFilesDialog(listOf(file), onDismiss = onDismiss) { app.deleteSongs(listOf(file)); onDismiss() }
     }
 }
 
