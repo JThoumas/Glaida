@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class SeveralFoldersTest {
     private val music = Target(1, "Music", "/m", playlistSubfolder = false)
@@ -85,6 +86,30 @@ class SeveralFoldersTest {
         assertEquals("Saved to Music", s.title)
         assertEquals("t\nSaved · couldn't copy to Podcasts", s.details)
     }
+
+    private val inPodcasts = listOf("/p/A.m4a", "/p/A.jpg").map(::File)
+
+    @Test fun `the history gets an entry for each folder with the name of the folder`() {
+        val t = task("/m/A.m4a", "/p/A.m4a").copy(thumbnail = "cover")
+        val all = historyItems(t, t.options, music, listOf(File("/m/A.m4a")), 5) + historyItems(t, t.options, podcasts, inPodcasts, 6)
+        assertEquals(listOf("/m/A.m4a", "/p/A.m4a"), all.map { it.filePath })
+        assertEquals(listOf<Long?>(1, 2), all.map { it.destinationId })
+        assertEquals(listOf("Music", "Podcasts"), all.map { it.destinationName })
+        assertEquals(listOf(5L, 6L), all.map { it.createdAt })
+        // One song has the title and cover of the download in every folder.
+        assertEquals(listOf("t", "t"), all.map { it.title })
+        assertEquals(listOf<String?>("cover", "cover"), all.map { it.thumbnail })
+    }
+
+    @Test fun `each song of a playlist has the name of its file in the history`() {
+        val t = task().copy(thumbnail = "cover", isPlaylist = true)
+        assertEquals(listOf("A", "B"), historyItems(t, t.options, podcasts, listOf(File("/p/A.m4a"), File("/p/B.m4a")), 5).map { it.title })
+        // Also when only one of them is new in this folder.
+        assertEquals(listOf("A" to null), historyItems(t, t.options, podcasts, inPodcasts, 5).map { it.title to it.thumbnail })
+    }
+
+    @Test fun `a folder that isn't saved has no id in the history`() =
+        assertNull(historyItems(task(), options, music.copy(id = 0), listOf(File("/m/A.m4a")), 5).single().destinationId)
 
     @Test fun `says what became of songs that the first folder had`() {
         val names = listOf("Music", "Podcasts", "Car")

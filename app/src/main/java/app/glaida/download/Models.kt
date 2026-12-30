@@ -204,6 +204,9 @@ data class TaskState(
     /** With one folder inside another, a file is only in the inner one. */
     private fun List<Target>.holding(file: String) = filter { it.holds(file) }.maxByOrNull { it.path.length }
 
+    /** Whether its files were all deleted, or at least those that it [made]. Its card doesn't stay for a song that was there before. */
+    fun nothingLeft(made: Collection<String>) = files.isEmpty() || (made.isNotEmpty() && created.isEmpty())
+
     /** With more [files], of which this download made the [created] ones. A retry keeps those of the tries before. */
     fun saved(files: List<String>, created: List<String>) =
         copy(files = (this.files + files).distinct(), created = (this.created + created).distinct())
