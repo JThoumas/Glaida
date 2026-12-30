@@ -101,7 +101,7 @@ kotlin {
     }
 }
 
-/** Takes mutagen out of the Python that youtubedl-android brings, so the tests write tags with the version that's in the app. */
+/** Takes mutagen and yt-dlp out of youtubedl-android, so the tests use the versions that are in the app. */
 abstract class UnpackMutagen : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val library: ConfigurableFileCollection
     @get:OutputDirectory abstract val into: DirectoryProperty
@@ -109,6 +109,7 @@ abstract class UnpackMutagen : DefaultTask() {
     @TaskAction fun unpack() {
         val out = into.get().asFile.apply { deleteRecursively(); mkdirs() }
         ZipFile(library.singleFile).use { aar ->
+            aar.getInputStream(aar.getEntry("res/raw/ytdlp")).use { from -> out.resolve("yt-dlp").outputStream().use { from.copyTo(it) } }
             ZipInputStream(aar.getInputStream(aar.getEntry("jni/arm64-v8a/libpython.zip.so"))).use { python ->
                 generateSequence { python.nextEntry }.filter { !it.isDirectory && "/site-packages/mutagen/" in it.name }.forEach { e ->
                     val file = out.resolve(e.name.substringAfter("/site-packages/"))

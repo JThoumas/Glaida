@@ -16,6 +16,7 @@ import java.io.IOException
 object YtDlpEngine {
     @Volatile private var file: EngineFile? = null
     @Volatile private var cache: EngineCache? = null
+    @Volatile private var plugins: EnginePlugins? = null
 
     /** Held while a new yt-dlp file is made, so that an older version can't take the place of a newer one. */
     private val making = Any()
@@ -25,19 +26,24 @@ object YtDlpEngine {
     }
 
     private fun cache(ctx: Context): EngineCache = cache ?: synchronized(this) {
-        cache ?: EngineCache(ctx.cacheDir, File(ctx.noBackupFilesDir, "yt-dlp-plugins")).also { cache = it }
+        cache ?: EngineCache(ctx.cacheDir).also { cache = it }
+    }
+
+    private fun plugins(ctx: Context): EnginePlugins = plugins ?: synchronized(this) {
+        plugins ?: EnginePlugins(File(ctx.noBackupFilesDir, "yt-dlp-plugins")).also { plugins = it }
     }
 
     /** Where youtubedl-android keeps yt-dlp, inside [dir]. */
     private fun installed(dir: File) = File(dir, "${YoutubeDL.baseName}/${YoutubeDL.ytdlpDirName}/${YoutubeDL.ytdlpBin}")
 
-    /** Like [YoutubeDL.execute]. Any number of these can run at the same time. */
+    /** Like [YoutubeDL.execute]. Any number of these can run at the same time. For [keepBoth], see [EnginePlugins.addTo]. */
     fun execute(
         ctx: Context, request: YoutubeDLRequest, processId: String? = null, redirectErrorStream: Boolean = false,
-        callback: ((Float, Long, String) -> Unit)? = null,
+        keepBoth: Boolean = false, callback: ((Float, Long, String) -> Unit)? = null,
     ): YoutubeDLResponse {
         val cache = cache(ctx)
         cache.addTo(request)
+        plugins(ctx).addTo(request, keepBoth)
         try {
             return file(ctx).use { YoutubeDL.getInstance().execute(request, processId, redirectErrorStream, callback) }
         } finally {
