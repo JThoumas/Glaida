@@ -271,10 +271,16 @@ class DownloadManager(
     fun dismiss(id: String) = _tasks.update { list -> list.filter { it.id != id } }
 
     /** The files with these paths were deleted, so a download that has none left isn't shown any more. */
-    fun forget(gone: Set<String>) = _tasks.update { it.without(gone) }
+    fun forget(gone: Set<String>) = change { it.without(gone) }
 
     /** Files got a new path, from the old one to the new one. */
-    fun moved(paths: Map<String, String>) = _tasks.update { it.moved(paths) }
+    fun moved(paths: Map<String, String>) = change { it.moved(paths) }
+
+    /** Also for the ones that have ended and are still to be told in a notification. */
+    private fun change(how: (List<TaskState>) -> List<TaskState>) = synchronized(batch) {
+        _tasks.update(how)
+        batch.change(how)
+    }
 
     private fun patch(id: String, f: (TaskState) -> TaskState) =
         _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }
@@ -444,6 +450,7 @@ class DownloadManager(
         var target: String? = null
         var there = emptySet<String>()
         val made = hashSetOf<String>()
+        val told = hashSetOf<String>()
 
         // A cancel since the lookup had no yt-dlp process to stop, so don't start one now.
         currentCoroutineContext().ensureActive()
@@ -477,7 +484,10 @@ class DownloadManager(
                     if (saved) {
                         tracker.key?.let { names[it] = File(line).name }
                         if (target != null && line.lowercase() !in there) made += line
-                        tracker.saved(isNew = line.lowercase() !in before)
+                        val isNew = line.lowercase() !in before
+                        // The rest of a playlist can take long, and the song can be deleted or moved meanwhile.
+                        if (several && isNew && told.add(line)) saved(task.id, listOf(line), created = listOf(line))
+                        tracker.saved(isNew)
                     } else if (!tracker.accept(line) && line.isNotEmpty() && !line.startsWith("frame=") && !line.startsWith("size=")) {
                         messages.appendLine(line)
                         if (line.startsWith("ERROR:")) tracker.error(line)
@@ -517,7 +527,7 @@ class DownloadManager(
             }
             val error = failure?.let { it.message ?: it.javaClass.simpleName }
             val result = PlaylistSync.outcome(plan, archived(linkArchive), produced.size, !o.isAudio, error)
-            saved(task.id, produced, created = produced)
+            (produced - told).let { saved(task.id, it, created = it) }
             try {
                 finishSync(task, link, playlist, o, result, names, getLyrics(task.id, o, produced.map { listOf(File(it)) }))
                 return dropDeleted(task.id, produced)
@@ -541,7 +551,7 @@ class DownloadManager(
             // the first folder, so the history has a song once.
             if (!s[P.privateMode]) record(_tasks.value.firstOrNull { it.id == task.id } ?: task, o, produced)
         }
-        saved(task.id, produced.ifEmpty { found }, created = if (several) produced else produced.filter { it in made })
+        saved(task.id, produced.ifEmpty { found } - told, created = if (several) produced - told else produced.filter { it in made })
         val copies = copyToOthers(task.id, o, found, RequestBuilder.playlistDir(o, s, isPlaylist))
         // Each song with its new copies, which get the same lyrics.
         val new = found.map { path -> listOfNotNull(File(path).takeIf { path in produced }) + copies.files[path].orEmpty() }.filter { it.isNotEmpty() }
@@ -598,7 +608,7 @@ class DownloadManager(
 
     /** Takes a download that just ended off the list if all its [files] were deleted in the meantime. */
     private fun dropDeleted(id: String, files: List<String>) {
-        if (files.isNotEmpty()) _tasks.update { list -> list.filterNot { it.id == id && it.files.isEmpty() } }
+        if (files.isNotEmpty()) change { list -> list.filterNot { it.id == id && it.files.isEmpty() } }
     }
 
     /**
@@ -659,7 +669,9 @@ class DownloadManager(
         MediaScannerConnection.scanFile(ctx, all.toTypedArray(), null, null)
     }
 
-    private suspend fun record(task: TaskState, o: DownloadOptions, files: List<String>) {
+    private suspend fun record(task: TaskState, o: DownloadOptions, saved: List<String>) {
+        // One that was deleted while the others still downloaded doesn't belong in the history.
+        val files = saved.filter { File(it).exists() }
         val mediaExt = setOf("mp3", "m4a", "opus", "ogg", "flac", "wav", "aac", "mp4", "mkv", "webm", "mov", "avi", "3gp")
         files.filter { File(it).extension.lowercase() in mediaExt }.ifEmpty { files.take(1) }.forEach { path ->
             val f = File(path)
