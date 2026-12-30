@@ -77,6 +77,14 @@ class FindLyricsTest {
         assertEquals(mapOf(songs[0] to "words of Paper Boats"), texts)
     }
 
+    @Test fun `tells about each song as soon as it was looked up`() = runTest {
+        val songs = listOf(song("Paper Boats"), song("Harbor", 0), song("Tides"), song("Embers"), song("Lanterns"))
+        val told = mutableListOf<Pair<Song, LyricsResult>>()
+        findLyrics(songs, { it }, { if ("Boats" in it) Answer.Results(listOf(found("Paper Boats"))) else Answer.Failed("No") }, onResult = { song, result -> told += song to result })
+        // It stopped before the last one.
+        assertEquals(listOf(songs[0] to Saved, songs[1] to None, songs[2] to Failed, songs[3] to Failed), told)
+    }
+
     @Test fun `says which songs have none`() {
         fun text(saved: Int, without: Int, failed: Int) = lyricsText(List(saved) { Saved } + List(without) { None } + List(failed) { Failed })
         assertNull(text(1, 0, 0))

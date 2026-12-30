@@ -217,6 +217,15 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         foundLyrics = null
         foundLyrics = hasLyrics(aboutLyrics)
     }
+    // The same for a playlist, but only once the user asks for it, because it can take a while.
+    val lyricsCheck = rememberSaveable(saver = LyricsCheck.Saver) { LyricsCheck() }
+    val playlist = info?.takeIf { it.isPlaylist && PlaylistChoice.canChoose(it) }
+    val canCheckLyrics = playlist != null && type == "audio" && lyrics && clipStart.isBlank() && clipEnd.isBlank()
+    LaunchedEffect(playlist, canCheckLyrics, lyricsCheck.asked) {
+        // While the link is looked up again after turning the phone, the check waits.
+        if (playlist == null || lyricsCheck.asked.isEmpty()) return@LaunchedEffect
+        if (canCheckLyrics) lyricsCheck.run(playlist.entries) else lyricsCheck.stop()
+    }
     // Not this sheet's scope, which ends when it closes.
     fun rememberOptions(o: DownloadOptions) { app.appScope.launch { app.settings.remember(o) } }
     suspend fun startLinked(o: DownloadOptions) {
@@ -321,6 +330,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                             LyricsResult.Failed -> "Couldn't check for lyrics"
                         },
                     )
+                    if (canCheckLyrics) LyricsCheckLines(lyricsCheck, remember(playlist, chosen) { playlist!!.entries.filter { it.index in chosen } }) { choosing = true }
                 }
                 if (choosable) Row(
                     Modifier.fillMaxWidth().clickable(onClickLabel = "Choose") { choosing = true }.heightIn(min = 48.dp).padding(vertical = 6.dp),
@@ -399,6 +409,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         if (!keyboardFillsWindow()) Button(
             onClick = {
                 val d = dests.firstOrNull() ?: return@Button
+                // The download looks for lyrics too, and only one of them can at a time.
+                lyricsCheck.stop()
                 val formatId = when {
                     type == "video" && vFormat != null -> vFormat + (aFormat?.let { "+$it" } ?: "+ba/b")
                     type == "video" && aFormat != null -> "bv*+$aFormat"
@@ -458,7 +470,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     }
 
     if (choosing && choosable) ChooseSongsPage(
-        info!!, chosen, if (type == "video") "videos" else "songs", onDismiss = { choosing = false }, onDone = { picked = it; choosing = false },
+        info!!, chosen, if (type == "video") "videos" else "songs", lyricsCheck.takeIf { canCheckLyrics },
+        onDismiss = { choosing = false }, onDone = { picked = it; choosing = false },
     )
 
     if (addFolder) {

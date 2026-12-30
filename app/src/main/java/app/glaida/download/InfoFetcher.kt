@@ -109,6 +109,10 @@ object InfoFetcher {
         listOf(listOf("artist", "creator", "uploader").firstNotNullOfOrNull { o.str(it) }, o.str("channel"), o.str("uploader_id"))
             .firstOrNull { !it.isNullOrEmpty() && !email.matches(it) }
 
+    /** The song as the downloaded file will name it. Null without a length, because lyrics can't be looked up without it. */
+    private fun song(o: JsonObject): LrcLib.Song? =
+        LrcLib.Song(o.str("track") ?: o.str("title") ?: "", artist(o), (o.num("duration") ?: 0) * 1000).takeIf { it.durationMs > 0 }
+
     /** The smallest picture that is sharp in a list. The sizes aren't always known, and the last one is the largest. */
     private fun picture(e: JsonObject): String? {
         val all = (e["thumbnails"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -120,7 +124,7 @@ object InfoFetcher {
         val entries = if (isPlaylist) {
             ((o["entries"] as? JsonArray) ?: JsonArray(emptyList())).mapIndexedNotNull { i, e ->
                 val eo = e as? JsonObject ?: return@mapIndexedNotNull null
-                PlaylistEntry(i + 1, eo.str("title") ?: PlaylistEntry.untitled(i + 1), eo.num("duration") ?: 0, archiveKey(eo), picture(eo), uploader(eo))
+                PlaylistEntry(i + 1, eo.str("title") ?: PlaylistEntry.untitled(i + 1), eo.num("duration") ?: 0, archiveKey(eo), picture(eo), uploader(eo), song(eo))
             }
         } else emptyList()
         val thumb = o.str("thumbnail")
@@ -153,7 +157,7 @@ object InfoFetcher {
             isPlaylist = isPlaylist,
             entries = entries,
             formats = formats,
-            song = LrcLib.Song(o.str("track") ?: o.str("title") ?: "", artist(o), (o.num("duration") ?: 0) * 1000).takeIf { !isPlaylist && it.durationMs > 0 },
+            song = if (isPlaylist) null else song(o),
         )
     }
 }

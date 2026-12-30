@@ -58,11 +58,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.glaida.download.LyricsResult
 import app.glaida.download.MediaInfo
 import app.glaida.download.PlaylistChoice
 import app.glaida.download.PlaylistEntry
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
+import app.glaida.ui.common.LyricsIcon
 import app.glaida.ui.common.formatDuration
 import coil.compose.AsyncImage
 
@@ -71,11 +73,14 @@ internal val ChoiceSaver = Saver<Set<Int>?, IntArray>(save = { it?.toIntArray() 
 
 /**
  * Lets the user choose which songs of a playlist to download, starting with [chosen]. [noun] is what they're called, such as
- * "songs". A dialog as large as the screen, because it opens over the sheet. [onDone] never gets an empty choice.
+ * "songs". A dialog as large as the screen, because it opens over the sheet. With [lyrics], songs can be checked for them, and
+ * the list shows what came of it. [onDone] never gets an empty choice.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChooseSongsPage(info: MediaInfo, chosen: Set<Int>, noun: String, onDismiss: () -> Unit, onDone: (Set<Int>) -> Unit) {
+internal fun ChooseSongsPage(
+    info: MediaInfo, chosen: Set<Int>, noun: String, lyrics: LyricsCheck?, onDismiss: () -> Unit, onDone: (Set<Int>) -> Unit,
+) {
     var picked by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(chosen) }
     val now = picked ?: chosen
     var query by rememberSaveable { mutableStateOf("") }
@@ -94,7 +99,16 @@ internal fun ChooseSongsPage(info: MediaInfo, chosen: Set<Int>, noun: String, on
                     actions = { TextButton({ onDone(now) }, enabled = now.isNotEmpty()) { Text("Done") } },
                 )
             },
-            bottomBar = { SelectAll(shown, now, info.entries.size) { picked = it } },
+            bottomBar = {
+                Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+                    HorizontalDivider()
+                    if (lyrics != null) LyricsCheckLines(
+                        lyrics, remember(info, now) { info.entries.filter { it.index in now } },
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = Dimens.Gutter),
+                    )
+                    SelectAll(shown, now, info.entries.size) { picked = it }
+                }
+            },
         ) { pad ->
             LazyColumn(Modifier.fillMaxSize().padding(pad)) {
                 item("search") {
@@ -108,7 +122,7 @@ internal fun ChooseSongsPage(info: MediaInfo, chosen: Set<Int>, noun: String, on
                     )
                 }
                 if (shown.isEmpty()) item("empty") { EmptyState("No matches.", Modifier.padding(horizontal = Dimens.Gutter)) }
-                items(shown, key = { it.index }) { e -> SongRow(e, e.index in now) { picked = if (it) now + e.index else now - e.index } }
+                items(shown, key = { it.index }) { e -> SongRow(e, e.index in now, lyrics?.results?.get(e.index)) { picked = if (it) now + e.index else now - e.index } }
             }
         }
         if (leaving) AlertDialog(
@@ -126,25 +140,22 @@ internal fun ChooseSongsPage(info: MediaInfo, chosen: Set<Int>, noun: String, on
 private fun SelectAll(shown: List<PlaylistEntry>, chosen: Set<Int>, total: Int, onChange: (Set<Int>) -> Unit) {
     val here = remember(shown) { shown.mapTo(hashSetOf()) { it.index } }
     val state = when (here.count { it in chosen }) { 0 -> ToggleableState.Off; here.size -> ToggleableState.On; else -> ToggleableState.Indeterminate }
-    Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-        HorizontalDivider()
-        Row(
-            Modifier.fillMaxWidth()
-                .triStateToggleable(state, enabled = here.isNotEmpty(), role = Role.Checkbox) { onChange(if (state == ToggleableState.On) chosen - here else chosen + here) }
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .heightIn(min = 56.dp).padding(horizontal = Dimens.Gutter),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
-        ) {
-            TriStateCheckbox(state, null, enabled = here.isNotEmpty())
-            val label = when (here.size) { 0, total -> "Select all"; 1 -> "Select this one"; else -> "Select these ${here.size}" }
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text("${chosen.size} of $total", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    Row(
+        Modifier.fillMaxWidth()
+            .triStateToggleable(state, enabled = here.isNotEmpty(), role = Role.Checkbox) { onChange(if (state == ToggleableState.On) chosen - here else chosen + here) }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .heightIn(min = 56.dp).padding(horizontal = Dimens.Gutter),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
+    ) {
+        TriStateCheckbox(state, null, enabled = here.isNotEmpty())
+        val label = when (here.size) { 0, total -> "Select all"; 1 -> "Select this one"; else -> "Select these ${here.size}" }
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text("${chosen.size} of $total", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun SongRow(e: PlaylistEntry, checked: Boolean, onChange: (Boolean) -> Unit) = Row(
+private fun SongRow(e: PlaylistEntry, checked: Boolean, lyrics: LyricsResult?, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
 ) {
@@ -160,4 +171,6 @@ private fun SongRow(e: PlaylistEntry, checked: Boolean, onChange: (Boolean) -> U
             about, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    // One that couldn't be checked is still open.
+    if (lyrics == LyricsResult.Saved || lyrics == LyricsResult.None) LyricsIcon(lyrics, if (lyrics == LyricsResult.Saved) "Has lyrics" else "No lyrics found")
 }

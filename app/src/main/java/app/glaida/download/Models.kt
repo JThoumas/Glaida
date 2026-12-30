@@ -88,9 +88,13 @@ data class FormatInfo(
     val hasAudio get() = acodec != "none" && acodec.isNotBlank()
 }
 
-/** [archiveKey] is the line yt-dlp writes to an archive file for this video, or null when it can't be known. */
+/**
+ * [archiveKey] is the line yt-dlp writes to an archive file for this video, or null when it can't be known. [song] is what
+ * lyrics are looked up with, or null without a length. The downloaded file can know more, because a playlist lists little.
+ */
 data class PlaylistEntry(
     val index: Int, val title: String, val durationSec: Long, val archiveKey: String? = null, val thumbnail: String? = null, val uploader: String? = null,
+    val song: LrcLib.Song? = null,
 ) {
     /** The playlist didn't give a title, so [title] is made up. */
     val isUntitled get() = title == untitled(index)
