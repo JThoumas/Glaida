@@ -121,15 +121,17 @@ internal fun StorageUsePage(onOpenFolder: (Long) -> Unit) {
     val downloading by remember { app.downloads.tasks.map { l -> l.any { it.active } }.distinctUntilChanged() }.collectAsState(false)
     val update by app.updater.state.collectAsState()
     val updating = update is AppUpdate.Downloading
+    // The songs in the queue keep their covers.
+    val queued by remember { player.state.map { it.count }.distinctUntilChanged() }.collectAsState(0)
     var use by remember { mutableStateOf(StorageUse.last) }
     var changes by remember { mutableIntStateOf(0) }
     var clearing by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<List<Part>?>(null) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { changes++ }
-    LaunchedEffect(folders, access.granted, downloading, updating, changes) {
+    LaunchedEffect(folders, access.granted, downloading, updating, queued, changes) {
         val all = folders ?: return@LaunchedEffect
-        val pictures = withContext(Dispatchers.IO) { app.imageLoader.diskCache?.size ?: 0L }
+        val pictures = withContext(Dispatchers.IO) { runCatching { app.imageLoader.diskCache?.size }.getOrNull() ?: 0L }
         use = StorageUse.measure(app, all, player.queue, pictures)
     }
 
@@ -139,7 +141,7 @@ internal fun StorageUsePage(onOpenFolder: (Long) -> Unit) {
             val all = app.clearCaches(parts, player.queue)
             clearing = false
             changes++
-            if (!all) Toast.makeText(app, "Not everything could be cleared, because it's in use", Toast.LENGTH_SHORT).show()
+            if (!all) Toast.makeText(app, "Not everything could be cleared", Toast.LENGTH_SHORT).show()
         }
     }
     /** Why [part] can't be cleared now. */

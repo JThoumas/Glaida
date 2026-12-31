@@ -16,7 +16,8 @@ import kotlinx.coroutines.async
 @OptIn(ExperimentalCoilApi::class)
 suspend fun GlaidaApp.clearCaches(parts: Collection<Part>, queue: List<String>): Boolean = appScope.async(Dispatchers.IO) {
     parts.map { part ->
-        when (part) {
+        // The image loader can fail to write its list when the storage is full. The others are still cleared then.
+        runCatching { when (part) {
             Part.Covers -> { MediaInfo.clear(this@clearCaches, queue); true }
             // Not by deleting the files, because the image loader has its own list of them.
             Part.Pictures -> { imageLoader.diskCache?.clear(); true }
@@ -24,6 +25,6 @@ suspend fun GlaidaApp.clearCaches(parts: Collection<Part>, queue: List<String>):
             Part.Unfinished -> downloads.whenIdle { Files.tempDir(this@clearCaches).listFiles()?.forEach { it.deleteRecursively() } }
             Part.Update -> updater.clear()
             Part.Songs, Part.Videos, Part.Engine, Part.AppData -> error("$part isn't a cache")
-        }
+        } }.getOrDefault(false)
     }.all { it }
 }.await()
