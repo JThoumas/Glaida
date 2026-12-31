@@ -54,7 +54,7 @@ class StorageUseTest {
     @Test fun `each cache is measured, and what isn't known counts as app data`() = runTest {
         val before = StorageUse.measure(ctx, emptyList(), emptyList(), 0)
         cached("artwork/a.jpg", 10); cached("waveform/a", 5); cached("tags/f.json", 1)
-        cached("yt-dlp/challenge-solver/player,1", 200); cached("ytdl-tmp/x/song.part", 3000)
+        cached("yt-dlp/challenge-solver/player,1", 150); cached("tmpe54o0q7c.js", 50); cached("ytdl-tmp/x/song.part", 3000)
         cached("updates/glaida-1.apk", 40_000); cached("covers/cover1.jpg", 500_000)
         val use = StorageUse.measure(ctx, emptyList(), emptyList(), 0)
         fun more(part: Part) = use[part] - before[part]

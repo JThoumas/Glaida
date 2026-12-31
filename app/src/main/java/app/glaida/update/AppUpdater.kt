@@ -8,9 +8,10 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import app.glaida.BuildConfig
-import app.glaida.GlaidaApp
 import app.glaida.data.P
+import app.glaida.data.SettingsRepository
 import app.glaida.download.onMobileData
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,10 +54,10 @@ sealed interface AppUpdate {
 }
 
 /** Finds, downloads and hands over new versions of Glaida itself, from its GitHub releases. */
-class AppUpdater(private val app: GlaidaApp) {
+class AppUpdater(private val ctx: Context, private val settings: SettingsRepository, private val scope: CoroutineScope) {
     /** One check or download at a time. */
     private val lock = Mutex()
-    private val dir = dir(app)
+    private val dir = dir(ctx)
 
     private val _state = MutableStateFlow<AppUpdate>(AppUpdate.None)
     val state: StateFlow<AppUpdate> = _state
@@ -70,7 +71,7 @@ class AppUpdater(private val app: GlaidaApp) {
 
     /** Removes unfinished downloads and the APK of the version that is now installed. */
     fun deleteOld() {
-        app.appScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             lock.withLock {
                 dir.listFiles().orEmpty().filterNot { isPendingApk(it.name, BuildConfig.VERSION_CODE) }.forEach { it.delete() }
             }
@@ -92,18 +93,18 @@ class AppUpdater(private val app: GlaidaApp) {
     /** The automatic check. Debug builds skip it: they're signed with another key, so a release can't replace them. */
     fun checkOnOpen() {
         if (BuildConfig.DEBUG) return
-        app.appScope.launch { if (app.settings.snapshot()[P.appUpdateMode] != "off") check(manual = false) }
+        scope.launch { if (settings.snapshot()[P.appUpdateMode] != "off") check(manual = false) }
     }
 
     /**
      * Looks for a newer version and downloads it if the update mode says so. Returns what to tell the user, or null
      * when [state] already shows it. Keeps running if the caller leaves the screen.
      */
-    suspend fun check(manual: Boolean): UpdateResult? = app.appScope.async(Dispatchers.IO) {
+    suspend fun check(manual: Boolean): UpdateResult? = scope.async(Dispatchers.IO) {
         if (_state.value is AppUpdate.Downloading) return@async null
         lock.withLock {
             try {
-                val s = app.settings.snapshot()
+                val s = settings.snapshot()
                 val release = if (!manual && isRecent(s[P.appUpdateLastCheck], System.currentTimeMillis())) {
                     // Checked less than an hour ago: use that answer, so a restart doesn't lose the update card.
                     if (_state.value is AppUpdate.Ready || downloadFailed || s[P.appUpdateFound].isEmpty()) return@withLock null
@@ -121,7 +122,7 @@ class AppUpdater(private val app: GlaidaApp) {
                 val file = apkFile(code)
                 _state.value = if (matches(file, apk)) AppUpdate.Ready(release, file) else AppUpdate.Available(release)
                 _checking.value = false
-                if (_state.value is AppUpdate.Available && !BuildConfig.DEBUG && downloadsByItself(s[P.appUpdateMode], app.onMobileData())) {
+                if (_state.value is AppUpdate.Available && !BuildConfig.DEBUG && downloadsByItself(s[P.appUpdateMode], ctx.onMobileData())) {
                     download(release, showError = manual)
                 }
                 null
@@ -135,7 +136,7 @@ class AppUpdater(private val app: GlaidaApp) {
 
     /** Downloads the update that [state] offers. */
     fun download() {
-        app.appScope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO) {
             lock.withLock { (_state.value as? AppUpdate.Available)?.let { download(it.release, showError = true) } }
         }
     }
@@ -160,12 +161,12 @@ class AppUpdater(private val app: GlaidaApp) {
         try {
             val text = open(LATEST).use { it.readBytes().decodeToString() }
             val release = parseRelease(text)
-            app.settings.set(P.appUpdateFound, json.encodeToString(Release.serializer(), release))
-            app.settings.set(P.appUpdateLastCheck, System.currentTimeMillis())
+            settings.set(P.appUpdateFound, json.encodeToString(Release.serializer(), release))
+            settings.set(P.appUpdateLastCheck, System.currentTimeMillis())
             return release
         } catch (e: HttpException) {
             // Refused, so asking again on every start wouldn't help. A server error (5xx) may be gone in a minute.
-            if (e.status < 500) app.settings.set(P.appUpdateLastCheck, System.currentTimeMillis())
+            if (e.status < 500) settings.set(P.appUpdateLastCheck, System.currentTimeMillis())
             throw e
         }
     }

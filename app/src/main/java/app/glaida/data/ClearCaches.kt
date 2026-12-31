@@ -21,7 +21,12 @@ suspend fun GlaidaApp.clearCaches(parts: Collection<Part>, queue: List<String>):
             Part.Covers -> { MediaInfo.clear(this@clearCaches, queue); true }
             // Not by deleting the files, because the image loader has its own list of them.
             Part.Pictures -> { imageLoader.diskCache?.clear(); true }
-            Part.EngineCache -> downloads.whenIdle { YtDlpEngine.clearCache(this@clearCaches) }
+            Part.EngineCache -> {
+                // A link that is being looked up uses it too, which the downloads don't know about.
+                var cleared = false
+                downloads.whenIdle { cleared = YtDlpEngine.clearCache(this@clearCaches) }
+                cleared
+            }
             Part.Unfinished -> downloads.whenIdle { Files.tempDir(this@clearCaches).listFiles()?.forEach { it.deleteRecursively() } }
             Part.Update -> updater.clear()
             Part.Songs, Part.Videos, Part.Engine, Part.AppData -> error("$part isn't a cache")

@@ -43,7 +43,7 @@ object StorageUse {
         val caches = mapOf(
             Part.Covers to MediaInfo.clearable(ctx, queue).sumOf { it.length() },
             Part.Pictures to pictures,
-            Part.EngineCache to size(YtDlpEngine.cacheDir(ctx)),
+            Part.EngineCache to YtDlpEngine.cacheFiles(ctx).sumOf(::size),
             Part.Unfinished to size(Files.tempDir(ctx)),
             Part.Update to size(AppUpdater.dir(ctx)),
         )

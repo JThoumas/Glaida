@@ -4,6 +4,7 @@ import android.app.Application
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -54,11 +55,23 @@ class EngineCacheTest {
 
     @Test fun `nothing to clean is fine`() = EngineCache(File(tmp.root, "none")).clean(now)
 
-    @Test fun `clearing leaves the other caches alone`() {
-        val script = file("yt-dlp/challenge-solver/player,1.json", 0)
-        val other = file("artwork/a.jpg", 0)
-        cache.clear()
-        assertEquals(false, script.exists())
-        assertEquals(true, other.exists())
+    @Test fun `nothing is cleared while yt-dlp runs`() {
+        val files = listOf(file("yt-dlp/challenge-solver/player,1.json", 0), file("tmpe54o0q7c.js", 0))
+        cache.use {
+            cache.use { assertFalse(cache.clear()) }
+            assertFalse("the first run goes on", cache.clear())
+        }
+        assertTrue(files.all { it.exists() })
+        assertThrows(IllegalStateException::class.java) { cache.use { error("the run failed") } }
+        assertTrue(cache.clear())
+        assertTrue(files.none { it.exists() })
+    }
+
+    @Test fun `clearing takes the scripts a canceled run left behind too, and leaves the other caches alone`() {
+        val gone = listOf(file("yt-dlp/challenge-solver/player,1.json", 0), file("tmpe54o0q7c.js", 0))
+        val others = listOf(file("artwork/a.jpg", 0), file("artwork/tmpa.js", 0), file("tmp40ya6mbv.cookies", 0))
+        assertTrue(cache.clear())
+        assertTrue(gone.none { it.exists() })
+        assertTrue(others.all { it.exists() })
     }
 }

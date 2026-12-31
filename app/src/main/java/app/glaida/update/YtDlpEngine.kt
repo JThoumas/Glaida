@@ -30,8 +30,10 @@ object YtDlpEngine {
     }
 
     /** What [EngineCache] keeps, which [clearCache] deletes. */
-    fun cacheDir(ctx: Context): File = cache(ctx).dir
-    fun clearCache(ctx: Context) = cache(ctx).clear()
+    fun cacheFiles(ctx: Context): List<File> = cache(ctx).files
+
+    /** Returns false and deletes nothing while yt-dlp runs, for a download or to look up a link. */
+    fun clearCache(ctx: Context): Boolean = cache(ctx).clear()
 
     private fun plugins(ctx: Context): EnginePlugins = plugins ?: synchronized(this) {
         plugins ?: EnginePlugins(File(ctx.noBackupFilesDir, "yt-dlp-plugins")).also { plugins = it }
@@ -48,10 +50,12 @@ object YtDlpEngine {
         val cache = cache(ctx)
         cache.addTo(request)
         plugins(ctx).addTo(request, keepBoth)
-        try {
-            return file(ctx).use { YoutubeDL.getInstance().execute(request, processId, redirectErrorStream, callback) }
-        } finally {
-            cache.clean()
+        return cache.use {
+            try {
+                file(ctx).use { YoutubeDL.getInstance().execute(request, processId, redirectErrorStream, callback) }
+            } finally {
+                cache.clean()
+            }
         }
     }
 
