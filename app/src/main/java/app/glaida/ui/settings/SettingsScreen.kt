@@ -500,14 +500,17 @@ private fun YtDlpPage() {
     val st = LocalSettingsState.current
     val scope = rememberCoroutineScope()
     val ready by app.ready.collectAsState()
-    var version by remember { mutableStateOf<UiText>(UiText.Plain("…")) }
+    var version by remember { mutableStateOf<UiText?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(ready) {
-        if (ready) version = withContext(Dispatchers.IO) { runCatching { YoutubeDL.getInstance().versionName(app) }.getOrNull() }?.let { UiText.Plain(it) } ?: UiText(R.string.version_unknown)
+        if (!ready) return@LaunchedEffect
+        val found = withContext(Dispatchers.IO) { runCatching { YoutubeDL.getInstance().versionName(app) }.getOrNull() }
+        // An update that finished in the meantime already set the newer version.
+        if (version == null) version = found?.let { UiText.Plain(it) } ?: UiText(R.string.version_unknown)
     }
     GroupCard(stringResource(R.string.group_installed)) {
-        RowScaffold(stringResource(R.string.version), if (ready) version.string() else stringResource(R.string.progress_starting))
+        RowScaffold(stringResource(R.string.version), if (ready) version?.string() ?: "…" else stringResource(R.string.progress_starting))
         val last = st[P.ytdlpLastUpdate]
         RowScaffold(stringResource(R.string.last_updated), if (last == 0L) stringResource(R.string.never_updated) else java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)))
         Column(Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner)) {
