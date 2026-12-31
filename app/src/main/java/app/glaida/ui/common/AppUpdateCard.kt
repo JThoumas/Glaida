@@ -10,6 +10,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.glaida.R
 import app.glaida.data.string
 import app.glaida.update.AppUpdate
 
@@ -27,25 +29,25 @@ fun AppUpdateCard() {
         is AppUpdate.Ready -> u.release
     }
     ContentCard(containerColor = MaterialTheme.colorScheme.secondaryContainer) {
-        Text("Glaida ${release.version} is available", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.update_available, release.version), style = MaterialTheme.typography.titleMedium)
         when (val u = update) {
             AppUpdate.None -> Unit
             is AppUpdate.Available -> {
                 u.error?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-                Button({ app.updater.download() }) { Text(if (u.error == null) "Download" else "Try again") }
+                Button({ app.updater.download() }) { Text(if (u.error == null) stringResource(R.string.download) else stringResource(R.string.try_again)) }
             }
             is AppUpdate.Downloading -> {
                 LinearProgressIndicator(progress = { u.percent / 100f }, modifier = Modifier.fillMaxWidth())
-                Text("Downloading… ${u.percent}%", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.downloading_percent, u.percent), style = MaterialTheme.typography.bodyMedium)
             }
             is AppUpdate.Ready -> {
                 // Android closes the app to replace it, which would cut off running downloads.
                 val busy = tasks.any { it.active }
                 Text(
-                    if (busy) "You can install it when your downloads have finished." else "Installing closes Glaida and stops playback.",
+                    if (busy) stringResource(R.string.update_when_finished) else stringResource(R.string.update_closes_app),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Button({ app.updater.install(ctx) }, enabled = !busy) { Text("Install") }
+                Button({ app.updater.install(ctx) }, enabled = !busy) { Text(stringResource(R.string.install)) }
             }
         }
     }

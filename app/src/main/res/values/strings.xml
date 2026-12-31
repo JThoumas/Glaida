@@ -9,6 +9,57 @@
     <string name="tab_history">History</string>
     <string name="tab_settings">Settings</string>
 
+    <!-- Buttons and other words that many screens use -->
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="edit">Edit</string>
+    <string name="clear">Clear</string>
+    <string name="done">Done</string>
+    <string name="back">Back</string>
+    <string name="paste">Paste</string>
+    <string name="download">Download</string>
+    <string name="retry">Retry</string>
+    <string name="try_again">Try again</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="options">Options</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="not_set">Not set</string>
+    <string name="no_limit">No limit</string>
+    <string name="audio">Audio</string>
+    <string name="video">Video</string>
+    <!-- A command for yt-dlp that the user wrote, next to Audio and Video -->
+    <string name="command">Command</string>
+    <string name="your_folders">Your folders</string>
+
+    <!-- Selecting songs or folders in a list -->
+    <plurals name="selected">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
+    <string name="select">Select</string>
+    <string name="deselect">Deselect</string>
+    <string name="select_all">Select all</string>
+    <string name="stop_selecting">Stop selecting</string>
+
+    <!-- The Home tab -->
+    <string name="good_morning">Good morning</string>
+    <string name="good_afternoon">Good afternoon</string>
+    <string name="good_evening">Good evening</string>
+    <string name="home_question">What are we grabbing?</string>
+    <string name="link_field">Video or playlist link</string>
+    <string name="add_first_folder">Add your first folder</string>
+    <string name="add_first_folder_text">Folders you save show up as choices when you download.</string>
+    <string name="set_up_folders">Set up folders</string>
+    <string name="linked_playlists">Linked playlists</string>
+    <string name="sync_all">Sync all</string>
+    <string name="downloads">Downloads</string>
+    <string name="clear_finished">Clear finished</string>
+    <string name="recently_downloaded">Recently downloaded</string>
+    <string name="open_folder">Open folder</string>
+
     <string name="percent">%1$s%%</string>
     <!-- A song or video and what is said about it -->
     <string name="title_and_text">%1$s: %2$s</string>

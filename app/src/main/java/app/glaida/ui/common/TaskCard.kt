@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,7 +87,7 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
     // LRCLIB was asked already, unless that failed.
     fun add(song: String, result: LyricsResult) { find = result == LyricsResult.Failed; adding = song }
     val hasList = t.isPlaylist && t.items.isNotEmpty()
-    val label = if (unfolded) "Hide the list" else "Show the list"
+    val label = if (unfolded) stringResource(R.string.hide_list) else stringResource(R.string.show_list)
     val toggle = { unfolded = !unfolded }
     val touch = remember { MutableInteractionSource() }
     ContentCard(
@@ -105,20 +106,21 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
             Column(Modifier.weight(1f)) {
                 Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${if (t.options.isAudio) "Audio" else if (t.options.type == "video") "Video" else "Command"} → ${t.options.folders.joinToString { it.name }}",
+                    stringResource(if (t.options.isAudio) R.string.audio else if (t.options.type == "video") R.string.video else R.string.command) +
+                        " → " + t.options.folders.joinToString { it.name },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (t.active) IconButton({ app.downloads.cancel(t.id) }) { Icon(Icons.Rounded.Cancel, "Cancel") }
+            if (t.active) IconButton({ app.downloads.cancel(t.id) }) { Icon(Icons.Rounded.Cancel, stringResource(R.string.cancel)) }
             else Column(horizontalAlignment = Alignment.End) {
                 Row {
                     if (t.status == TaskStatus.Failed || t.status == TaskStatus.Canceled) {
-                        IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, "Retry") }
+                        IconButton({ app.downloads.retry(t.id) }) { Icon(Icons.Rounded.Refresh, stringResource(R.string.retry)) }
                     }
-                    IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Check, "Dismiss", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    IconButton({ app.downloads.dismiss(t.id) }) { Icon(Icons.Rounded.Check, stringResource(R.string.dismiss), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 if (t.deletable.isNotEmpty()) IconButton({ deleting = true }) {
-                    Icon(Icons.Rounded.Delete, "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.Delete, stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -145,11 +147,11 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
             t.ownLyrics?.let { l ->
                 val it = l.result ?: return@let
                 Text(
-                    if (it == LyricsResult.Failed) "Couldn't get lyrics" else "Lyrics",
+                    if (it == LyricsResult.Failed) stringResource(R.string.could_not_get_lyrics) else stringResource(R.string.tag_lyrics),
                     Modifier.padding(start = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 )
-                LyricsIcon(it, if (it == LyricsResult.Saved) "Saved" else if (it == LyricsResult.None) "None found" else null)
-                l.without?.let { song -> TextButton({ add(song, it) }) { Text(ADD_LYRICS) } }
+                LyricsIcon(it, if (it == LyricsResult.Saved) stringResource(R.string.saved) else if (it == LyricsResult.None) stringResource(R.string.none_found) else null)
+                l.without?.let { song -> TextButton({ add(song, it) }) { Text(stringResource(R.string.add_lyrics)) } }
             }
             // As far from the edge as the buttons above it.
             if (hasList) Icon(
@@ -170,7 +172,7 @@ private fun DeleteDialog(t: TaskState, onDismiss: () -> Unit) {
     // With the names and paths they have now, which can be others than when the download started.
     val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
     val from = if (t.options.alsoTo.isEmpty()) null else t.deletesFrom(folders?.map(::Target) ?: return)
-    DeleteFilesDialog(t.deletable.map(::File), from ?: "your device", onDismiss) { app.deleteDownload(t.id); onDismiss() }
+    DeleteFilesDialog(t.deletable.map(::File), from, onDismiss) { app.deleteDownload(t.id); onDismiss() }
 }
 
 @Composable
@@ -194,20 +196,22 @@ private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsRes
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val lyrics = song?.result
     val without = song?.without
+    val addLyrics = stringResource(R.string.add_lyrics)
+    val downloading = stringResource(R.string.item_downloading)
     Row(
-        (if (without == null) Modifier else Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = ADD_LYRICS) { onAdd(without, lyrics!!) })
+        (if (without == null) Modifier else Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = addLyrics) { onAdd(without, lyrics!!) })
             .fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
     ) {
         when (item.status) {
-            ItemStatus.Waiting -> StatusIcon(Icons.Rounded.Schedule, "Waiting", quiet)
+            ItemStatus.Waiting -> StatusIcon(Icons.Rounded.Schedule, stringResource(R.string.item_waiting), quiet)
             ItemStatus.Downloading -> CircularProgressIndicator(
-                Modifier.size(18.dp).semantics { contentDescription = "Downloading" }, strokeWidth = 2.dp,
+                Modifier.size(18.dp).semantics { contentDescription = downloading }, strokeWidth = 2.dp,
             )
-            ItemStatus.Done -> StatusIcon(Icons.Rounded.CheckCircle, "Saved", MaterialTheme.colorScheme.primary)
-            ItemStatus.Skipped -> StatusIcon(Icons.Rounded.SkipNext, "Skipped", quiet)
-            ItemStatus.Unavailable -> StatusIcon(Icons.Rounded.CloudOff, "Unavailable", quiet)
-            ItemStatus.Failed -> StatusIcon(Icons.Rounded.ErrorOutline, "Failed", MaterialTheme.colorScheme.error)
+            ItemStatus.Done -> StatusIcon(Icons.Rounded.CheckCircle, stringResource(R.string.saved), MaterialTheme.colorScheme.primary)
+            ItemStatus.Skipped -> StatusIcon(Icons.Rounded.SkipNext, stringResource(R.string.item_skipped), quiet)
+            ItemStatus.Unavailable -> StatusIcon(Icons.Rounded.CloudOff, stringResource(R.string.item_unavailable), quiet)
+            ItemStatus.Failed -> StatusIcon(Icons.Rounded.ErrorOutline, stringResource(R.string.item_failed), MaterialTheme.colorScheme.error)
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -220,15 +224,13 @@ private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsRes
                     color = if (item.status == ItemStatus.Failed) MaterialTheme.colorScheme.error else quiet,
                 )
             }
-            if (without != null) Text(ADD_LYRICS, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            if (without != null) Text(addLyrics, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
         lyrics?.let {
-            LyricsIcon(it, if (it == LyricsResult.Saved) "Lyrics saved" else if (it == LyricsResult.None) "No lyrics found" else "Couldn't get lyrics")
+            LyricsIcon(it, if (it == LyricsResult.Saved) stringResource(R.string.lyrics_saved) else if (it == LyricsResult.None) stringResource(R.string.no_lyrics_found) else stringResource(R.string.could_not_get_lyrics))
         }
     }
 }
-
-private const val ADD_LYRICS = "Add lyrics"
 
 @Composable
 internal fun LyricsIcon(result: LyricsResult, description: String?) =

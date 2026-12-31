@@ -25,10 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 
 /** What's selected in a list, by key. A long press selects the first item, and it's over when none is left. */
 @Stable
@@ -95,7 +97,7 @@ fun <K : Any> Selection<K>.bar(shown: List<K>?, panel: (@Composable () -> Unit)?
 /** The buttons of a [SelectionBar], with Select all in front. */
 @Composable
 internal fun SelectionActions(bar: SelectionBar) {
-    IconButton(bar.onAll) { Icon(Icons.Rounded.SelectAll, "Select all") }
+    IconButton(bar.onAll) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.select_all)) }
     bar.actions()
 }
 
@@ -104,9 +106,10 @@ internal fun SelectionActions(bar: SelectionBar) {
 fun <K : Any> Modifier.selectable(selection: Selection<K>, key: K, onClick: () -> Unit): Modifier {
     val selecting = selection.active
     val isSelected = key in selection
+    val select = stringResource(R.string.select)
     return combinedClickable(
-        onClickLabel = if (selecting) (if (isSelected) "Deselect" else "Select") else null,
-        onLongClickLabel = "Select",
+        onClickLabel = if (selecting) (if (isSelected) stringResource(R.string.deselect) else select) else null,
+        onLongClickLabel = select,
         onLongClick = { selection.hold(key) },
         onClick = { if (selecting) selection.toggle(key) else onClick() },
     ).semantics { if (selecting) selected = isSelected }

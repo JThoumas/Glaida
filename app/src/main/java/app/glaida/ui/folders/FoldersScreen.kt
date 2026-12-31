@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -159,9 +160,9 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
                 ContentCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                         Icon(Icons.Rounded.Warning, null)
-                        Text("${StorageAccess.title} required", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(StorageAccess.required), style = MaterialTheme.typography.titleMedium)
                     }
-                    Text("Glaida needs ${StorageAccess.title.lowercase()} to save downloads to the folders you choose.")
+                    Text(stringResource(StorageAccess.why))
                     Button(storage.request) { Text("Grant access") }
                 }
             }

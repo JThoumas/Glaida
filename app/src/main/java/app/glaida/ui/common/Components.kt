@@ -66,17 +66,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.data.Pref
 import app.glaida.data.Settings
 import app.glaida.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+/** These choices with their names in the user's language, for [ChoiceRow] and [ChipChoice]. */
+@Composable
+fun <T> List<Pair<T, Int>>.named(): List<Pair<T, String>> = map { (value, name) -> value to stringResource(name) }
 
 /** For fields that take a link. Autocorrect can turn one link into another, such as youtu.be into YouTube.be. */
 val LinkKeyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
@@ -215,7 +222,7 @@ fun TextPrefRow(
     val st = LocalSettingsState.current
     var open by remember { mutableStateOf(false) }
     RowScaffold(
-        title, summary ?: st[pref].ifBlank { "Not set" }, onClick = { open = true }, enabled = enabled,
+        title, summary ?: st[pref].ifBlank { stringResource(R.string.not_set) }, onClick = { open = true }, enabled = enabled,
     )
     if (open) {
         var text by remember { mutableStateOf(st[pref]) }
@@ -228,8 +235,8 @@ fun TextPrefRow(
                     placeholder = { if (hint.isNotEmpty()) Text(hint) },
                 )
             },
-            confirmButton = { TextButton({ st.set(pref, text.trim()); open = false }) { Text("Save") } },
-            dismissButton = { TextButton({ open = false }) { Text("Cancel") } },
+            confirmButton = { TextButton({ st.set(pref, text.trim()); open = false }) { Text(stringResource(R.string.save)) } },
+            dismissButton = { TextButton({ open = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -274,10 +281,10 @@ fun PageFrame(
     val canScroll = remember(inner) { { !inner.scrolling } }
     val scroll = if (compact) TopAppBarDefaults.pinnedScrollBehavior(canScroll = canScroll)
     else TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = canScroll)
-    val text = @Composable { Text(selection?.let { "${it.count} selected" } ?: title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    val text = @Composable { Text(selection?.let { pluralStringResource(R.plurals.selected, it.count, it.count) } ?: title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val navigation = @Composable {
-        if (selection != null) IconButton(selection.onClose) { Icon(Icons.Rounded.Close, "Stop selecting") }
-        else if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+        if (selection != null) IconButton(selection.onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.stop_selecting)) }
+        else if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
     }
     val buttons: @Composable RowScope.() -> Unit = { if (selection != null) SelectionActions(selection) else actions() }
     Scaffold(
