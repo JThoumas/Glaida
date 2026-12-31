@@ -67,6 +67,22 @@
         <item quantity="other">%1$s files couldn\'t be deleted from the old folder.</item>
     </plurals>
 
+    <!-- Deleting files from the phone, or from the folders in %1$s -->
+    <string name="delete_file">Delete “%1$s”?</string>
+    <plurals name="delete_files">
+        <item quantity="one">Delete %1$s file?</item>
+        <item quantity="other">Delete %1$s files?</item>
+    </plurals>
+    <string name="delete_file_text">The file is deleted from your device, with its cover and subtitles.</string>
+    <string name="delete_files_text">The files are deleted from your device, with their covers and subtitles.</string>
+    <string name="delete_file_from">The file is deleted from %1$s, with its cover and subtitles.</string>
+    <string name="delete_files_from">The files are deleted from %1$s, with their covers and subtitles.</string>
+
+    <!-- Opening a file in another app, or sharing files with one -->
+    <string name="no_app_for_file">No app can open this file</string>
+    <string name="files_gone">Files moved or deleted</string>
+    <string name="too_many_to_share">Too many files to share at once</string>
+
     <string name="cover">Cover</string>
 
     <!-- %1$s is a time, such as 5 minutes ago. The first one follows other texts after a dot -->

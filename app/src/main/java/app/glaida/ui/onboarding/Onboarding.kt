@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -63,6 +64,7 @@ import app.glaida.R
 import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
@@ -91,7 +93,7 @@ fun Onboarding(onDone: () -> Unit) {
         val p = uri?.let { Storage.treeUriToPath(it) }
         when {
             uri == null -> Unit
-            p == null -> android.widget.Toast.makeText(ctx, "Pick a folder on internal storage or an SD card", android.widget.Toast.LENGTH_SHORT).show()
+            p == null -> android.widget.Toast.makeText(ctx, UiText(R.string.pick_other_folder).text(ctx), android.widget.Toast.LENGTH_SHORT).show()
             own.none { it.path == p } -> own += Destination(name = p.substringAfterLast('/').ifBlank { "Folder" }, path = p, kind = "any")
         }
     }
@@ -121,30 +123,30 @@ fun Onboarding(onDone: () -> Unit) {
                             Box(Modifier.align(Alignment.CenterHorizontally).size(140.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                                 Image(painterResource(R.drawable.ic_glider), null, Modifier.size(120.dp), colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer))
                             }
-                            Text("Welcome to Glaida", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.welcome), style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                             Text(
-                                "Download audio and video, then glide it straight into the folders your player scans. Pick a destination for each download instead of digging through settings.",
+                                stringResource(R.string.welcome_text),
                                 style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         1 -> {
-                            Text("Permissions", style = MaterialTheme.typography.headlineMedium)
-                            Text("${StorageAccess.title} is required. The others are optional.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.permissions), style = MaterialTheme.typography.headlineMedium)
+                            Text(stringResource(StorageAccess.othersOptional), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             PermissionCard(
-                                StorageAccess.title, "Required to save downloads to the folders you choose.",
+                                stringResource(StorageAccess.title), stringResource(R.string.permission_storage_text),
                                 access,
                             ) { storage.request() }
-                            PermissionCard("Notifications", "Shows download progress and completed downloads.", notif) {
+                            PermissionCard(stringResource(R.string.permission_notifications), stringResource(R.string.permission_notifications_text), notif) {
                                 if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
-                            PermissionCard("Battery optimization", "Keeps downloads running when the app is minimized.", battery) {
+                            PermissionCard(stringResource(R.string.permission_battery), stringResource(R.string.permission_battery_text), battery) {
                                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
                             }
                         }
                         2 -> {
-                            Text("Download folders", style = MaterialTheme.typography.headlineMedium)
-                            Text("Select the folders to create. You can add or change folders later in the Folders tab.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.starter_folders), style = MaterialTheme.typography.headlineMedium)
+                            Text(stringResource(R.string.starter_folders_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             starterFolders.forEach { (name, path, _) ->
                                 Row(
                                     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 8.dp, vertical = 4.dp),
@@ -156,9 +158,9 @@ fun Onboarding(onDone: () -> Unit) {
                             }
                         }
                         else -> {
-                            Text("Your folders", style = MaterialTheme.typography.headlineMedium)
+                            Text(stringResource(R.string.your_folders), style = MaterialTheme.typography.headlineMedium)
                             Text(
-                                "Already keep songs or videos somewhere? Add those folders so downloads can go there too. This step is optional.",
+                                stringResource(R.string.own_folders_text),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             own.forEachIndexed { i, d ->
@@ -171,10 +173,10 @@ fun Onboarding(onDone: () -> Unit) {
                                             Text(d.name, style = MaterialTheme.typography.titleMedium)
                                             Text(Storage.display(d.path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
-                                        IconButton({ own.removeAt(i) }) { Icon(Icons.Rounded.Close, "Remove") }
+                                        IconButton({ own.removeAt(i) }) { Icon(Icons.Rounded.Close, stringResource(R.string.remove)) }
                                     }
                                     ChipChoice(
-                                        listOf("any" to "Anything", "audio" to "Audio", "video" to "Video"),
+                                        listOf("any" to stringResource(R.string.folder_for_anything), "audio" to stringResource(R.string.audio), "video" to stringResource(R.string.video)),
                                         d.kind, { own[i] = d.copy(kind = it) },
                                     )
                                 }
@@ -182,13 +184,13 @@ fun Onboarding(onDone: () -> Unit) {
                             FilledTonalButton({ treePicker.launch(null) }, Modifier.fillMaxWidth().height(Dimens.ActionHeight)) {
                                 Icon(Icons.Rounded.CreateNewFolder, null)
                                 Spacer(Modifier.size(Dimens.Inner))
-                                Text("Add a folder")
+                                Text(stringResource(R.string.add_a_folder))
                             }
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    if (step > 0) TextButton({ step-- }) { Text("Back") } else Spacer(Modifier.size(1.dp))
+                    if (step > 0) TextButton({ step-- }) { Text(stringResource(R.string.back)) } else Spacer(Modifier.size(1.dp))
                     Button(
                         enabled = step != 1 || access,
                         onClick = {
@@ -211,7 +213,7 @@ fun Onboarding(onDone: () -> Unit) {
                                 onDone()
                             }
                         },
-                    ) { Text(if (step < lastStep) "Continue" else if (own.isEmpty()) "Skip and get started" else "Get started") }
+                    ) { Text(if (step < lastStep) stringResource(R.string.continue_button) else if (own.isEmpty()) stringResource(R.string.skip_and_get_started) else stringResource(R.string.get_started)) }
                 }
             }
         }
@@ -233,7 +235,7 @@ private fun PermissionCard(title: String, body: String, granted: Boolean, onGran
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (!granted) OutlinedButton(onGrant) { Text("Allow") }
+            if (!granted) OutlinedButton(onGrant) { Text(stringResource(R.string.permission_allow)) }
         }
     }
 }

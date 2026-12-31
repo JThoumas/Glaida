@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.SongView
 import app.glaida.ui.player.Artwork
 import app.glaida.ui.player.openPlayerAction
@@ -92,7 +94,7 @@ fun <K : Any> MediaRow(
         trailingContent = if (view != SongView.Text || !playing) trailing else {
             {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                    Icon(Icons.Rounded.GraphicEq, "Now playing", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Rounded.GraphicEq, stringResource(R.string.now_playing), tint = MaterialTheme.colorScheme.primary)
                     trailing?.invoke()
                 }
             }
@@ -140,8 +142,10 @@ private fun fallback(video: Boolean) = if (video) Icons.Rounded.Movie else Icons
 
 /** The cover has its own tap, and no semantics of its own except for the bars: TalkBack reads the row as one item. */
 @Composable
-private fun <K : Any> Modifier.cover(playing: Boolean, corner: Dp, selection: Selection<K>, key: K, onCover: () -> Unit): Modifier =
-    clip(RoundedCornerShape(corner)).clearAndSetSemantics { if (playing) contentDescription = "Now playing" }.selectable(selection, key, onCover)
+private fun <K : Any> Modifier.cover(playing: Boolean, corner: Dp, selection: Selection<K>, key: K, onCover: () -> Unit): Modifier {
+    val nowPlaying = stringResource(R.string.now_playing)
+    return clip(RoundedCornerShape(corner)).clearAndSetSemantics { if (playing) contentDescription = nowPlaying }.selectable(selection, key, onCover)
+}
 
 private fun <K : Any> Modifier.rowActions(selection: Selection<K>, onCover: () -> Unit, more: List<CustomAccessibilityAction>) =
     semantics { customActions = if (selection.active) more else listOf(openPlayerAction(onCover)) + more }

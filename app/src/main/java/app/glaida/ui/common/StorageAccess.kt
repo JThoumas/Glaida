@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,12 +17,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.glaida.R
 import app.glaida.data.Storage
 
 /** Storage access state, rechecked on resume, plus the right way to ask for it on this Android version. */
 class StorageAccess(val granted: Boolean, val request: () -> Unit) {
     companion object {
-        val title: String get() = if (Storage.usesLegacyPermission) "Storage access" else "All files access"
+        // Android's own name for it depends on the version.
+        private fun text(legacy: Int, current: Int) = if (Storage.usesLegacyPermission) legacy else current
+
+        @get:StringRes val title get() = text(R.string.storage_access, R.string.all_files_access)
+        @get:StringRes val required get() = text(R.string.storage_access_required, R.string.all_files_access_required)
+        @get:StringRes val why get() = text(R.string.storage_access_why, R.string.all_files_access_why)
+        @get:StringRes val othersOptional get() = text(R.string.storage_access_others_optional, R.string.all_files_access_others_optional)
     }
 }
 

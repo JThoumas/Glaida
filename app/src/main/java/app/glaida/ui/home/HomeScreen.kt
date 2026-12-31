@@ -1,6 +1,7 @@
 package app.glaida.ui.home
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,10 +96,11 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Calendar
 
-private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 5..11 -> "Good morning"
-    in 12..17 -> "Good afternoon"
-    else -> "Good evening"
+@StringRes
+private fun greeting(): Int = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> R.string.good_morning
+    in 12..17 -> R.string.good_afternoon
+    else -> R.string.good_evening
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,8 +157,8 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 }
                 Spacer(Modifier.width(Dimens.Gap))
                 Column {
-                    Text(greeting(), style = MaterialTheme.typography.headlineSmall)
-                    Text("What are we grabbing?", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(greeting()), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.home_question), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -172,11 +175,11 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                     OutlinedTextField(
                         value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Video or playlist link") }, singleLine = true, keyboardOptions = LinkKeyboard,
+                        label = { Text(stringResource(R.string.link_field)) }, singleLine = true, keyboardOptions = LinkKeyboard,
                         shape = MaterialTheme.shapes.large,
                         trailingIcon = {
-                            if (url.isBlank()) IconButton({ clipboard.getText()?.text?.let { url = it } }) { Icon(Icons.Rounded.ContentPaste, "Paste") }
-                            else IconButton({ url = "" }) { Icon(Icons.Rounded.Close, "Clear") }
+                            if (url.isBlank()) IconButton({ clipboard.getText()?.text?.let { url = it } }) { Icon(Icons.Rounded.ContentPaste, stringResource(R.string.paste)) }
+                            else IconButton({ url = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
                         },
                     )
                     Button(
@@ -186,23 +189,23 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                     ) {
                         Icon(Icons.Rounded.Download, null)
                         Spacer(Modifier.width(Dimens.Inner))
-                        Text("Download")
+                        Text(stringResource(R.string.download))
                     }
                 }
             }
 
             if (saved?.isEmpty() == true) {
                 ContentCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
-                    Text("Add your first folder", style = MaterialTheme.typography.titleMedium)
-                    Text("Folders you save show up as choices when you download.")
-                    TextButton(onOpenFolders) { Text("Set up folders") }
+                    Text(stringResource(R.string.add_first_folder), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.add_first_folder_text))
+                    TextButton(onOpenFolders) { Text(stringResource(R.string.set_up_folders)) }
                 }
             }
 
             val linked = folders.map { f -> f to links.filter { it.destinationId == f.id } }.filter { it.second.isNotEmpty() }
             if (st[P.homeLinkedPlaylists] && linked.isNotEmpty()) {
-                SectionHeader("Linked playlists") {
-                    if (linked.size > 1) TextButton({ links.forEach { app.downloads.sync(it) } }) { Text("Sync all") }
+                SectionHeader(stringResource(R.string.linked_playlists)) {
+                    if (linked.size > 1) TextButton({ links.forEach { app.downloads.sync(it) } }) { Text(stringResource(R.string.sync_all)) }
                 }
                 GroupCard {
                     linked.forEach { (f, playlists) ->
@@ -214,14 +217,14 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
             }
 
             if (tasks.isNotEmpty()) {
-                SectionHeader("Downloads") {
-                    if (tasks.any { !it.active }) TextButton({ app.downloads.clearFinished() }) { Text("Clear finished") }
+                SectionHeader(stringResource(R.string.downloads)) {
+                    if (tasks.any { !it.active }) TextButton({ app.downloads.clearFinished() }) { Text(stringResource(R.string.clear_finished)) }
                 }
                 tasks.reversed().forEach { t -> key(t.id) { TaskCard(t, onOpen = opener(folderOf(t, folders))) } }
             }
 
             if (st[P.homeRecent] && recent.isNotEmpty()) {
-                SectionHeader("Recently downloaded")
+                SectionHeader(stringResource(R.string.recently_downloaded))
                 recent.forEach { h -> key(h.id) { RecentCard(h, onOpenFolder = opener(Folders.of(h, folders)?.id)) } }
             }
             Spacer(Modifier.height(Dimens.Inner))
@@ -255,10 +258,10 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
                 )
             }
             IconButton({ menu = true }) {
-                Icon(Icons.Rounded.MoreVert, "Options")
+                Icon(Icons.Rounded.MoreVert, stringResource(R.string.options))
                 DropdownMenu(menu, { menu = false }) {
-                    if (onOpenFolder != null) DropdownMenuItem({ Text("Open folder") }, { menu = false; onOpenFolder() })
-                    DropdownMenuItem({ Text("Delete") }, { menu = false; deleting = true })
+                    if (onOpenFolder != null) DropdownMenuItem({ Text(stringResource(R.string.open_folder)) }, { menu = false; onOpenFolder() })
+                    DropdownMenuItem({ Text(stringResource(R.string.delete)) }, { menu = false; deleting = true })
                 }
             }
         }

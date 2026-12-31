@@ -1,25 +1,32 @@
 package app.glaida.ui.settings
 
+import android.app.Application
 import app.glaida.data.P
+import app.glaida.data.english
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class SettingsTextTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @Test fun `the default subtitle languages are shown in words`() {
-        assertEquals("English and original", subtitleLanguages(P.subLangs.default))
+        assertEquals("English and original", subtitleLanguages(P.subLangs.default).english())
     }
 
     @Test fun `without subtitle languages the English ones are downloaded`() {
-        assertEquals("English", subtitleLanguages(" "))
+        assertEquals("English", subtitleLanguages(" ").english())
     }
 
     @Test fun `other subtitle languages are shown as typed`() {
-        assertEquals("de,fr", subtitleLanguages("de,fr"))
+        assertEquals("de,fr", subtitleLanguages("de,fr").english())
     }
 
     @Test fun `remembered downloads are counted by line`() {

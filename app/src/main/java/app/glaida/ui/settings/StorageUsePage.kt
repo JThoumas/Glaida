@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,13 +44,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.glaida.R
 import app.glaida.data.Storage
 import app.glaida.data.StorageUse
 import app.glaida.data.StorageUse.Part
+import app.glaida.data.UiText
 import app.glaida.data.clearCaches
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ContentCard
@@ -70,25 +74,27 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@StringRes
 private fun name(part: Part) = when (part) {
-    Part.Songs -> "Songs"
-    Part.Videos -> "Videos"
-    Part.Engine -> "App and download engine"
-    Part.Covers -> "Covers and waveforms"
-    Part.Pictures -> "Online pictures"
-    Part.EngineCache -> "Download engine cache"
-    Part.Unfinished -> "Unfinished downloads"
-    Part.Update -> "App update"
-    Part.AppData -> "App data"
+    Part.Songs -> R.string.use_songs
+    Part.Videos -> R.string.use_videos
+    Part.Engine -> R.string.use_engine
+    Part.Covers -> R.string.use_covers
+    Part.Pictures -> R.string.use_pictures
+    Part.EngineCache -> R.string.use_engine_cache
+    Part.Unfinished -> R.string.use_unfinished
+    Part.Update -> R.string.use_update
+    Part.AppData -> R.string.use_app_data
 }
 
 /** What clearing a cache means. */
+@StringRes
 private fun about(part: Part) = when (part) {
-    Part.Covers -> "Made again when needed"
-    Part.Pictures -> "Loaded again when needed"
-    Part.EngineCache -> "Speeds up YouTube downloads"
-    Part.Unfinished -> "Lets failed downloads continue"
-    Part.Update -> "The downloaded new version"
+    Part.Covers -> R.string.use_covers_text
+    Part.Pictures -> R.string.use_pictures_text
+    Part.EngineCache -> R.string.use_engine_cache_text
+    Part.Unfinished -> R.string.use_unfinished_text
+    Part.Update -> R.string.use_update_text
     else -> null
 }
 
@@ -141,34 +147,37 @@ internal fun StorageUsePage(onOpenFolder: (Long) -> Unit) {
             val all = app.clearCaches(parts, player.queue)
             clearing = false
             changes++
-            if (!all) Toast.makeText(app, "Not everything could be cleared", Toast.LENGTH_SHORT).show()
+            if (!all) Toast.makeText(app, UiText(R.string.not_all_cleared).text(app), Toast.LENGTH_SHORT).show()
         }
     }
     /** Why [part] can't be cleared now. */
-    fun inUse(part: Part): String? = when (part) {
-        Part.EngineCache, Part.Unfinished -> "In use while downloading".takeIf { downloading }
-        Part.Update -> "Downloading".takeIf { updating }
+    fun inUse(part: Part): Int? = when (part) {
+        Part.EngineCache, Part.Unfinished -> R.string.in_use_while_downloading.takeIf { downloading }
+        Part.Update -> R.string.item_downloading.takeIf { updating }
         else -> null
     }
 
     UseCard(use)
-    GroupCard("Your folders") {
-        if (!access.granted) RowScaffold(StorageAccess.title, "Needed to see how large your folders are", onClick = access.request) { Chevron() }
+    GroupCard(stringResource(R.string.your_folders)) {
+        if (!access.granted) RowScaffold(stringResource(StorageAccess.title), stringResource(R.string.folders_need_access), onClick = access.request) { Chevron() }
         else FolderRows(folders.orEmpty(), use, onOpenFolder)
     }
-    GroupCard("Caches") {
+    GroupCard(stringResource(R.string.caches)) {
         val caches = Part.entries.filter { it.isCache }
         caches.forEach { part ->
-            ClearRow(name(part), inUse(part) ?: about(part), use?.get(part), enabled = !clearing && inUse(part) == null) {
+            ClearRow(stringResource(name(part)), (inUse(part) ?: about(part))?.let { stringResource(it) }, use?.get(part), enabled = !clearing && inUse(part) == null) {
                 if (part == Part.Unfinished) asking = listOf(part) else clear(listOf(part))
             }
         }
         val free = caches.filter { inUse(it) == null }
-        ClearRow("All caches", if (free.size < caches.size) "Except those in use" else null, use?.let { u -> free.sumOf { u[it] } }, enabled = !clearing) { asking = free }
+        ClearRow(
+            stringResource(R.string.all_caches), if (free.size < caches.size) stringResource(R.string.except_in_use) else null,
+            use?.let { u -> free.sumOf { u[it] } }, enabled = !clearing,
+        ) { asking = free }
     }
     GroupCard {
         RowScaffold(
-            "Open Android app storage", "Clearing data there also deletes settings and history",
+            stringResource(R.string.open_app_storage), stringResource(R.string.open_app_storage_text),
             onClick = { runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) } },
         ) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
@@ -177,10 +186,10 @@ internal fun StorageUsePage(onOpenFolder: (Long) -> Unit) {
         val unfinished = Part.Unfinished in parts && (use?.get(Part.Unfinished) ?: 0) > 0
         AlertDialog(
             onDismissRequest = { asking = null },
-            title = { Text(if (parts.size == 1) "Clear unfinished downloads?" else "Clear all caches?") },
-            text = { Text((if (unfinished) "Failed and canceled downloads start over when you retry them. " else "") + "Your songs and videos stay.") },
-            confirmButton = { TextButton({ asking = null; clear(parts) }) { Text("Clear") } },
-            dismissButton = { TextButton({ asking = null }) { Text("Cancel") } },
+            title = { Text(if (parts.size == 1) stringResource(R.string.clear_unfinished) else stringResource(R.string.clear_all_caches)) },
+            text = { Text(stringResource(if (unfinished) R.string.clear_unfinished_text else R.string.clear_caches_text)) },
+            confirmButton = { TextButton({ asking = null; clear(parts) }) { Text(stringResource(R.string.clear)) } },
+            dismissButton = { TextButton({ asking = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -190,7 +199,7 @@ private fun Chevron() = Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTh
 
 @Composable
 private fun FolderRows(folders: List<Destination>, use: StorageUse.Use?, onOpen: (Long) -> Unit) {
-    if (folders.isEmpty()) RowScaffold("No folders yet", "Add one in the Folders tab")
+    if (folders.isEmpty()) RowScaffold(stringResource(R.string.no_folders_yet), stringResource(R.string.add_in_folders_tab))
     folders.sortedByDescending { use?.folders?.get(it.id) ?: 0L }.forEach { f ->
         val size = use?.folders?.get(f.id)?.let(::sizeText) ?: "…"
         RowScaffold(f.name, "$size · ${Storage.display(f.path)}", onClick = { onOpen(f.id) }) { Chevron() }
@@ -201,7 +210,7 @@ private fun FolderRows(folders: List<Destination>, use: StorageUse.Use?, onOpen:
 @Composable
 private fun ClearRow(title: String, summary: String?, bytes: Long?, enabled: Boolean, onClear: () -> Unit) {
     RowScaffold(title, summary) {
-        TextButton(onClear, enabled = enabled && (bytes ?: 0) > 0) { Text(if (bytes == null) "…" else "Clear (${sizeText(bytes)})") }
+        TextButton(onClear, enabled = enabled && (bytes ?: 0) > 0) { Text(if (bytes == null) "…" else stringResource(R.string.clear_size, sizeText(bytes))) }
     }
 }
 
@@ -213,7 +222,7 @@ private fun UseCard(use: StorageUse.Use?) {
         Column(Modifier.fillMaxWidth().padding(bottom = Dimens.Inner), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(use?.let { sizeText(it.total) } ?: "…", style = MaterialTheme.typography.displaySmall)
             Text(
-                use?.let { "${sizeText(it.free)} free on this phone" } ?: "Measuring",
+                use?.let { stringResource(R.string.free_on_this_phone, sizeText(it.free)) } ?: stringResource(R.string.measuring),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -237,7 +246,7 @@ private fun UseCard(use: StorageUse.Use?) {
                     Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).clip(CircleShape).background(color(part, dark).enabledIf(there)))
                         Column(Modifier.padding(start = Dimens.Gap)) {
-                            Text(name(part), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.enabledIf(there))
+                            Text(stringResource(name(part)), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.enabledIf(there))
                             Text(
                                 bytes?.let(::sizeText) ?: "…",
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.enabledIf(there),

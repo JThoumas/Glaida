@@ -28,6 +28,23 @@
     <string name="looking_for_lyrics">Looking for lyrics…</string>
     <string name="looking_for_lyrics_place">Looking for lyrics… %1$s of %2$s</string>
 
+    <!-- %1$s is a number of percent -->
+    <string name="downloading_percent">Downloading… %1$s%%</string>
+
+    <!-- The card of a download, and the songs in its list -->
+    <string name="show_list">Show the list</string>
+    <string name="hide_list">Hide the list</string>
+    <string name="item_waiting">Waiting</string>
+    <string name="item_downloading">Downloading</string>
+    <string name="item_skipped">Skipped</string>
+    <string name="item_unavailable">Unavailable</string>
+    <string name="item_failed">Failed</string>
+    <string name="add_lyrics">Add lyrics</string>
+    <string name="no_lyrics_found">No lyrics found</string>
+    <!-- After the word Lyrics -->
+    <string name="none_found">None found</string>
+    <string name="could_not_get_lyrics">Couldn\'t get lyrics</string>
+
     <!-- How a download ended. Parts in lower case follow another one after a dot: Saved 31 files · 1 unavailable -->
     <string name="saved">Saved</string>
     <string name="saved_to">Saved to %1$s</string>

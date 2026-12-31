@@ -1,0 +1,317 @@
+<resources>
+    <!-- The permission to save files. Android 9 and older call it storage access -->
+    <string name="storage_access">Storage access</string>
+    <string name="all_files_access">All files access</string>
+    <string name="storage_access_required">Storage access required</string>
+    <string name="all_files_access_required">All files access required</string>
+    <string name="storage_access_why">Glaida needs storage access to save downloads to the folders you choose.</string>
+    <string name="all_files_access_why">Glaida needs all files access to save downloads to the folders you choose.</string>
+    <string name="storage_access_others_optional">Storage access is required. The others are optional.</string>
+    <string name="all_files_access_others_optional">All files access is required. The others are optional.</string>
+
+    <!-- The first start -->
+    <string name="welcome">Welcome to Glaida</string>
+    <string name="welcome_text">Download audio and video, then glide it straight into the folders your player scans. Pick a destination for each download instead of digging through settings.</string>
+    <string name="permissions">Permissions</string>
+    <string name="permission_storage_text">Required to save downloads to the folders you choose.</string>
+    <string name="permission_notifications">Notifications</string>
+    <string name="permission_notifications_text">Shows download progress and completed downloads.</string>
+    <string name="permission_battery">Battery optimization</string>
+    <string name="permission_battery_text">Keeps downloads running when the app is minimized.</string>
+    <string name="permission_allow">Allow</string>
+    <string name="starter_folders">Download folders</string>
+    <string name="starter_folders_text">Select the folders to create. You can add or change folders later in the Folders tab.</string>
+    <string name="own_folders_text">Already keep songs or videos somewhere? Add those folders so downloads can go there too. This step is optional.</string>
+    <string name="add_a_folder">Add a folder</string>
+    <string name="pick_other_folder">Pick a folder on internal storage or an SD card</string>
+    <!-- What a folder is for: any file, audio or video -->
+    <string name="folder_for_anything">Anything</string>
+    <string name="continue_button">Continue</string>
+    <string name="get_started">Get started</string>
+    <string name="skip_and_get_started">Skip and get started</string>
+
+    <!-- The pages in Settings, and what is on them -->
+    <string name="page_general">General</string>
+    <string name="page_general_text">Default folders · Mobile data · Home</string>
+    <string name="page_format">Format &amp; quality</string>
+    <string name="page_names">File names &amp; subfolders</string>
+    <string name="page_storage">Storage management</string>
+    <string name="page_storage_text">Space used · Caches</string>
+    <string name="page_subtitles">Subtitles</string>
+    <string name="page_sponsorblock" translatable="false">SponsorBlock</string>
+    <string name="page_network">Network</string>
+    <string name="page_network_text">Speed limit · Proxy · Sign-in</string>
+    <string name="page_commands">Custom commands</string>
+    <string name="page_ytdlp">yt-dlp updates</string>
+    <string name="page_ytdlp_text">Keeps downloads working when sites change</string>
+    <string name="page_app_updates">App updates</string>
+    <string name="page_equalizer">Equalizer</string>
+    <string name="page_player">Player</string>
+    <string name="page_appearance">Appearance</string>
+    <string name="page_about">About</string>
+    <string name="page_licenses">Licenses</string>
+
+    <!-- General -->
+    <string name="group_downloading">Downloading</string>
+    <string name="options_before_downloading">Show options before downloading</string>
+    <string name="default_download_type">Default download type</string>
+    <string name="whole_playlists">Download whole playlists</string>
+    <string name="skip_preview">Skip link preview</string>
+    <string name="skip_preview_text">Faster, but hides the title and playlist options</string>
+    <string name="over_mobile_data">Download over mobile data</string>
+    <string name="download_notifications">Download notifications</string>
+    <string name="private_mode">Private mode</string>
+    <string name="private_mode_text">Turns off history and the duplicate check</string>
+    <string name="default_folders">Default folders</string>
+    <string name="default_audio_folder">Default audio folder</string>
+    <string name="default_video_folder">Default video folder</string>
+    <string name="last_used_folder">Last used folder</string>
+    <string name="no_audio_folders">No audio folders yet. Add one in the Folders tab.</string>
+    <string name="no_video_folders">No video folders yet. Add one in the Folders tab.</string>
+    <string name="home_and_navigation">Home &amp; navigation</string>
+    <string name="linked_playlists_on_home">Linked playlists on Home</string>
+    <string name="recent_on_home">Recently downloaded on Home</string>
+    <string name="navigation_bar_in_folders">Show navigation bar in folders</string>
+    <string name="avoid_duplicates">Avoid duplicates</string>
+    <string name="skip_downloaded">Skip what\'s already downloaded</string>
+    <string name="skip_downloaded_text">Also skips files you\'ve deleted</string>
+    <!-- How many downloads Glaida remembers, to skip them the next time. The value is a number or None -->
+    <string name="remembered_downloads">Remembered downloads</string>
+    <string name="remembered_none">None</string>
+    <plurals name="clear_remembered">
+        <item quantity="one">Clear %1$s item? It can then be downloaded again.</item>
+        <item quantity="other">Clear %1$s items? They can then be downloaded again.</item>
+    </plurals>
+    <string name="covers_and_tags">Covers &amp; tags</string>
+    <string name="save_cover_file">Save cover as image file</string>
+    <string name="add_cover">Add cover to file</string>
+    <string name="square_covers">Square covers for audio</string>
+    <string name="add_tags">Add title, artist and album to file</string>
+    <string name="get_lyrics">Get lyrics for audio</string>
+    <string name="get_lyrics_text">Looks up each song on lrclib.net</string>
+
+    <!-- Format and quality -->
+    <string name="video_priority">Video priority</string>
+    <string name="priority_compatibility">Compatibility (MP4, H.264)</string>
+    <string name="priority_compatibility_text">Usually limited to 1080p</string>
+    <string name="priority_quality">Best quality</string>
+    <string name="maximum_resolution">Maximum resolution</string>
+    <string name="resolution_best">Best available</string>
+    <string name="resolution_lowest">Lowest</string>
+    <string name="allow_av1">Allow AV1 video</string>
+    <string name="allow_av1_text">Older phones may not play it smoothly</string>
+    <string name="save_as_mkv">Save videos as MKV</string>
+    <string name="keep_audio_tracks">Keep all audio tracks</string>
+    <string name="keep_audio_tracks_text">Makes files larger</string>
+    <string name="preferred_format">Preferred format</string>
+    <string name="format_best">Best available</string>
+    <string name="convert_to">Convert to</string>
+    <string name="quality">Quality</string>
+    <!-- The quality that the song already has -->
+    <string name="quality_original">Original</string>
+    <string name="group_advanced">Advanced</string>
+    <string name="format_sorting">Custom format sorting</string>
+    <string name="format_sorting_text">Replaces the video priority</string>
+    <string name="sorting_rule">Sorting rule</string>
+    <string name="custom_format">Custom format expression</string>
+    <string name="custom_format_text">Replaces the format and resolution</string>
+    <string name="format_expression">Format expression</string>
+    <string name="skip_larger_files">Skip files larger than</string>
+
+    <!-- File names and subfolders -->
+    <string name="group_file_names">File names</string>
+    <string name="file_name">File name</string>
+    <!-- The name of a file is the title of the song, with or without the ID it has on its website -->
+    <string name="file_name_title">Title</string>
+    <string name="file_name_title_id">Title [ID]</string>
+    <string name="file_name_custom">Custom…</string>
+    <string name="custom_file_name">Custom file name</string>
+    <!-- %1$s is a list of fields, such as %(title)s, %(id)s -->
+    <string name="custom_file_name_text">yt-dlp fields such as %1$s. No extension.</string>
+    <string name="restrict_file_names">Replace spaces and special characters</string>
+    <string name="number_playlist_files">Number playlist files</string>
+    <string name="group_subfolders">Subfolders</string>
+    <string name="subfolder_per_site">Subfolder for each site</string>
+    <string name="subfolder_per_playlist">Subfolder for each playlist</string>
+    <string name="subfolder_per_playlist_text">Set for each folder in the Folders tab</string>
+
+    <!-- Storage management. The first part names what uses storage -->
+    <string name="use_songs">Songs</string>
+    <string name="use_videos">Videos</string>
+    <string name="use_engine">App and download engine</string>
+    <string name="use_covers">Covers and waveforms</string>
+    <string name="use_covers_text">Made again when needed</string>
+    <string name="use_pictures">Online pictures</string>
+    <string name="use_pictures_text">Loaded again when needed</string>
+    <string name="use_engine_cache">Download engine cache</string>
+    <string name="use_engine_cache_text">Speeds up YouTube downloads</string>
+    <string name="use_unfinished">Unfinished downloads</string>
+    <string name="use_unfinished_text">Lets failed downloads continue</string>
+    <string name="use_update">App update</string>
+    <string name="use_update_text">The downloaded new version</string>
+    <string name="use_app_data">App data</string>
+    <!-- %1$s is a size -->
+    <string name="free_on_this_phone">%1$s free on this phone</string>
+    <string name="measuring">Measuring</string>
+    <string name="folders_need_access">Needed to see how large your folders are</string>
+    <string name="no_folders_yet">No folders yet</string>
+    <string name="add_in_folders_tab">Add one in the Folders tab</string>
+    <string name="caches">Caches</string>
+    <string name="all_caches">All caches</string>
+    <string name="except_in_use">Except those in use</string>
+    <string name="in_use_while_downloading">In use while downloading</string>
+    <!-- A button. %1$s is a size -->
+    <string name="clear_size">Clear (%1$s)</string>
+    <string name="not_all_cleared">Not everything could be cleared</string>
+    <string name="open_app_storage">Open Android app storage</string>
+    <string name="open_app_storage_text">Clearing data there also deletes settings and history</string>
+    <string name="clear_unfinished">Clear unfinished downloads?</string>
+    <string name="clear_all_caches">Clear all caches?</string>
+    <string name="clear_caches_text">Your songs and videos stay.</string>
+    <string name="clear_unfinished_text">Failed and canceled downloads start over when you retry them. Your songs and videos stay.</string>
+
+    <!-- Subtitles -->
+    <string name="download_subtitles">Download subtitles</string>
+    <string name="add_subtitles">Add to video file</string>
+    <string name="keep_subtitle_file">Also keep subtitle file</string>
+    <string name="subtitle_languages">Languages</string>
+    <string name="subtitles_english">English</string>
+    <string name="subtitles_english_original">English and original</string>
+    <string name="auto_generated_subtitles">Auto-generated subtitles</string>
+    <string name="auto_translated_subtitles">Auto-translated subtitles</string>
+
+    <!-- SponsorBlock skips parts of videos. These are the kinds of parts, and what happens to them -->
+    <string name="use_sponsorblock">Use SponsorBlock</string>
+    <string name="use_sponsorblock_text">Looks up each video on sponsor.ajay.app</string>
+    <string name="segments">Segments</string>
+    <string name="segment_sponsor">Sponsor</string>
+    <string name="segment_intro">Intro</string>
+    <string name="segment_credits">Credits</string>
+    <string name="segment_self_promotion">Self-promotion</string>
+    <string name="segment_reminders">“Like and subscribe” reminders</string>
+    <string name="segment_preview">Preview or recap</string>
+    <string name="segment_filler">Off-topic parts and jokes</string>
+    <string name="segment_non_music">Non-music parts of music videos</string>
+    <string name="segment_keep">Keep</string>
+    <string name="segment_mark">Mark as chapter</string>
+    <string name="segment_cut">Cut out</string>
+
+    <!-- Network -->
+    <string name="group_connection">Connection</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_address">Proxy address</string>
+    <string name="ipv4_only">Use IPv4 only</string>
+    <string name="ipv4_only_text">Try this if a site doesn\'t load</string>
+    <string name="other_browser">Identify as another browser</string>
+    <string name="user_agent">User agent</string>
+    <string name="group_download_speed">Download speed</string>
+    <string name="speed_limit">Speed limit</string>
+    <string name="speed_limit_custom">Custom…</string>
+    <string name="custom_speed_limit">Custom speed limit</string>
+    <string name="kb_per_second">KB/s</string>
+    <string name="connections">Connections per download</string>
+    <string name="connections_unused">Not used with aria2c</string>
+    <string name="use_aria2c">Download with aria2c</string>
+    <string name="use_aria2c_text">Can be faster for large files</string>
+    <string name="group_account">Account</string>
+    <string name="use_account">Download with your account</string>
+    <string name="use_account_text">For age-restricted and members-only videos</string>
+    <string name="sign_in">Sign in</string>
+    <string name="cookies_saved">Cookies saved</string>
+    <string name="not_signed_in">Not signed in</string>
+    <plurals name="saved_cookies">
+        <item quantity="one">Saved %1$s cookie</item>
+        <item quantity="other">Saved %1$s cookies</item>
+    </plurals>
+    <string name="finish_signing_in">Finish signing in first</string>
+
+    <!-- Custom commands for yt-dlp -->
+    <string name="no_commands">No commands yet</string>
+    <string name="no_commands_text">Saved commands appear under Command when you download</string>
+    <string name="add_command">Add command</string>
+    <string name="new_command">New command</string>
+    <string name="edit_command">Edit command</string>
+    <string name="command_name">Name</string>
+    <string name="command_arguments">yt-dlp arguments</string>
+
+    <!-- Updates of yt-dlp and of Glaida -->
+    <string name="group_installed">Installed</string>
+    <string name="version">Version</string>
+    <!-- Such as Version 1.8.0 -->
+    <string name="version_number">Version %1$s</string>
+    <string name="version_unknown">unknown</string>
+    <string name="last_updated">Last updated</string>
+    <string name="never_updated">Never</string>
+    <string name="update_now">Update now</string>
+    <string name="group_automatic_updates">Automatic updates</string>
+    <string name="update_automatically">Update automatically</string>
+    <string name="update_automatically_text">Also uses mobile data</string>
+    <string name="update_channel">Update channel</string>
+    <string name="channel_stable">Stable</string>
+    <string name="channel_nightly">Nightly (newest fixes)</string>
+    <string name="channel_master">Master (least tested)</string>
+    <string name="how_often_to_check">How often to check</string>
+    <string name="check_daily">Daily</string>
+    <string name="check_weekly">Weekly</string>
+    <string name="check_monthly">Monthly</string>
+    <string name="installed_version">Installed version</string>
+    <string name="new_versions">New versions</string>
+    <string name="app_update_auto">Download on Wi-Fi or mobile data</string>
+    <string name="app_update_wifi">Download on Wi-Fi only</string>
+    <string name="app_update_tell">Only tell me</string>
+    <string name="app_update_off">Don\'t check</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="never_checked">Never checked</string>
+    <!-- %1$s is a time, such as 5 minutes ago -->
+    <string name="last_checked_ago">Last checked %1$s</string>
+    <!-- %1$s is a version -->
+    <string name="update_available">Glaida %1$s is available</string>
+    <string name="update_when_finished">You can install it when your downloads have finished.</string>
+    <string name="update_closes_app">Installing closes Glaida and stops playback.</string>
+    <string name="install">Install</string>
+
+    <!-- Player -->
+    <string name="player_style">Style</string>
+    <string name="player_modern">Modern</string>
+    <string name="player_classic">Classic</string>
+    <string name="player_size">Size</string>
+    <string name="player_full_screen">Full screen</string>
+    <!-- The player covers only the lower part of the screen -->
+    <string name="player_sheet">Sheet</string>
+    <string name="player_background">Background</string>
+    <string name="background_gradient">Cover gradient</string>
+    <string name="background_solid">Theme color</string>
+    <string name="background_black">Black</string>
+    <string name="cover_colors">Match colors to the cover</string>
+    <string name="volume_slider">Show volume slider</string>
+    <string name="player_lyrics_text">Swipe up in the player to see them</string>
+
+    <!-- Appearance -->
+    <string name="theme">Theme</string>
+    <string name="dark_mode">Dark mode</string>
+    <string name="same_as_system">Same as system</string>
+    <string name="black_background">Black background in dark mode</string>
+    <string name="high_contrast">High contrast</string>
+    <string name="unused_with_wallpaper">Not used with wallpaper colors</string>
+    <string name="color">Color</string>
+    <string name="wallpaper_colors">Use wallpaper colors</string>
+    <string name="needs_android_12">Needs Android 12</string>
+    <string name="color_style">Color style</string>
+    <string name="color_soft">Soft</string>
+    <string name="color_vibrant">Vibrant</string>
+    <string name="color_colorful">Colorful</string>
+    <string name="color_neutral">Neutral</string>
+    <string name="color_monochrome">Monochrome</string>
+    <string name="accent_color">Accent color</string>
+
+    <!-- About. The first text is followed by names of programs -->
+    <string name="about_uses">Uses</string>
+    <string name="responsible_use">Responsible use</string>
+    <string name="responsible_use_text">Only download content you have the right to save.</string>
+    <string name="license">License</string>
+    <string name="license_text">Free software under the GNU General Public License, version 3 only. You may share and change it under that license. No warranty.</string>
+    <string name="open_source_licenses">Open-source licenses</string>
+    <string name="source_code">Source code</string>
+    <string name="third_party_notices">Third-party notices</string>
+    <string name="license_texts">License texts</string>
+</resources>

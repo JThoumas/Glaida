@@ -7,6 +7,7 @@
     <string name="repeat_folder">Repeat folder</string>
     <string name="repeat_all">Repeat all folders</string>
 
+    <string name="now_playing">Now playing</string>
     <string name="plays_next">Plays next</string>
     <string name="added_to_queue">Added to queue</string>
     <plurals name="songs_play_next">

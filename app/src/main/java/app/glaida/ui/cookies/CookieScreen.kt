@@ -30,8 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import app.glaida.R
 import app.glaida.data.P
+import app.glaida.data.UiText
 import app.glaida.download.Files
 import app.glaida.ui.common.LocalSettingsState
 import java.net.URI
@@ -49,14 +52,14 @@ fun CookieScreen(onBack: () -> Unit) {
     // The root scaffold already pads for the navigation bar at the bottom. In landscape the phone's buttons can be at the side.
     Scaffold(contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal), topBar = {
         TopAppBar(
-            title = { Text("Sign in") },
-            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+            title = { Text(stringResource(R.string.sign_in)) },
+            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
             actions = {
                 TextButton({
                     val n = export(ctx, current)
-                    if (n > 0) { st.set(P.cookies, true); Toast.makeText(ctx, "Saved $n cookies", Toast.LENGTH_SHORT).show(); onBack() }
-                    else Toast.makeText(ctx, "Finish signing in first", Toast.LENGTH_SHORT).show()
-                }) { Text("Done") }
+                    if (n > 0) { st.set(P.cookies, true); Toast.makeText(ctx, UiText.count(R.plurals.saved_cookies, n).text(ctx), Toast.LENGTH_SHORT).show(); onBack() }
+                    else Toast.makeText(ctx, UiText(R.string.finish_signing_in).text(ctx), Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.done)) }
             },
         )
     }) { pad ->

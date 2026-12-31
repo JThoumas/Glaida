@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.glaida.R
 import app.glaida.ui.common.GroupCard
 import app.glaida.ui.common.PageScaffold
 import app.glaida.ui.common.RowScaffold
@@ -17,9 +19,10 @@ import kotlinx.coroutines.withContext
 /** Where app/build.gradle.kts puts LICENSE, NOTICES and the files from the licenses folder. */
 private const val DIR = "legal"
 
+@Composable
 private fun titleOf(file: String) = when (file) {
     "LICENSE" -> "GNU General Public License"
-    "NOTICES" -> "Third-party notices"
+    "NOTICES" -> stringResource(R.string.third_party_notices)
     else -> file
 }
 
@@ -28,10 +31,10 @@ internal fun LicensesPage(onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val texts = remember { ctx.assets.list(DIR).orEmpty().filter { it.endsWith(".txt") }.sortedBy { it.lowercase() } }
     GroupCard {
-        RowScaffold(titleOf("LICENSE"), "Version 3", onClick = { onOpen("LICENSE") })
+        RowScaffold(titleOf("LICENSE"), stringResource(R.string.version_number, 3), onClick = { onOpen("LICENSE") })
         RowScaffold(titleOf("NOTICES"), onClick = { onOpen("NOTICES") })
     }
-    GroupCard("License texts") {
+    GroupCard(stringResource(R.string.license_texts)) {
         texts.forEach { RowScaffold(it, onClick = { onOpen(it) }) }
     }
 }
