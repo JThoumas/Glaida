@@ -3,6 +3,7 @@ package app.glaida.data
 import android.media.MediaScannerConnection
 import android.widget.Toast
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.data.db.Destination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,14 +26,14 @@ private const val SLOW_BYTES = 50_000_000L
 fun GlaidaApp.transferSongs(files: Collection<File>, to: Destination, copy: Boolean): Job = appScope.launch { fileWork.withLock { transfer(files, to, copy) } }
 
 private suspend fun GlaidaApp.transfer(files: Collection<File>, to: Destination, copy: Boolean) {
-    suspend fun say(text: String) = withContext(Dispatchers.Main) { Toast.makeText(this@transfer, text, Toast.LENGTH_LONG).show() }
+    suspend fun say(text: UiText) = withContext(Dispatchers.Main) { Toast.makeText(this@transfer, text.text(this@transfer), Toast.LENGTH_LONG).show() }
     val dir = File(to.path)
     val groups = withContext(Dispatchers.IO) { SongTransfer.plan(files, dir, copy) }
     if (groups.isEmpty()) return
     val bytes = withContext(Dispatchers.IO) { SongTransfer.bytesToCopy(groups) }
-    if (!withContext(Dispatchers.IO) { Storage.ensureDir(to.path) }) return say("Couldn't open ${to.name}")
-    if (withContext(Dispatchers.IO) { dir.usableSpace } < bytes) return say("Not enough free storage. ${Storage.humanSize(bytes)} are needed.")
-    if (bytes > SLOW_BYTES) say(if (copy) "Copying to ${to.name}…" else "Moving to ${to.name}…")
+    if (!withContext(Dispatchers.IO) { Storage.ensureDir(to.path) }) return say(UiText(R.string.could_not_open, to.name))
+    if (withContext(Dispatchers.IO) { dir.usableSpace } < bytes) return say(UiText(R.string.not_enough_storage, Storage.humanSize(bytes)))
+    if (bytes > SLOW_BYTES) say(UiText(if (copy) R.string.copying_to else R.string.moving_to, to.name))
 
     val results = groups.map { group ->
         val r = withContext(Dispatchers.IO) {
@@ -51,12 +52,11 @@ private suspend fun GlaidaApp.transfer(files: Collection<File>, to: Destination,
 }
 
 /** What to say when it's over. */
-internal fun transferText(copy: Boolean, folder: String, done: Int, failed: Int, leftover: Int): String {
-    fun files(n: Int) = if (n == 1) "1 file" else "$n files"
-    val verb = if (copy) "Copied" else "Moved"
-    return when {
-        done == 0 -> "Couldn't ${if (copy) "copy" else "move"} ${files(failed)}"
-        failed > 0 -> "$verb $done of ${files(done + failed)} to $folder"
-        else -> "$verb ${files(done)} to $folder"
-    } + if (leftover > 0) ". ${files(leftover)} couldn't be deleted from the old folder." else ""
+internal fun transferText(copy: Boolean, folder: String, done: Int, failed: Int, leftover: Int): UiText {
+    val said = when {
+        done == 0 -> UiText.count(if (copy) R.plurals.could_not_copy_files else R.plurals.could_not_move_files, failed)
+        failed > 0 -> UiText.count(if (copy) R.plurals.copied_some_files else R.plurals.moved_some_files, done + failed, done, folder)
+        else -> UiText.count(if (copy) R.plurals.copied_files else R.plurals.moved_files, done, folder)
+    }
+    return if (leftover == 0) said else UiText.Joined(listOf(said, UiText.count(R.plurals.files_left_behind, leftover)), ". ")
 }

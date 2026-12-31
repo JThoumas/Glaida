@@ -5,6 +5,7 @@ import app.glaida.data.Quality
 import app.glaida.data.SongDetails
 import app.glaida.data.SongDetails.Tag
 import app.glaida.data.db.Play
+import app.glaida.data.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,14 +41,16 @@ class SongInfoTest {
         assertEquals(listOf("FLAC", "24 bit", "Mono"), formatLine(null, SongDetails(codec = "FLAC", channels = 1, bitDepth = 24), 0))
     }
 
+    private fun fields(d: SongDetails) = infoFields(d).map { (name, value) -> name.english() to value }
+
     @Test fun `the cover comes before the long tags`() {
         val tags = mapOf(Tag.Title to "One", Tag.Composer to "Me", Tag.Comment to "Nice", Tag.Lyrics to "La")
         assertEquals(
             listOf("Title" to "One", "Composer" to "Me", "Cover" to "640 × 480  ·  JPEG  ·  2.0 KB\nIn the file", "Comment" to "Nice", "Lyrics" to "La"),
-            infoFields(SongDetails(tags, cover = SongDetails.Cover(640, 480, "JPEG", 2048, null))),
+            fields(SongDetails(tags, cover = SongDetails.Cover(640, 480, "JPEG", 2048, null))),
         )
-        assertEquals(listOf("Cover" to "1 × 1  ·  2.0 KB\nOne.webp"), infoFields(SongDetails(cover = SongDetails.Cover(1, 1, "", 2048, "One.webp"))))
-        assertEquals(emptyList<Pair<String, String>>(), infoFields(SongDetails()))
+        assertEquals(listOf("Cover" to "1 × 1  ·  2.0 KB\nOne.webp"), fields(SongDetails(cover = SongDetails.Cover(1, 1, "", 2048, "One.webp"))))
+        assertEquals(emptyList<Pair<String, String>>(), fields(SongDetails()))
     }
 
     @Test fun `times played`() {

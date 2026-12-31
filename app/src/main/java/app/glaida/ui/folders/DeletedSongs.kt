@@ -18,7 +18,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.glaida.data.UiText
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.data.string
+import app.glaida.data.uiText
 import app.glaida.download.DownloadOptions
 import app.glaida.download.PlaylistEntry
 import app.glaida.ui.common.Dimens
@@ -37,7 +40,7 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
     val noun = remember(link.options) { if (DownloadOptions.fromJson(link.options)?.isAudio == false) "video" else "song" }
     var looking by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<PlaylistEntry>?>(null) }
-    var problem by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<UiText?>(null) }
 
     TextButton(
         {
@@ -48,7 +51,7 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    problem = e.message.orEmpty()
+                    problem = e.uiText ?: UiText.Plain("")
                 } finally {
                     looking = false
                 }
@@ -57,7 +60,7 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
         enabled = enabled && !looking, contentPadding = PaddingValues(0.dp),
     ) { Text(if (looking) "Looking for deleted ${noun}s…" else "Download deleted ${noun}s") }
 
-    val message = problem ?: "“${link.title}” has no deleted ${noun}s to choose from. Those from a canceled or failed download come with the next sync."
+    val message = problem?.string() ?: "“${link.title}” has no deleted ${noun}s to choose from. Those from a canceled or failed download come with the next sync."
         .takeIf { found?.isEmpty() == true }
     if (message != null) AlertDialog(
         onDismissRequest = { problem = null; found = null },

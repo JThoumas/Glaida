@@ -1,0 +1,21 @@
+<resources>
+    <!-- What happens when a song ends -->
+    <string name="play_song_once">Play song, then stop</string>
+    <string name="play_folder_once">Play folder, then stop</string>
+    <string name="play_all_once">Play all folders, then stop</string>
+    <string name="repeat_song">Repeat song</string>
+    <string name="repeat_folder">Repeat folder</string>
+    <string name="repeat_all">Repeat all folders</string>
+
+    <string name="plays_next">Plays next</string>
+    <string name="added_to_queue">Added to queue</string>
+    <plurals name="songs_play_next">
+        <item quantity="one">%1$s song plays next</item>
+        <item quantity="other">%1$s songs play next</item>
+    </plurals>
+    <plurals name="added_songs_to_queue">
+        <item quantity="one">Added %1$s song to queue</item>
+        <item quantity="other">Added %1$s songs to queue</item>
+    </plurals>
+    <string name="file_gone">File moved or deleted</string>
+</resources>

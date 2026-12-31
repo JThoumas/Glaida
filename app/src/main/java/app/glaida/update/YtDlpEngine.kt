@@ -3,11 +3,12 @@ package app.glaida.update
 import android.content.Context
 import android.content.ContextWrapper
 import app.glaida.BuildConfig
+import app.glaida.R
+import app.glaida.data.UiException
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import com.yausername.youtubedl_android.YoutubeDLResponse
 import java.io.File
-import java.io.IOException
 
 /**
  * Runs yt-dlp and updates it, so that neither gets in the way of the other. Python loads parts of the yt-dlp file while it
@@ -115,7 +116,7 @@ internal class EngineFile(private val current: File, private val waiting: File) 
 
     /** Moves [new] here, at once or as soon as nothing uses the old version anymore. */
     @Synchronized fun replaceWith(new: File) {
-        if (!new.renameTo(waiting)) throw IOException("Couldn't save the new version")
+        if (!new.renameTo(waiting)) throw UiException(R.string.error_save_version)
         if (users == 0) install()
     }
 

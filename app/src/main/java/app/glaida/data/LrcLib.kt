@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import app.glaida.BuildConfig
+import app.glaida.R
 import app.glaida.download.ExistingSongs
 import app.glaida.update.UpdateResult
 import kotlinx.coroutines.CoroutineStart
@@ -42,7 +43,7 @@ object LrcLib {
     sealed interface Answer {
         data class Results(val list: List<Found>) : Answer
         /** [waitMs] is how long LRCLIB wants no more requests, or 0 if it isn't about that. */
-        data class Failed(val message: String, val waitMs: Long = 0) : Answer
+        data class Failed(val message: UiText, val waitMs: Long = 0) : Answer
     }
 
     @Serializable
@@ -88,15 +89,15 @@ object LrcLib {
                 val left = next - SystemClock.elapsedRealtime()
                 when {
                     left > PAUSE_MS -> busy(left)
-                    UpdateResult.classify(e) == UpdateResult.NoNetwork -> Answer.Failed("No internet connection.")
-                    e is HttpError -> Answer.Failed("${e.message}. Try again later.")
-                    else -> Answer.Failed("Couldn't get an answer from LRCLIB.")
+                    UpdateResult.classify(e) == UpdateResult.NoNetwork -> Answer.Failed(UiText(R.string.no_internet))
+                    e is HttpError -> Answer.Failed(UiText(R.string.lrclib_error, e.status))
+                    else -> Answer.Failed(UiText(R.string.lrclib_no_answer))
                 }
             }
         }
     }
 
-    private fun busy(ms: Long) = Answer.Failed("LRCLIB is getting too many requests. Try again in ${(ms + 999) / 1000} s.", ms)
+    private fun busy(ms: Long) = Answer.Failed(UiText(R.string.lrclib_busy, (ms + 999) / 1000), ms)
 
     private suspend fun get(url: String): String = withContext(Dispatchers.IO) {
         val c = URL(url).openConnection() as HttpURLConnection

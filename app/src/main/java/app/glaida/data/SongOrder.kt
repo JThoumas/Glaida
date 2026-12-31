@@ -1,6 +1,8 @@
 package app.glaida.data
 
+import androidx.annotation.StringRes
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.data.db.FolderOrder
 import app.glaida.data.db.LinkedPlaylist
 import kotlinx.coroutines.Dispatchers
@@ -8,26 +10,26 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** What the songs in a folder can be sorted by. [fromTags] says that the files have to be read for it. */
-enum class SongSort(val id: String, val label: String, val fromTags: Boolean = false) {
+enum class SongSort(val id: String, @StringRes val label: Int, val fromTags: Boolean = false) {
     /** As in the folder's linked playlists, and then as downloaded. */
-    Original("original", "Original"),
-    Name("name", "Name"),
-    Title("title", "Title", fromTags = true),
-    Artist("artist", "Artist", fromTags = true),
-    Added("added", "Date added"),
-    Length("length", "Length", fromTags = true),
-    Size("size", "Size"),
+    Original("original", R.string.sort_original),
+    Name("name", R.string.sort_name),
+    Title("title", R.string.tag_title, fromTags = true),
+    Artist("artist", R.string.tag_artist, fromTags = true),
+    Added("added", R.string.sort_added),
+    Length("length", R.string.sort_length, fromTags = true),
+    Size("size", R.string.sort_size),
     /** By hand, and only in the folders where it was chosen. */
-    Custom("custom", "Custom"),
+    Custom("custom", R.string.sort_custom),
 }
 
 /** How a folder shows its songs. */
-enum class SongView(val id: String, val label: String, val grid: Boolean = false) {
-    List("list", "List"),
-    Compact("compact", "Compact list"),
-    Text("text", "List without covers"),
-    Grid("grid", "Grid", grid = true),
-    SmallGrid("small_grid", "Small grid", grid = true);
+enum class SongView(val id: String, @StringRes val label: Int, val grid: Boolean = false) {
+    List("list", R.string.view_list),
+    Compact("compact", R.string.view_compact),
+    Text("text", R.string.view_text),
+    Grid("grid", R.string.view_grid, grid = true),
+    SmallGrid("small_grid", R.string.view_small_grid, grid = true);
 
     companion object {
         fun of(id: String): SongView = entries.firstOrNull { it.id == id } ?: List

@@ -1,5 +1,8 @@
 package app.glaida.download
 
+import androidx.annotation.StringRes
+import app.glaida.R
+import app.glaida.data.UiText
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.util.Locale
 
@@ -94,7 +97,7 @@ private const val KB = 1024.0
 
 /** What a download shows. [percent] is 0 to 100; [title] and [thumbnail] are null until yt-dlp has said them. */
 internal data class ProgressView(
-    val percent: Float, val indeterminate: Boolean, val text: String,
+    val percent: Float, val indeterminate: Boolean, val text: UiText,
     val items: List<TaskItem>, val title: String?, val thumbnail: String?, val isPlaylist: Boolean,
 )
 
@@ -122,7 +125,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
     private var bytesDone = 0L
     private var bytes: ProgressEvent.Bytes? = null
     private var fraction = 0f
-    private var step: String? = null
+    private var step: UiText? = null
 
     /** What it does before the first song starts. */
     private var stage = Stage.Starting
@@ -145,7 +148,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
             is ProgressEvent.Item -> start(e)
             is ProgressEvent.Bytes -> if (current >= 0 && (e.id == null || e.id == event?.id)) load(e)
             is ProgressEvent.Step -> if (current >= 0 && e.id == event?.id && e.name != "ThumbnailsConvertor") {
-                step = if (e.name == "ExtractAudio" || e.name == "VideoConvertor") "Converting…" else "Saving…"
+                step = if (e.name == "ExtractAudio" || e.name == "VideoConvertor") UiText(R.string.progress_converting) else SAVING
                 fraction = 1f
             }
         }
@@ -217,7 +220,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
     fun saved(isNew: Boolean) {
         if (current < 0) return
         if (isNew) loaded++
-        end(current, if (isNew) ItemStatus.Done else ItemStatus.Skipped, if (isNew) null else "Already in this folder")
+        end(current, if (isNew) ItemStatus.Done else ItemStatus.Skipped, if (isNew) null else UiText(R.string.already_in_this_folder))
     }
 
     /** An error line of yt-dlp, such as "ERROR: [youtube] BaW_jenozKc: Private video". */
@@ -226,7 +229,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
         val at = if (named >= 0) named else current
         if (at < 0) return
         if (ShortRoute.isRefused(line)) refused += items[at].index
-        end(at, if (PlaylistSync.isGone(line)) ItemStatus.Unavailable else ItemStatus.Failed, PlaylistSync.message(line))
+        end(at, if (PlaylistSync.isGone(line)) ItemStatus.Unavailable else ItemStatus.Failed, UiText.Plain(PlaylistSync.message(line)))
     }
 
     /** Has the songs that YouTube refused wait again, and returns their places in the playlist. */
@@ -240,7 +243,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
 
     private fun over() = items.count { !it.status.open }
 
-    private fun end(at: Int, status: ItemStatus, reason: String?) {
+    private fun end(at: Int, status: ItemStatus, reason: UiText?) {
         items = items.mapIndexed { i, item -> if (i == at) item.copy(status = status, reason = reason) else item }
         passed = if (known) over() else passed + 1
         if (at == current) current = -1
@@ -259,49 +262,48 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
         if (!isPlaylist) {
             val text = when {
                 e == null -> stage.text
-                step != null || partsDone >= e.parts -> step ?: "Saving…"
-                else -> listOfNotNull("${(fraction * 100).toInt()}%".takeIf { fraction > 0 }, sizes(), speed(), left()).joinToString(" · ").ifEmpty { "Downloading…" }
+                step != null || partsDone >= e.parts -> step ?: SAVING
+                else -> UiText.joined(UiText(R.string.percent, (fraction * 100).toInt()).takeIf { fraction > 0 }, sizes(), speed(), left())
+                    ?: UiText(R.string.progress_downloading)
             }
             return ProgressView(fraction * 100, fraction <= 0 || fraction >= 1, text, items, title, e?.thumbnail, false)
         }
         val total = maxOf(items.size, if (known) 0 else e?.count ?: 0)
-        val text = listOfNotNull(
-            "${if (isVideo) "Video" else "Song"} ${(passed + 1).coerceAtMost(total)} of $total",
-            step.takeIf { current >= 0 }, speed(), playlistLeft(total),
-        ).joinToString(" · ")
+        val place = UiText(if (isVideo) R.string.progress_video else R.string.progress_song, (passed + 1).coerceAtMost(total), total)
+        val text = UiText.joined(place, step.takeIf { current >= 0 }, speed(), playlistLeft(total)) ?: place
         val done = passed + if (current >= 0) fraction else 0f
         return ProgressView(done / total * 100, done <= 0, text, items, title, e?.thumbnail, true)
     }
 
-    private fun sizes(): String? {
+    private fun sizes(): UiText? {
         val e = bytes ?: return null
         val done = bytesDone + (e.done ?: return null)
         val all = size(e) ?: return Sizes.one(done)
         return Sizes.of(done.coerceAtMost(all), all)
     }
 
-    private fun speed(): String? = bytes?.speed?.takeIf { it >= 1 && current >= 0 }?.let { "${Sizes.one(it.toLong())}/s" }
+    private fun speed(): UiText? = bytes?.speed?.takeIf { it >= 1 && current >= 0 }?.let { UiText(R.string.progress_speed, Sizes.one(it.toLong())) }
 
-    private fun left(): String? {
+    private fun left(): UiText? {
         val e = bytes ?: return null
         val speed = e.speed ?: 0.0
         val all = size(e)
         val sec = if (all != null && speed > 0) ((all - bytesDone - (e.done ?: 0)) / speed).toLong() else e.eta
         // aria2c's own time is steadier than one from its rounded sizes.
-        return (if (e.id == null && e.eta != null && (event?.parts ?: 1) == 1) e.eta else sec)?.takeIf { it > 0 }?.let { "${clockTime(it)} left" }
+        return (if (e.id == null && e.eta != null && (event?.parts ?: 1) == 1) e.eta else sec)?.takeIf { it > 0 }?.let { UiText(R.string.progress_time_left, clockTime(it)) }
     }
 
     /** From the average time per song so far, which includes looking it up and converting it. */
-    private fun playlistLeft(total: Int): String? {
+    private fun playlistLeft(total: Int): UiText? {
         if (loaded == 0) return null
         val part = if (current >= 0) fraction else 0f
         val sec = (clock() - began) / 1000.0 / (loaded + part) * (total - passed - part)
         val min = Math.round(sec / 60)
         return when {
             sec <= 0 -> null
-            min < 1 -> "less than a minute left"
-            min < 60 -> "about $min min left"
-            else -> "about ${min / 60} h ${min % 60} min left"
+            min < 1 -> UiText(R.string.progress_under_a_minute_left)
+            min < 60 -> UiText(R.string.progress_minutes_left, min)
+            else -> UiText(R.string.progress_hours_left, min / 60, min % 60)
         }
     }
 
@@ -309,14 +311,19 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
         if (sec >= 3600) "%d:%02d:%02d".format(Locale.ROOT, sec / 3600, sec % 3600 / 60, sec % 60) else "%d:%02d".format(Locale.ROOT, sec / 60, sec % 60)
 }
 
-private enum class Stage(val text: String) {
-    Starting("Starting…"), Reading("Reading the page…"),
+private val SAVING = UiText(R.string.progress_saving)
+
+private enum class Stage(@StringRes id: Int) {
+    Starting(R.string.progress_starting), Reading(R.string.progress_reading),
     /** Works out YouTube's player script, which takes long when the script is new. */
-    Preparing("Preparing the download…"),
+    Preparing(R.string.progress_preparing);
+
+    val text = UiText(id)
 }
 
 private object Sizes {
-    private val units = listOf("B", "KB", "MB", "GB")
+    private val units = listOf(R.string.size_b, R.string.size_kb, R.string.size_mb, R.string.size_gb)
+    private val ofUnits = listOf(R.string.sizes_b, R.string.sizes_kb, R.string.sizes_mb, R.string.sizes_gb)
 
     private fun unit(bytes: Long): Int {
         var v = bytes.toDouble(); var i = 0
@@ -325,27 +332,28 @@ private object Sizes {
     }
 
     /** Small numbers get a decimal, so they still move. */
-    private fun number(bytes: Long, unit: Int): String {
+    private fun number(bytes: Long, unit: Int): UiText {
         val v = bytes / Math.pow(KB, unit.toDouble())
-        return if (unit <= 1 || v >= 9.95) "%.0f".format(v) else "%.1f".format(v)
+        return UiText.Number(v, if (unit <= 1 || v >= 9.95) 0 else 1)
     }
 
-    fun one(bytes: Long) = unit(bytes).let { "${number(bytes, it)} ${units[it]}" }
+    fun one(bytes: Long) = unit(bytes).let { UiText(units[it], number(bytes, it)) }
 
     /** "5.2 of 12 MB" */
-    fun of(done: Long, all: Long) = unit(all).let { "${number(done, it)} of ${number(all, it)} ${units[it]}" }
+    fun of(done: Long, all: Long) = unit(all).let { UiText(ofUnits[it], number(done, it), number(all, it)) }
 }
 
 /** How a download ended: "Saved", or "Saved 31 files · 1 unavailable". [errors] is whether yt-dlp reported any. */
-internal fun savedText(files: Int, items: List<TaskItem>, errors: Boolean): String {
+internal fun savedText(files: Int, items: List<TaskItem>, errors: Boolean): UiText {
     val unavailable = items.count { it.status == ItemStatus.Unavailable }
     val failed = items.count { it.status == ItemStatus.Failed }
-    return listOfNotNull(
-        if (files == 1) "Saved" else "Saved $files files",
-        "$unavailable unavailable".takeIf { unavailable > 0 },
-        "$failed failed".takeIf { failed > 0 },
-        "some items skipped".takeIf { errors && unavailable + failed == 0 },
-    ).joinToString(" · ")
+    val saved = if (files == 1) UiText(R.string.saved) else UiText.count(R.plurals.saved_files, files)
+    return UiText.joined(
+        saved,
+        UiText.count(R.plurals.songs_unavailable, unavailable).takeIf { unavailable > 0 },
+        UiText.count(R.plurals.songs_failed, failed).takeIf { failed > 0 },
+        UiText(R.string.some_items_skipped).takeIf { errors && unavailable + failed == 0 },
+    ) ?: saved
 }
 
 /**

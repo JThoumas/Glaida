@@ -71,7 +71,7 @@ internal class TagWriter(private val python: Python, private val timeoutMs: Long
         put("file", file.path)
         putJsonObject("tags") {
             changes.tags.forEach { (tag, value) ->
-                require(tag in EDITABLE) { "${tag.label} can't be changed" }
+                require(tag in EDITABLE) { "${tag.name} can't be changed" }
                 putJsonObject(tag.name) {
                     put("value", value.trim())
                     // Every name that the tag is read from, or an old value could show up again.

@@ -69,11 +69,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.P
 import app.glaida.data.Folders
 import app.glaida.data.Storage
+import app.glaida.data.UiException
+import app.glaida.data.UiText
 import app.glaida.data.db.CommandTemplate
 import app.glaida.data.db.Destination
+import app.glaida.data.string
 import app.glaida.download.DownloadOptions
 import app.glaida.download.LyricsResult
 import app.glaida.download.hasLyrics
@@ -165,7 +169,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
 
     var info by remember { mutableStateOf<MediaInfo?>(null) }
     var loading by remember { mutableStateOf(!st[P.disablePreview]) }
-    var loadError by remember { mutableStateOf<String?>(null) }
+    var loadError by remember { mutableStateOf<UiText?>(null) }
     // The link's field on the screen behind would get the focus back when this closes, and open the keyboard again.
     val behind = LocalFocusManager.current
     LaunchedEffect(Unit) { behind.clearFocus() }
@@ -175,7 +179,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
             app.awaitReady()
             info = withContext(Dispatchers.IO) { InfoFetcher.fetch(app, url, st.snapshot) }
         } catch (e: Throwable) {
-            loadError = e.message?.lines()?.lastOrNull { it.isNotBlank() }?.substringAfter("ERROR:")?.trim()?.take(200)
+            loadError = if (e is UiException) e.text
+            else e.message?.lines()?.lastOrNull { it.isNotBlank() }?.substringAfter("ERROR:")?.trim()?.take(200)?.let(UiText::Plain)
         } finally { loading = false }
     }
 
@@ -388,7 +393,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                 info != null -> MediaHeader(info!!)
                 else -> Column {
                     Text(url, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                    loadError?.let { Text("Preview unavailable: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    loadError?.let { Text(UiText(R.string.preview_unavailable, it).string(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             }
 

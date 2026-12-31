@@ -7,7 +7,6 @@ import java.io.File
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
-import java.util.Locale
 
 /**
  * The lyrics of a song, from its tags or from a file next to it, or as [LrcLib] has them. If they're [timed],
@@ -89,7 +88,7 @@ data class Lyrics(val lines: List<Line>, val timed: Boolean) {
          * The LRC files of [mediaName] among the folder's [siblings], the best one first: "Song.lrc", then those with a
          * language, as "Song.en.lrc", where the phone's own [language] goes before the others.
          */
-        internal fun find(mediaName: String, siblings: Collection<String>, language: String = Locale.getDefault().language): List<String> {
+        internal fun find(mediaName: String, siblings: Collection<String>, language: String = AppLanguage.phone.language): List<String> {
             val base = MediaFiles.baseName(mediaName)
             val files = siblings.filter { it.substringAfterLast('.', "").equals("lrc", ignoreCase = true) }.sorted()
             val songs = siblings.filter(MediaFiles::isMedia).mapTo(hashSetOf(), MediaFiles::baseName)

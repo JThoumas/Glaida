@@ -55,6 +55,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // English (XA) and Arabic (XB) show texts that can't be translated yet.
+            isPseudoLocalesEnabled = true
+        }
         release {
             isMinifyEnabled = false
             isShrinkResources = false
@@ -71,6 +75,12 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // The language can be another one than the phone's, so a bundle has to contain them all.
+    bundle.language.enableSplit = false
+
+    // Robolectric can then resolve the app's texts.
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     packaging {
         jniLibs {

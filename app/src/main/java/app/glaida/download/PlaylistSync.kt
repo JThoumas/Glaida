@@ -1,5 +1,8 @@
 package app.glaida.download
 
+import app.glaida.R
+import app.glaida.data.UiException
+import app.glaida.data.UiText
 import app.glaida.data.db.LinkedSong
 import java.io.File
 import java.io.IOException
@@ -90,32 +93,32 @@ object PlaylistSync {
             if (!new.renameTo(archive)) throw IOException("Couldn't replace $archive")
         } catch (e: IOException) {
             new.delete()
-            throw IOException("Couldn't prepare the deleted songs for downloading. Check that your phone has free storage and try again.", e)
+            throw UiException(UiText(R.string.error_prepare_deleted), e)
         }
     }
 
     /**
      * What a sync says at the end. [existing] songs were there before the first one, and [deleted] ones aren't there any more.
      */
-    fun line(result: Outcome, existing: Int, deleted: Int): String = listOfNotNull(
+    fun line(result: Outcome, existing: Int, deleted: Int): UiText = UiText.joined(
         result.text,
-        existing.takeIf { it > 0 }?.let { "$it already in the folder" },
-        deleted.takeIf { it > 0 }?.let { "$it deleted" },
-    ).joinToString(" · ")
+        existing.takeIf { it > 0 }?.let { UiText.count(R.plurals.songs_already_in_folder, it) },
+        deleted.takeIf { it > 0 }?.let { UiText.count(R.plurals.songs_deleted, it) },
+    ) ?: result.text
 
     /** The playlist itself marks it as private or deleted. */
     internal fun isHidden(e: PlaylistEntry) = e.title == "[Private video]" || e.title == "[Deleted video]"
 
     sealed interface Outcome {
-        val text: String
+        val text: UiText
 
-        data class UpToDate(override val text: String) : Outcome
-        data class Synced(override val text: String) : Outcome
-        data class Failed(override val text: String) : Outcome
+        data class UpToDate(override val text: UiText) : Outcome
+        data class Synced(override val text: UiText) : Outcome
+        data class Failed(override val text: UiText) : Outcome
     }
 
     /** The result when there was nothing to download. */
-    fun upToDate(plan: Plan): Outcome = Outcome.UpToDate(listOfNotNull("Up to date", unavailable(plan.unavailable)).joinToString(" · "))
+    fun upToDate(plan: Plan): Outcome = Outcome.UpToDate(texts(UiText(R.string.up_to_date), unavailable(plan.unavailable)))
 
     /**
      * The result of a download. [archive] is the archive after it, [newFiles] how many files weren't in the
@@ -128,22 +131,27 @@ object PlaylistSync {
         // Some errors don't name their video, so without this an unavailable one's could pass for the reason.
         val errors = lines - gone.mapNotNull { errorAbout(it, lines) }.toSet()
         if (error != null && newFiles == 0 && left.isNotEmpty() && missing.size == plan.new.size) {
-            val prefix = if (left.size > 1) "${left.size} ${noun(left.size, isVideo)} failed: " else ""
-            return Outcome.Failed(prefix + reason(errors, left))
+            val line = errorLine(errors, left)
+            if (line != null && isOffline(line)) return Outcome.Failed(UiText(R.string.no_internet))
+            val reason = reason(line)
+            return Outcome.Failed(
+                if (left.size == 1) reason
+                else UiText.count(if (isVideo) R.plurals.sync_videos_failed else R.plurals.sync_songs_failed, left.size, reason),
+            )
         }
-        val text = listOfNotNull(
+        val text = texts(
             when {
-                newFiles > 0 -> "$newFiles new ${noun(newFiles, isVideo)}"
-                left.isEmpty() -> "Up to date"
-                else -> "No new ${noun(0, isVideo)}"
+                newFiles > 0 -> UiText.count(if (isVideo) R.plurals.sync_new_videos else R.plurals.sync_new_songs, newFiles)
+                left.isEmpty() -> UiText(R.string.up_to_date)
+                else -> UiText(if (isVideo) R.string.sync_no_new_videos else R.string.sync_no_new_songs)
             },
             when {
                 left.isEmpty() -> null
-                error != null -> "${left.size} failed: ${reason(errors, left)}"
-                else -> "${left.size} skipped" // for example over the size limit in Settings
+                error != null -> UiText.count(R.plurals.songs_failed_because, left.size, reason(errorLine(errors, left)))
+                else -> UiText.count(R.plurals.songs_skipped, left.size) // for example over the size limit in Settings
             },
             unavailable(plan.unavailable + gone.size),
-        ).joinToString(" · ")
+        )
         return if (newFiles == 0 && left.isEmpty()) Outcome.UpToDate(text) else Outcome.Synced(text)
     }
 
@@ -160,9 +168,9 @@ object PlaylistSync {
     /** When YouTube limits how much is downloaded, it says "Video unavailable" too, with "try again later". */
     internal fun isGone(error: String) = GONE.containsMatchIn(error) && !error.contains("try again later", ignoreCase = true)
 
-    private fun unavailable(n: Int) = n.takeIf { it > 0 }?.let { "$it unavailable" }
+    private fun unavailable(n: Int) = n.takeIf { it > 0 }?.let { UiText.count(R.plurals.songs_unavailable, it) }
 
-    private fun noun(n: Int, isVideo: Boolean) = (if (isVideo) "video" else "song") + if (n == 1) "" else "s"
+    private fun texts(first: UiText, vararg more: UiText?): UiText = UiText.joined(first, *more) ?: first
 
     /** yt-dlp's line for one video looks like "ERROR: [youtube] BaW_jenozKc: Private video". */
     private fun errorAbout(e: PlaylistEntry, errors: List<String>): String? {
@@ -173,14 +181,16 @@ object PlaylistSync {
     internal fun isAbout(error: String, archiveKey: String) =
         error.contains("ERROR:") && error.contains("] ${archiveKey.substringAfter(' ')}: ")
 
+    /** Whether yt-dlp couldn't reach the internet at all. */
+    internal fun isOffline(error: String) = "No address associated with hostname" in error || "Network is unreachable" in error
+
     /** What an error line says, without the site and video it's about. */
     internal fun message(error: String): String =
         error.substringAfter("ERROR:").trim().replace(Regex("^\\[[^]]+] (\\S+: )?"), "").take(200)
 
     /** The error about one of the [left] videos if there is one, else the last error. */
-    private fun reason(errors: List<String>, left: List<PlaylistEntry>): String {
-        val line = left.firstNotNullOfOrNull { errorAbout(it, errors) }
-            ?: errors.lastOrNull { it.contains("ERROR", true) } ?: errors.lastOrNull() ?: "unknown error"
-        return message(line)
-    }
+    private fun errorLine(errors: List<String>, left: List<PlaylistEntry>): String? =
+        left.firstNotNullOfOrNull { errorAbout(it, errors) } ?: errors.lastOrNull { it.contains("ERROR", true) } ?: errors.lastOrNull()
+
+    private fun reason(line: String?): UiText = if (line == null) UiText(R.string.unknown_error) else UiText.Plain(message(line))
 }

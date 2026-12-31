@@ -3,6 +3,7 @@ package app.glaida.data
 import android.media.MediaScannerConnection
 import android.widget.Toast
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.data.db.HistoryItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,7 +38,6 @@ private suspend fun GlaidaApp.delete(files: Collection<File>, entries: List<Hist
     db.history().deleteAll(entries.filter { e -> e.filePath.let { it == null || File(it).path in gone } }.map { it.id })
     if (gone.isNotEmpty()) MediaScannerConnection.scanFile(this, gone.toTypedArray(), null, null)
     if (result.failed > 0) withContext(Dispatchers.Main) {
-        val what = if (result.failed == 1) "1 file" else "${result.failed} files"
-        Toast.makeText(this@delete, "Couldn't delete $what", Toast.LENGTH_LONG).show()
+        Toast.makeText(this@delete, UiText.count(R.plurals.could_not_delete_files, result.failed).text(this@delete), Toast.LENGTH_LONG).show()
     }
 }

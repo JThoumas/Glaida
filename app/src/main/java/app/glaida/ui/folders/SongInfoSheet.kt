@@ -56,7 +56,9 @@ import app.glaida.data.Quality
 import app.glaida.data.SongDetails
 import app.glaida.data.Storage
 import app.glaida.data.TagWriter
+import app.glaida.data.UiText
 import app.glaida.data.db.Play
+import app.glaida.data.string
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.count
@@ -117,7 +119,7 @@ internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () ->
                 play?.let { Field("Played", playedText(it)) }
                 val fields = details?.let(::infoFields).orEmpty()
                 if (fields.isNotEmpty()) HorizontalDivider()
-                fields.forEach { (label, value) -> Field(label, value) }
+                fields.forEach { (label, value) -> Field(label.string(), value) }
             }
         }
     }
@@ -182,13 +184,13 @@ internal fun formatLine(info: MediaInfo.Info?, d: SongDetails?, bytes: Long): Li
 internal fun unbroken(parts: List<String>): String = parts.joinToString("\u00a0\u00a0·  ") { it.replace(' ', '\u00a0') }
 
 /** The labels and values of the tags, with the cover before the long ones. */
-internal fun infoFields(d: SongDetails): List<Pair<String, String>> {
+internal fun infoFields(d: SongDetails): List<Pair<UiText, String>> {
     val (short, long) = d.tags.toList().partition { (tag) -> tag < SongDetails.Tag.Comment }
     val cover = d.cover?.let { c ->
         val size = listOfNotNull("${c.width} × ${c.height}", c.type.ifEmpty { null }, Storage.humanSize(c.bytes)).joinToString("  ·  ")
-        "Cover" to size + "\n" + (c.file ?: "In the file")
+        UiText(R.string.cover) to size + "\n" + (c.file ?: "In the file")
     }
-    return short.map { (tag, text) -> tag.label to text } + listOfNotNull(cover) + long.map { (tag, text) -> tag.label to text }
+    return short.map { (tag, text) -> UiText(tag.label) to text } + listOfNotNull(cover) + long.map { (tag, text) -> UiText(tag.label) to text }
 }
 
 internal fun playedText(play: Play): String =

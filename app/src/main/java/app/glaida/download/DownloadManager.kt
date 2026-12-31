@@ -5,12 +5,15 @@ import android.media.MediaScannerConnection
 import android.os.SystemClock
 import android.util.Log
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.data.CopySongs
 import app.glaida.data.Folders
 import app.glaida.data.LrcLib
 import app.glaida.data.Lyrics
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
+import app.glaida.data.UiException
+import app.glaida.data.UiText
 import app.glaida.data.MediaInfo as FileInfo
 import app.glaida.data.Settings
 import app.glaida.data.SettingsRepository
@@ -158,7 +161,7 @@ class DownloadManager(
         Unit
     }
 
-    /** Looks [link] up and returns its deleted songs. What it throws has a message for the user. */
+    /** Looks [link] up and returns its deleted songs. What it throws is a [UiException]. */
     suspend fun findDeleted(link: LinkedPlaylist): List<PlaylistEntry> = withContext(Dispatchers.IO) {
         try {
             val o = optionsOf(link)
@@ -169,7 +172,7 @@ class DownloadManager(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            throw IllegalStateException(friendlyError(e.message ?: e.javaClass.simpleName), e)
+            throw UiException(friendlyError(e), e)
         }
     }
 
@@ -350,13 +353,13 @@ class DownloadManager(
     /** Locked from the check on, or a download that gets done at this very moment would end up as canceled. */
     private fun canceled(id: String) = synchronized(batch) {
         // Usually twice: when it's asked for, and when it has stopped.
-        if (_tasks.value.any { it.id == id && it.active }) end(id) { it.ended(TaskStatus.Canceled, "Canceled") }
+        if (_tasks.value.any { it.id == id && it.active }) end(id) { it.ended(TaskStatus.Canceled, UiText(R.string.canceled)) }
     }
 
     private fun fail(id: String, e: Throwable) {
         if (e is YoutubeDL.CanceledException) return canceled(id)
-        val msg = friendlyError(e.message ?: e.javaClass.simpleName)
-        end(id) { it.ended(TaskStatus.Failed, "").copy(error = msg) }
+        val msg = friendlyError(e)
+        end(id) { it.ended(TaskStatus.Failed, null).copy(error = msg) }
     }
 
     /**
@@ -372,7 +375,7 @@ class DownloadManager(
         if (result is PlaylistSync.Outcome.Failed) {
             // One song that never works must not keep the others from their order.
             db.playlists().setSongs(link.id, songs)
-            error(result.text)
+            throw UiException(result.text)
         }
         val deleted = deleted(info, o, link, inFolder).size
         db.playlists().setSynced(link.id, info.title, System.currentTimeMillis(), songs)
@@ -387,10 +390,13 @@ class DownloadManager(
 
     private fun archived(file: File): Set<String> = if (file.exists()) PlaylistSync.parseArchive(file.readText()) else emptySet()
 
-    private fun friendlyError(raw: String): String {
-        if (raw.contains("No address associated with hostname") || raw.contains("Network is unreachable")) return "No internet connection."
+    /** The app's own text for [e] if it has one, or else what yt-dlp said, which is always in English. */
+    private fun friendlyError(e: Throwable): UiText {
+        if (e is UiException) return e.text
+        val raw = e.message ?: e.javaClass.simpleName
+        if (PlaylistSync.isOffline(raw)) return UiText(R.string.no_internet)
         val line = raw.lines().lastOrNull { it.contains("ERROR", true) } ?: raw.lines().lastOrNull { it.isNotBlank() } ?: raw
-        return line.substringAfter("ERROR:").trim().take(300)
+        return UiText.Plain(line.substringAfter("ERROR:").trim().take(300))
     }
 
     /** Resolves the folders by id now, so a retry after a path edit uses the new path. One that was removed gets no copy any more. */
@@ -400,25 +406,25 @@ class DownloadManager(
     }
 
     private suspend fun optionsOf(link: LinkedPlaylist): DownloadOptions =
-        (DownloadOptions.fromJson(link.options) ?: error("The saved options for this playlist can't be read. Link it again.")).inFolder()
+        (DownloadOptions.fromJson(link.options) ?: throw UiException(R.string.error_saved_options)).inFolder()
 
     private fun checkFolder(o: DownloadOptions) {
-        if (!Storage.hasAllFilesAccess(ctx)) error("Glaida needs storage access to save into ${o.destinationName}. Grant it in the Folders tab.")
-        if (!Storage.ensureDir(o.destinationPath)) error("Couldn't create or open ${o.destinationPath}")
+        if (!Storage.hasAllFilesAccess(ctx)) throw UiException(R.string.error_storage_access, o.destinationName)
+        if (!Storage.ensureDir(o.destinationPath)) throw UiException(R.string.error_open_path, o.destinationPath)
     }
 
     private suspend fun lookUp(link: LinkedPlaylist, s: Settings, processId: String? = null): MediaInfo =
-        InfoFetcher.fetch(ctx, link.url, s, processId).also { if (!it.isPlaylist) error("This link is no longer a playlist.") }
+        InfoFetcher.fetch(ctx, link.url, s, processId).also { if (!it.isPlaylist) throw UiException(R.string.error_no_longer_playlist) }
 
     private suspend fun run(task: TaskState) {
         val s = settings.snapshot()
-        patch(task.id) { it.copy(status = TaskStatus.Running, line = "Starting…") }
-        val link = task.playlistId?.let { db.playlists().get(it) ?: error("This playlist is no longer linked to a folder.") }
+        patch(task.id) { it.copy(status = TaskStatus.Running, line = UiText(R.string.progress_starting)) }
+        val link = task.playlistId?.let { db.playlists().get(it) ?: throw UiException(R.string.error_no_longer_linked) }
         // A sync uses what's saved with the link, so a retry after the playlist was linked again uses the new options.
         val o = if (link == null) task.options.inFolder() else optionsOf(link)
         patch(task.id) { it.copy(options = o) }
 
-        if (!s[P.allowCellular] && ctx.onMobileData()) error("Downloads over mobile data are turned off in Settings.")
+        if (!s[P.allowCellular] && ctx.onMobileData()) throw UiException(R.string.error_mobile_data)
         checkFolder(o)
 
         // A download can be queued while the engine is still being unpacked.
@@ -428,7 +434,7 @@ class DownloadManager(
         var plan: PlaylistSync.Plan? = null
         var playlist: MediaInfo? = null
         if (link != null && linkArchive != null) {
-            patch(task.id) { it.copy(line = "Checking for new items…") }
+            patch(task.id) { it.copy(line = UiText(R.string.progress_checking)) }
             val info = lookUp(link, s, task.id)
             playlist = info
             patch(task.id) { it.copy(thumbnail = it.thumbnail ?: info.thumbnail) }
@@ -441,7 +447,7 @@ class DownloadManager(
         var lookedUp = task.lookedUp
         var items = plan?.let { taskItems(it.new, o.playlistItems) } ?: if (task.itemsKnown) task.items.map(TaskItem::reset) else emptyList()
         if (needsLookup(task, o, s[P.playlistIndexPrefix])) {
-            patch(task.id) { it.copy(line = "Reading the page…") }
+            patch(task.id) { it.copy(line = UiText(R.string.progress_reading)) }
             val info = runCatching { InfoFetcher.fetch(ctx, task.url, s, task.id) }.getOrNull()
             isPlaylist = info?.isPlaylist == true
             lookedUp = info != null
@@ -493,7 +499,7 @@ class DownloadManager(
                 if (tracker == null) {
                     show(everything = progress < 0) {
                         val at = if (progress >= 0) progress else it.progress
-                        it.copy(progress = at, indeterminate = at <= 0, line = line.takeIf { l -> l.isNotEmpty() && !saved } ?: it.line)
+                        it.copy(progress = at, indeterminate = at <= 0, line = line.takeIf { l -> l.isNotEmpty() && !saved }?.let(UiText::Plain) ?: it.line)
                     }
                 } else {
                     if (saved) {
@@ -580,7 +586,7 @@ class DownloadManager(
             val skipped = out.contains("has already been recorded in the archive", true) ||
                 (failure?.message?.contains("already been recorded", true) == true)
             if (failure != null && !skipped) throw failure
-            end(task.id) { it.copy(status = TaskStatus.Skipped, progress = 100f, line = "Already in your download archive") }
+            end(task.id) { it.copy(status = TaskStatus.Skipped, progress = 100f, line = UiText(R.string.already_in_archive)) }
             return
         }
 
@@ -600,7 +606,7 @@ class DownloadManager(
             it.copy(
                 status = if (new.isEmpty()) TaskStatus.Skipped else TaskStatus.Done,
                 progress = 100f,
-                line = listOfNotNull(said, notCopiedText(found.size, copies.failed)).joinToString(" · "),
+                line = UiText.joined(said, notCopiedText(found.size, copies.failed)),
             )
         }
         dropDeleted(task.id, found, made = own + copies.files.values.flatten().map { it.path })
@@ -625,7 +631,7 @@ class DownloadManager(
         val listed = historyFiles(songs.map(::File)).toSet()
         try {
             for (to in o.alsoTo) for ((i, path) in songs.withIndex()) {
-                val line = "Copying to ${to.name}…" + if (songs.size > 1) " ${i + 1} of ${songs.size}" else ""
+                val line = if (songs.size > 1) UiText(R.string.copying_to_place, to.name, i + 1, songs.size) else UiText(R.string.copying_to, to.name)
                 patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
                 val song = File(path)
                 val copy = CopySongs.place(song, File(o.destinationPath), File(to.path), playlistDir.takeUnless { to.playlistSubfolder })
@@ -684,7 +690,7 @@ class DownloadManager(
             var unsaved = emptySet<File>()
             val found = try {
                 findLyrics(open, { LrcLib.song(ctx, now(it).first()) }, LrcLib::search, texts, recent = RecentLyrics.shared) { n ->
-                    val line = "Looking for lyrics…" + if (open.size > 1) " $n of ${open.size}" else ""
+                    val line = if (open.size > 1) UiText(R.string.looking_for_lyrics_place, n, open.size) else UiText(R.string.looking_for_lyrics)
                     patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
                 }
             } finally {
@@ -778,7 +784,7 @@ private fun TaskState.titled(title: String?, thumbnail: String?) =
     copy(title = if (this.title == url) title ?: url else this.title, thumbnail = this.thumbnail ?: thumbnail)
 
 /** Nothing more happens to it, so nor do songs that were still to come. */
-private fun TaskState.ended(status: TaskStatus, line: String) = copy(
+private fun TaskState.ended(status: TaskStatus, line: UiText?) = copy(
     status = status, line = line, items = items.map { if (it.status.open) it.copy(status = ItemStatus.Skipped) else it },
 )
 
@@ -824,10 +830,10 @@ internal fun sameName(file: File): Set<String> = file.parentFile?.list().orEmpty
  * How a download ended whose first folder already had everything. [folders] are the names of all its folders, [copied] of those that
  * got copies, and [failed] of those that some couldn't be copied to. The rest had everything too.
  */
-internal fun alreadyText(folders: List<String>, copied: Set<String>, failed: Set<String>, errors: Boolean): String {
+internal fun alreadyText(folders: List<String>, copied: Set<String>, failed: Set<String>, errors: Boolean): UiText {
     val there = folders.take(1) + (folders.drop(1) - copied - failed)
-    return "Already in ${there.joinToString()}" + (if (errors) ", some items failed" else "") +
-        if (copied.isEmpty()) "" else " · copied to ${copied.joinToString()}"
+    val said = UiText(if (errors) R.string.already_in_some_failed else R.string.already_in, there.joinToString())
+    return if (copied.isEmpty()) said else UiText.Joined(listOf(said, UiText(R.string.also_copied_to, copied.joinToString())), " · ")
 }
 
 /**

@@ -1,9 +1,12 @@
 package app.glaida.download
 
+import android.app.Application
 import app.glaida.data.LrcLib.Answer
 import app.glaida.data.LrcLib.Found
 import app.glaida.data.LrcLib.Song
 import app.glaida.data.Lyrics
+import app.glaida.data.UiText
+import app.glaida.data.english
 import app.glaida.download.LyricsResult.Failed
 import app.glaida.download.LyricsResult.None
 import app.glaida.download.LyricsResult.Saved
@@ -16,7 +19,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class FindLyricsTest {
     private fun song(title: String, sec: Int = 200) = Song(title, "The Lamps", sec * 1000L)
@@ -40,24 +48,24 @@ class FindLyricsTest {
     @Test fun `tells before a download whether a song has lyrics`() = runTest {
         val all = Answer.Results(listOf(found("Paper Boats"), found("Harbor", sec = 230)))
         assertEquals(listOf(Saved, None), listOf(song("Paper Boats"), song("Harbor")).map { hasLyrics(it, { all }, RecentLyrics()) })
-        assertEquals(Failed, hasLyrics(song("Paper Boats"), { Answer.Failed("No") }, RecentLyrics()))
+        assertEquals(Failed, hasLyrics(song("Paper Boats"), { Answer.Failed(UiText.Plain("No")) }, RecentLyrics()))
     }
 
     @Test fun `stops after two failures in a row`() = runTest {
         val songs = listOf("One", "Two", "Three", "Four", "Five").map { song(it) }
-        val f = find(*songs.toTypedArray()) { if ("Two" in it) Answer.Results(listOf(found("Two"))) else Answer.Failed("No") }
+        val f = find(*songs.toTypedArray()) { if ("Two" in it) Answer.Results(listOf(found("Two"))) else Answer.Failed(UiText.Plain("No")) }
         assertEquals(FoundLyrics(mapOf(songs[1] to "words of Two"), songs.associateWith { if (it == songs[1]) Saved else Failed }), f)
         assertEquals(4, asked.size)
     }
 
     @Test fun `waits once when there are too many requests`() = runTest {
-        val f = find(song("Paper Boats")) { if (asked.size == 1) Answer.Failed("Busy", 30_000) else Answer.Results(listOf(found("Paper Boats"))) }
+        val f = find(song("Paper Boats")) { if (asked.size == 1) Answer.Failed(UiText.Plain("Busy"), 30_000) else Answer.Results(listOf(found("Paper Boats"))) }
         assertEquals(1, f.texts.size)
         assertEquals(30_000L, currentTime)
     }
 
     @Test fun `doesn't wait for hours`() = runTest {
-        assertEquals(listOf(Failed), find(song("Paper Boats")) { Answer.Failed("Busy", 3_600_000) }.results.values.toList())
+        assertEquals(listOf(Failed), find(song("Paper Boats")) { Answer.Failed(UiText.Plain("Busy"), 3_600_000) }.results.values.toList())
         assertEquals(0L, currentTime)
         assertEquals(1, asked.size)
     }
@@ -80,13 +88,13 @@ class FindLyricsTest {
     @Test fun `tells about each song as soon as it was looked up`() = runTest {
         val songs = listOf(song("Paper Boats"), song("Harbor", 0), song("Tides"), song("Embers"), song("Lanterns"))
         val told = mutableListOf<Pair<Song, LyricsResult>>()
-        findLyrics(songs, { it }, { if ("Boats" in it) Answer.Results(listOf(found("Paper Boats"))) else Answer.Failed("No") }, onResult = { song, result -> told += song to result })
+        findLyrics(songs, { it }, { if ("Boats" in it) Answer.Results(listOf(found("Paper Boats"))) else Answer.Failed(UiText.Plain("No")) }, onResult = { song, result -> told += song to result })
         // It stopped before the last one.
         assertEquals(listOf(songs[0] to Saved, songs[1] to None, songs[2] to Failed, songs[3] to Failed), told)
     }
 
     @Test fun `says which songs have none`() {
-        fun text(saved: Int, without: Int, failed: Int) = lyricsText(List(saved) { Saved } + List(without) { None } + List(failed) { Failed })
+        fun text(saved: Int, without: Int, failed: Int) = lyricsText(List(saved) { Saved } + List(without) { None } + List(failed) { Failed })?.english()
         assertNull(text(1, 0, 0))
         assertNull(text(0, 0, 0))
         assertEquals("no lyrics found", text(0, 1, 0))

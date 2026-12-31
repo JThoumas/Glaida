@@ -55,7 +55,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.R
+import app.glaida.data.UiText
 import app.glaida.data.deleteDownload
+import app.glaida.data.string
 import app.glaida.download.ItemStatus
 import app.glaida.download.LyricsResult
 import app.glaida.download.SongLyrics
@@ -134,7 +137,7 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 else -> Unit
             }
             Text(
-                if (failed) t.error.orEmpty() else if (t.status == TaskStatus.Queued) "Waiting…" else t.said,
+                (if (failed) t.error else if (t.status == TaskStatus.Queued) UiText(R.string.download_waiting) else t.said)?.string().orEmpty(),
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = t.ownLyrics == null),
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (t.active) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
@@ -213,7 +216,7 @@ private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsRes
             )
             item.reason?.let {
                 Text(
-                    it, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+                    it.string(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                     color = if (item.status == ItemStatus.Failed) MaterialTheme.colorScheme.error else quiet,
                 )
             }

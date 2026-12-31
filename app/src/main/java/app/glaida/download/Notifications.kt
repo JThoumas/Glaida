@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.glaida.MainActivity
 import app.glaida.R
+import app.glaida.data.AppLanguage
 
 /** Never more than one: how far the downloads are while they run, and how they went once all of them have ended. */
 object Notifications {
@@ -27,14 +28,16 @@ object Notifications {
     const val FOREGROUND_ID = 1
     private const val SUMMARY_ID = 2
 
+    /** Also names them again after a change of the language. Android ignores the rest if they exist. */
     fun createChannels(ctx: Context) {
         val nm = manager(ctx)
-        nm.createNotificationChannel(NotificationChannel(CH_PROGRESS, "Active downloads", NotificationManager.IMPORTANCE_LOW))
+        val texts = AppLanguage.context(ctx)
+        nm.createNotificationChannel(NotificationChannel(CH_PROGRESS, texts.getString(R.string.channel_active), NotificationManager.IMPORTANCE_LOW))
         // Someone who had turned the old channel off doesn't want its replacements either.
         val off = nm.getNotificationChannel(CH_OLD_DONE)?.importance == NotificationManager.IMPORTANCE_NONE
         val importance = if (off) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_HIGH
-        nm.createNotificationChannel(NotificationChannel(CH_STARTED, "Started downloads", importance).apply { setSound(null, null) })
-        nm.createNotificationChannel(NotificationChannel(CH_FINISHED, "Finished downloads", importance))
+        nm.createNotificationChannel(NotificationChannel(CH_STARTED, texts.getString(R.string.channel_started), importance).apply { setSound(null, null) })
+        nm.createNotificationChannel(NotificationChannel(CH_FINISHED, texts.getString(R.string.channel_finished), importance))
         nm.deleteNotificationChannel(CH_OLD_DONE)
     }
 
@@ -56,21 +59,22 @@ object Notifications {
      */
     fun progress(ctx: Context, tasks: List<TaskState>, popUp: Boolean): Notification {
         val r = running(tasks)
+        val texts = AppLanguage.context(ctx)
         val off = manager(ctx).getNotificationChannel(CH_STARTED)?.importance == NotificationManager.IMPORTANCE_NONE
         val cancel = PendingIntent.getService(
             ctx, 1, Intent(ctx, DownloadService::class.java).setAction(DownloadService.ACTION_CANCEL_ALL), FLAGS,
         )
         return NotificationCompat.Builder(ctx, if (popUp && !off) CH_STARTED else CH_PROGRESS)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(r.title)
-            .setContentText(r.text)
+            .setContentTitle(r.title.text(ctx))
+            .setContentText(r.text.text(ctx))
             // Next to the title, because the text is hidden behind the progress bar until it's unfolded.
-            .setSubText(if (r.indeterminate) null else "${r.percent}%")
+            .setSubText(if (r.indeterminate) null else texts.getString(R.string.percent, r.percent.toString()))
             .setContentIntent(open(ctx, r.folder))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, "Cancel all", cancel)
+            .addAction(0, texts.getString(R.string.cancel_all), cancel)
             .setProgress(100, r.percent, r.indeterminate)
             .build()
     }
@@ -85,9 +89,9 @@ object Notifications {
         ) return
         val n = NotificationCompat.Builder(ctx, CH_FINISHED)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(s.title)
-            .setContentText(s.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(s.details))
+            .setContentTitle(s.title.text(ctx))
+            .setContentText(s.text.text(ctx))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(s.details.text(ctx)))
             .setContentIntent(open(ctx, s.folder))
             .setAutoCancel(true)
             .build()

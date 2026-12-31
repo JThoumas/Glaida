@@ -1,9 +1,11 @@
 package app.glaida.download
 
 import android.content.Context
+import app.glaida.R
 import app.glaida.data.LrcLib
 import app.glaida.data.P
 import app.glaida.data.Settings
+import app.glaida.data.UiException
 import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -86,7 +88,7 @@ object InfoFetcher {
         if (quick) req.addOption("--extractor-args", "youtube:player_skip=js")
         val out = YtDlpEngine.execute(ctx, req, processId).out
         val start = out.indexOf('{')
-        require(start >= 0) { "No media information was returned." }
+        if (start < 0) throw UiException(R.string.error_no_media_info)
         return parse(url, json.parseToJsonElement(out.substring(start)).jsonObject)
     }
 

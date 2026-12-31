@@ -12,11 +12,13 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.data.Folders
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.P
 import app.glaida.data.SongOrder
+import app.glaida.data.UiText
 import com.google.common.util.concurrent.ListenableFuture
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -152,7 +154,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         val result = c.sendCustomCommand(if (next) QueueCommands.PLAY_NEXT else QueueCommands.ADD_TO_QUEUE, args)
         result.addListener({
             val ok = runCatching { result.get().resultCode == SessionResult.RESULT_SUCCESS }.getOrDefault(false)
-            if (!ok || !starts) Toast.makeText(app, if (ok) queuedText(files.size, next) else "File moved or deleted", Toast.LENGTH_SHORT).show()
+            if (!ok || !starts) Toast.makeText(app, (if (ok) queuedText(files.size, next) else UiText(R.string.file_gone)).text(app), Toast.LENGTH_SHORT).show()
         }, ContextCompat.getMainExecutor(app))
     }
 
@@ -266,7 +268,7 @@ internal fun placeInQueue(p: Player): Int {
 }
 
 /** Says what happened to [count] songs, because the queue itself is nowhere to be seen. */
-internal fun queuedText(count: Int, next: Boolean): String = when {
-    count == 1 -> if (next) "Plays next" else "Added to queue"
-    else -> if (next) "$count songs play next" else "Added $count songs to queue"
+internal fun queuedText(count: Int, next: Boolean): UiText = when {
+    count == 1 -> UiText(if (next) R.string.plays_next else R.string.added_to_queue)
+    else -> UiText.count(if (next) R.plurals.songs_play_next else R.plurals.added_songs_to_queue, count)
 }

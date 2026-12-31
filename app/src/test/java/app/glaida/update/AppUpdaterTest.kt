@@ -3,6 +3,9 @@ package app.glaida.update
 import android.app.Application
 import app.glaida.data.P
 import app.glaida.data.SettingsRepository
+import app.glaida.data.UiText
+import app.glaida.data.english
+import app.glaida.data.uiText
 import app.glaida.update.AppUpdater.Companion.downloadsByItself
 import app.glaida.update.AppUpdater.Companion.isPendingApk
 import app.glaida.update.AppUpdater.Companion.isRecent
@@ -99,8 +102,8 @@ class AppUpdaterTest {
 
     private fun refused(reason: String, bytes: ByteArray, apk: Release.Asset) {
         val f = File(tmp.root, "b.part")
-        val e = assertThrows(IOException::class.java) { saveVerified(bytes.inputStream(), f, apk) }
-        assertTrue(e.message, reason in e.message!!)
+        val text = assertThrows(IOException::class.java) { saveVerified(bytes.inputStream(), f, apk) }.uiText!!.english()
+        assertTrue(text, reason in text)
         assertFalse(f.exists())
     }
 
@@ -153,7 +156,7 @@ class AppUpdaterTest {
     }
 
     @Test fun `clearing keeps the reason why a download failed`() {
-        val failed = AppUpdate.Available(real, "No connection")
+        val failed = AppUpdate.Available(real, UiText.Plain("No connection"))
         assertEquals(failed, AppUpdater.withoutFile(failed))
     }
 }

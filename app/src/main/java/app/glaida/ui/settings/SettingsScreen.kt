@@ -65,7 +65,9 @@ import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.Pref
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.data.db.CommandTemplate
+import app.glaida.data.string
 import app.glaida.download.Files
 import app.glaida.ui.common.AppUpdateCard
 import app.glaida.ui.common.ChipChoice
@@ -481,7 +483,7 @@ private fun YtDlpPage() {
     val ready by app.ready.collectAsState()
     var version by remember { mutableStateOf("…") }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(ready) {
         if (ready) version = withContext(Dispatchers.IO) { runCatching { YoutubeDL.getInstance().versionName(app) }.getOrNull() ?: "unknown" }
     }
@@ -514,7 +516,7 @@ private fun YtDlpPage() {
             }
             message?.let {
                 Text(
-                    it, Modifier.padding(top = Dimens.Inner),
+                    it.string(), Modifier.padding(top = Dimens.Inner),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -597,13 +599,13 @@ private fun AppUpdatesPage() {
     val lastCheck = LocalSettingsState.current[P.appUpdateLastCheck]
     val scope = rememberCoroutineScope()
     val checking by app.updater.checking.collectAsState()
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<UiText?>(null) }
     AppUpdateCard()
     GroupCard {
         RowScaffold("Installed version", BuildConfig.VERSION_NAME)
         ChoiceRow("New versions", P.appUpdateMode, appUpdateModes)
         RowScaffold(
-            "Check for updates", message ?: if (lastCheck == 0L) "Never checked" else "Last checked ${ago(lastCheck)}",
+            "Check for updates", message?.string() ?: if (lastCheck == 0L) "Never checked" else "Last checked ${ago(lastCheck)}",
             onClick = if (checking) null else ({
                 message = null
                 scope.launch { message = app.updater.check(manual = true)?.message }

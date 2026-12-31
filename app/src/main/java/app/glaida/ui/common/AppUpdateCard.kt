@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import app.glaida.data.string
 import app.glaida.update.AppUpdate
 
 /** Offers a new version of Glaida: download, progress, then install. Shows nothing when there is none. */
@@ -30,7 +31,7 @@ fun AppUpdateCard() {
         when (val u = update) {
             AppUpdate.None -> Unit
             is AppUpdate.Available -> {
-                u.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+                u.error?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
                 Button({ app.updater.download() }) { Text(if (u.error == null) "Download" else "Try again") }
             }
             is AppUpdate.Downloading -> {
