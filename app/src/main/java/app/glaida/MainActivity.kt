@@ -1,5 +1,6 @@
 package app.glaida
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -10,10 +11,11 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
@@ -36,14 +38,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.isUnspecified
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -179,6 +189,32 @@ internal fun NavController.openTab(route: String) {
     }
 }
 
+/** The space below a page: as high as the bar is [now], or for a page that was left, as high as it was at the [last] moment there. */
+internal fun spaceBelow(open: Boolean, now: Dp, last: Dp): Dp = if (open || last.isUnspecified) now else last
+
+/** The [height] of the app's bottom bar, and the [page] it was measured for. Together, because a page can change before its bar. */
+private data class MeasuredBar(val page: String?, val height: Int)
+
+/**
+ * A page above the app's bottom bar. While it fades out it keeps its height, even if the next page has no bar. Otherwise a
+ * list that is scrolled to its end would jump.
+ */
+@Composable
+private fun AboveBar(id: String, bar: () -> MeasuredBar, phoneBar: PaddingValues, content: @Composable () -> Unit) {
+    // Saved with the page, because the back gesture shows it again before it's open.
+    val last = rememberSaveable { floatArrayOf(Dp.Unspecified.value) }
+    // The height is read here and not before, because the bar is measured first. A page that opens has the right one from the start.
+    Box(Modifier.layout { page, c ->
+        val b = bar()
+        val open = b.page == id
+        // On pages without tabs or a player the bar is empty, but the phone's buttons still need room.
+        val now = maxOf(b.height.toDp(), phoneBar.calculateBottomPadding())
+        val space = spaceBelow(open, now, Dp(last[0])).also { if (open) last[0] = it.value }.roundToPx()
+        val p = page.measure(c.offset(vertical = -space))
+        layout(p.width, c.constrainHeight(p.height + space)) { p.place(0, 0) }
+    }, propagateMinConstraints = true) { content() }
+}
+
 private data class Tab(val route: String, @StringRes val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
@@ -224,12 +260,21 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
     }
 
     val phoneBar = WindowInsets.navigationBars.asPaddingValues()
+    val page = entry?.id
+    var bar by remember { mutableStateOf(MeasuredBar(null, 0)) }
+    // The pages take the height from `bar`, because the scaffold's padding is sometimes still the last page's after going back.
+    @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
     Scaffold(
         bottomBar = {
             // Not on the cookie login page, which needs the whole screen for the web view.
             PlayerPanel(
                 playerState, sheet, classic, shown = route != "cookies" && !selecting,
                 onFolder = { openFolder(it); scope.launch { playerState.go(false) } },
+                Modifier.layout { content, c ->
+                    val p = content.measure(c)
+                    bar = MeasuredBar(page, p.height)
+                    layout(p.width, p.height) { p.place(0, 0) }
+                },
             ) {
                 if (tab != null) NavigationBar {
                     tabs.forEach { t ->
@@ -244,40 +289,41 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
                 }
             }
         },
-    ) { pad ->
+    ) {
+        fun NavGraphBuilder.page(route: String, content: @Composable (NavBackStackEntry) -> Unit) = composable(route) { e ->
+            AboveBar(e.id, { bar }, phoneBar) { content(e) }
+        }
         CompositionLocalProvider(LocalPlayerOpener provides opener) { NavHost(
             nav, startDestination = "home",
             // Behind the open player, the app isn't drawn if it's covered, and TalkBack doesn't read it.
-            // On pages without tabs or a player the bar is empty, and the scaffold then leaves no room for the phone's buttons.
-            modifier = Modifier.padding(bottom = maxOf(pad.calculateBottomPadding(), phoneBar.calculateBottomPadding()))
-                .drawWithContent { if (sheet || !playerState.settled) drawContent() }
+            modifier = Modifier.drawWithContent { if (sheet || !playerState.settled) drawContent() }
                 .then(if (playerState.settled) Modifier.clearAndSetSemantics {} else Modifier),
             // The back gesture fades like every other page change. By default the page shrinks and then vanishes at once.
             predictivePopEnterTransition = { fadeIn(tween(700)) }, predictivePopExitTransition = { fadeOut(tween(700)) },
         ) {
-            composable("home") {
+            page("home") {
                 HomeScreen(
                     onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } },
                     onOpenFolder = { nav.navigate("folder/$it") },
                 )
             }
-            composable("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
-            composable(FOLDER) { e ->
+            page("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
+            page(FOLDER) { e ->
                 FolderScreen(e.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = { nav.popBackStack() }, onSelecting = { selecting = it })
             }
-            composable("history") { HistoryScreen() }
-            composable("settings") { SettingsHome(onOpen = { nav.navigate("settings/$it") }) }
-            composable("settings/{page}") { e ->
+            page("history") { HistoryScreen() }
+            page("settings") { SettingsHome(onOpen = { nav.navigate("settings/$it") }) }
+            page("settings/{page}") { e ->
                 SettingsPage(
                     e.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() },
                     onOpen = { nav.navigate("settings/$it") }, onOpenCookies = { nav.navigate("cookies") },
                     onOpenLicense = { nav.navigate("license/$it") }, onOpenFolder = { nav.navigate("folder/$it") },
                 )
             }
-            composable("license/{file}") { e ->
+            page("license/{file}") { e ->
                 LicenseTextScreen(e.arguments?.getString("file").orEmpty(), onBack = { nav.popBackStack() })
             }
-            composable("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
+            page("cookies") { CookieScreen(onBack = { nav.popBackStack() }) }
         } }
     }
 

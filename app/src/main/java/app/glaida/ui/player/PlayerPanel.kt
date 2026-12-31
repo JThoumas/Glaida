@@ -104,7 +104,8 @@ private val BarBottom = HorizontalAlignmentLine(::min)
  */
 @Composable
 internal fun PlayerPanel(
-    state: PlayerOverlayState, sheet: Boolean, classic: Boolean, shown: Boolean, onFolder: (Long) -> Unit, navigationBar: @Composable () -> Unit,
+    state: PlayerOverlayState, sheet: Boolean, classic: Boolean, shown: Boolean, onFolder: (Long) -> Unit, modifier: Modifier = Modifier,
+    navigationBar: @Composable () -> Unit,
 ) {
     val player = LocalPlayer.current
     val np by player.state.collectAsState()
@@ -137,6 +138,7 @@ internal fun PlayerPanel(
             ) },
             navigationBar,
         ),
+        modifier,
     ) { (scrims, panels, bars), c ->
         val top = panelTop(c.maxWidth, c.maxHeight, statusBar.getTop(this), sheet)
         val nav = bars.map { it.measure(Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)) }
