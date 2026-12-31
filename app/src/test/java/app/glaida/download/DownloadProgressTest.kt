@@ -1,12 +1,19 @@
 package app.glaida.download
 
+import android.app.Application
+import app.glaida.data.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The lines are what the bundled yt-dlp and aria2c printed on an emulator, with some numbers rounded. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class DownloadProgressTest {
     private var now = 0L
     private fun tracker(vararg items: TaskItem, video: Boolean = false) = ProgressTracker(items.toList(), video) { now }
@@ -32,7 +39,7 @@ class DownloadProgressTest {
     @Test fun `a single file shows percent, size, speed and time left`() {
         val t = tracker()
         t.feed(started("a", 12 * mb), bytes("a", (5.2 * mb).toLong(), 12 * mb, 2.1 * mb))
-        assertEquals("43% · 5.2 of 12 MB · 2.1 MB/s · 0:03 left", t.view().text)
+        assertEquals("43% · 5.2 of 12 MB · 2.1 MB/s · 0:03 left", t.view().text.english())
         assertEquals(43f, t.view().percent, 0.5f)
         assertFalse(t.view().indeterminate)
     }
@@ -40,15 +47,15 @@ class DownloadProgressTest {
     @Test fun `the last line of a small file is not a time of zero`() {
         val t = tracker()
         t.feed(started("a", 252182), "@glaida-dl|a|finished|252182|252182|1862728.4037489565|")
-        assertFalse(t.view().text, "0:00" in t.view().text)
-        assertEquals("Saving…", t.view().text)
+        assertFalse("0:00" in t.view().text.english())
+        assertEquals("Saving…", t.view().text.english())
         assertTrue(t.view().indeterminate)
     }
 
     @Test fun `video and sound count as one download`() {
         val t = tracker(video = true)
         t.feed(started("a", 10 * mb, "395+251"), bytes("a", 8 * mb, 8 * mb, status = "finished"), bytes("a", mb, 2 * mb, 1.0 * mb))
-        assertEquals("90% · 9.0 of 10 MB · 1.0 MB/s · 0:01 left", t.view().text)
+        assertEquals("90% · 9.0 of 10 MB · 1.0 MB/s · 0:01 left", t.view().text.english())
     }
 
     @Test fun `video and sound without a known size are half each`() {
@@ -60,7 +67,7 @@ class DownloadProgressTest {
     @Test fun `an unknown size shows what has arrived`() {
         val t = tracker()
         t.feed(started("a"), bytes("a", 3 * mb, null, 1.0 * mb))
-        assertEquals("3.0 MB · 1.0 MB/s", t.view().text)
+        assertEquals("3.0 MB · 1.0 MB/s", t.view().text.english())
         assertTrue(t.view().indeterminate)
     }
 
@@ -76,23 +83,23 @@ class DownloadProgressTest {
     @Test fun `converting and saving are named`() {
         val t = tracker()
         t.feed(started("a", mb), "@glaida-pp|a|started|ThumbnailsConvertor")
-        assertEquals("Downloading…", t.view().text)
+        assertEquals("Downloading…", t.view().text.english())
         t.feed(bytes("a", mb, mb, status = "finished"), "@glaida-pp|a|started|ExtractAudio")
-        assertEquals("Converting…", t.view().text)
+        assertEquals("Converting…", t.view().text.english())
         t.feed("@glaida-pp|a|started|MoveFiles")
-        assertEquals("Saving…", t.view().text)
+        assertEquals("Saving…", t.view().text.english())
     }
 
     @Test fun `subtitles have no id and don't count`() {
         val t = tracker()
         t.feed(started("a", 10 * mb), "@glaida-dl|NA|finished|440|440|4162.25|")
-        assertEquals("Downloading…", t.view().text)
+        assertEquals("Downloading…", t.view().text.english())
     }
 
     @Test fun `aria2c`() {
         val t = tracker()
         t.feed(started("a", (3.2 * mb).toLong()), "[#923958 2.1MiB/3.2MiB(65%) CN:3 DL:685KiB ETA:1s]")
-        assertEquals("65% · 2.1 of 3.2 MB · 685 KB/s · 0:01 left", t.view().text)
+        assertEquals("65% · 2.1 of 3.2 MB · 685 KB/s · 0:01 left", t.view().text.english())
         t.feed("[#923958 112KiB/3.2MiB(3%) CN:4 DL:107KiB ETA:1m30s]")
         assertEquals("the bar doesn't go back", 65f, t.view().percent, 1f)
         t.feed("[#923958 2.9MiB/3.2MiB(90%) CN:4 DL:107KiB ETA:3s]")
@@ -133,10 +140,10 @@ class DownloadProgressTest {
         now = 60_000
         t.saved(isNew = true)
         assertEquals(25f, t.view().percent, 0.1f)
-        assertEquals("Song 2 of 4 · about 3 min left", t.view().text)
+        assertEquals("Song 2 of 4 · about 3 min left", t.view().text.english())
         t.feed(started("s1", 10 * mb, index = 2, count = 4), bytes("s1", 5 * mb, 10 * mb, 2.1 * mb))
         now = 90_000
-        assertEquals("Song 2 of 4 · 2.1 MB/s · about 3 min left", t.view().text)
+        assertEquals("Song 2 of 4 · 2.1 MB/s · about 3 min left", t.view().text.english())
         assertEquals(37.5f, t.view().percent, 0.1f)
         assertEquals(listOf(ItemStatus.Done, ItemStatus.Downloading, ItemStatus.Waiting, ItemStatus.Waiting), t.view().items.map { it.status })
     }
@@ -145,7 +152,7 @@ class DownloadProgressTest {
         val t = tracker(item(1, "a"), item(2, "b"), item(3, "c"))
         t.feed(started("c", mb, index = 3, count = 3))
         assertEquals(listOf(ItemStatus.Skipped, ItemStatus.Skipped, ItemStatus.Downloading), t.view().items.map { it.status })
-        assertEquals("Song 3 of 3", t.view().text)
+        assertEquals("Song 3 of 3", t.view().text.english())
     }
 
     @Test fun `errors go to the song they name, with the reason`() {
@@ -153,8 +160,8 @@ class DownloadProgressTest {
         t.error("ERROR: [youtube] a: Video unavailable. This video is private")
         t.error("ERROR: [youtube] b: Sign in to confirm your age")
         val (a, b, c) = t.view().items
-        assertEquals(ItemStatus.Unavailable to "Video unavailable. This video is private", a.status to a.reason)
-        assertEquals(ItemStatus.Failed to "Sign in to confirm your age", b.status to b.reason)
+        assertEquals(ItemStatus.Unavailable to "Video unavailable. This video is private", a.status to a.reason?.english())
+        assertEquals(ItemStatus.Failed to "Sign in to confirm your age", b.status to b.reason?.english())
         assertEquals(ItemStatus.Waiting, c.status)
     }
 
@@ -163,7 +170,7 @@ class DownloadProgressTest {
         t.feed(started("a", mb, index = 1, count = 2))
         t.error("ERROR: unable to download video data: HTTP Error 403: Forbidden")
         assertEquals(ItemStatus.Failed, t.view().items[0].status)
-        assertEquals("unable to download video data: HTTP Error 403: Forbidden", t.view().items[0].reason)
+        assertEquals("unable to download video data: HTTP Error 403: Forbidden", t.view().items[0].reason?.english())
         assertEquals(ItemStatus.Waiting, t.view().items[1].status)
     }
 
@@ -172,7 +179,7 @@ class DownloadProgressTest {
         t.feed(started("a", mb, index = 1, count = 12, list = "Car"))
         t.saved(isNew = true)
         t.feed(started("b", mb, index = 2, count = 12, list = "Car"))
-        assertEquals("Song 2 of 12", t.view().text)
+        assertEquals("Song 2 of 12", t.view().text.english())
         assertEquals("Car", t.view().title)
         assertTrue(t.view().isPlaylist)
         assertEquals(listOf("Song a", "Song b"), t.view().items.map { it.title })
@@ -191,7 +198,7 @@ class DownloadProgressTest {
         t.saved(isNew = false)
         t.finish()
         assertEquals(listOf(ItemStatus.Skipped, ItemStatus.Skipped), t.view().items.map { it.status })
-        assertEquals("Already in this folder", t.view().items[0].reason)
+        assertEquals("Already in this folder", t.view().items[0].reason?.english())
     }
 
     @Test fun `a song listed twice is tracked by its place`() {
@@ -223,16 +230,16 @@ class DownloadProgressTest {
 
     @Test fun `it says what it does before the download`() {
         val t = tracker()
-        assertEquals("Starting…", t.view().text)
+        assertEquals("Starting…", t.view().text.english())
         t.feed("[youtube] Extracting URL: https://www.youtube.com/watch?v=jNQXAC9IVRw")
-        assertEquals("Reading the page…", t.view().text)
+        assertEquals("Reading the page…", t.view().text.english())
         assertTrue(t.view().indeterminate)
         t.feed("[youtube] [jsc:quickjs] Solving JS challenges using quickjs")
-        assertEquals("Preparing the download…", t.view().text)
+        assertEquals("Preparing the download…", t.view().text.english())
         t.feed("[youtube] jNQXAC9IVRw: Downloading m3u8 information", "[info] jNQXAC9IVRw: Downloading 1 format(s): 140")
-        assertEquals("it doesn't go back", "Preparing the download…", t.view().text)
+        assertEquals("it doesn't go back", "Preparing the download…", t.view().text.english())
         t.feed(started("a"))
-        assertEquals("Downloading…", t.view().text)
+        assertEquals("Downloading…", t.view().text.english())
     }
 
     @Test fun `messages during the download change nothing`() {
@@ -248,7 +255,7 @@ class DownloadProgressTest {
         val t = tracker()
         assertFalse(t.accept("ERROR: [youtube] BaW_jenozKc: Private video"))
         assertFalse(t.accept("WARNING: [youtube] something"))
-        assertEquals("Starting…", t.view().text)
+        assertEquals("Starting…", t.view().text.english())
     }
 
     @Test fun `the cover comes with the title`() {

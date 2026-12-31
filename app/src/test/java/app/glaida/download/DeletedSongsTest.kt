@@ -1,5 +1,8 @@
 package app.glaida.download
 
+import android.app.Application
+import app.glaida.data.UiText
+import app.glaida.data.english
 import app.glaida.download.ExistingSongs.SavedFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,9 +11,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class DeletedSongsTest {
     @get:Rule val temp = TemporaryFolder()
 
@@ -102,9 +110,9 @@ class DeletedSongsTest {
     // --- what a sync says ---
 
     @Test fun `the result says how many are deleted`() {
-        val done = PlaylistSync.Outcome.UpToDate("Up to date")
-        assertEquals("Up to date", PlaylistSync.line(done, 0, 0))
-        assertEquals("Up to date · 5 deleted", PlaylistSync.line(done, 0, 5))
-        assertEquals("2 new songs · 3 already in the folder · 1 deleted", PlaylistSync.line(PlaylistSync.Outcome.Synced("2 new songs"), 3, 1))
+        val done = PlaylistSync.Outcome.UpToDate(UiText.Plain("Up to date"))
+        assertEquals("Up to date", PlaylistSync.line(done, 0, 0).english())
+        assertEquals("Up to date · 5 deleted", PlaylistSync.line(done, 0, 5).english())
+        assertEquals("2 new songs · 3 already in the folder · 1 deleted", PlaylistSync.line(PlaylistSync.Outcome.Synced(UiText.Plain("2 new songs")), 3, 1).english())
     }
 }

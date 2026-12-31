@@ -1,12 +1,20 @@
 package app.glaida.download
 
+import android.app.Application
+import app.glaida.data.UiText
+import app.glaida.data.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class SeveralFoldersTest {
     private val music = Target(1, "Music", "/m", playlistSubfolder = false)
     private val podcasts = Target(2, "Podcasts", "/p", playlistSubfolder = false)
@@ -81,10 +89,10 @@ class SeveralFoldersTest {
     @Test fun `with one folder the card stays there, also if the song was moved`() = assertTrue(task("/x/A.m4a", to = listOf(music)).isIn(music.id, all))
 
     @Test fun `the notification names the folders that got it`() {
-        assertEquals("Saved to Music, Podcasts", summary(listOf(task("/m/A.m4a", "/p/A.m4a")))!!.title)
-        val s = summary(listOf(task("/m/A.m4a").copy(line = "Saved · couldn't copy to Podcasts")))!!
-        assertEquals("Saved to Music", s.title)
-        assertEquals("t\nSaved · couldn't copy to Podcasts", s.details)
+        assertEquals("Saved to Music, Podcasts", summary(listOf(task("/m/A.m4a", "/p/A.m4a")))!!.title.english())
+        val s = summary(listOf(task("/m/A.m4a").copy(line = UiText.Plain("Saved · couldn't copy to Podcasts"))))!!
+        assertEquals("Saved to Music", s.title.english())
+        assertEquals("t\nSaved · couldn't copy to Podcasts", s.details.english())
     }
 
     private val inPodcasts = listOf("/p/A.m4a", "/p/A.jpg").map(::File)
@@ -123,10 +131,10 @@ class SeveralFoldersTest {
 
     @Test fun `says what became of songs that the first folder had`() {
         val names = listOf("Music", "Podcasts", "Car")
-        assertEquals("Already in Music", alreadyText(listOf("Music"), emptySet(), emptySet(), false))
-        assertEquals("Already in Music, some items failed", alreadyText(listOf("Music"), emptySet(), emptySet(), true))
-        assertEquals("Already in Music, Podcasts, Car", alreadyText(names, emptySet(), emptySet(), false))
-        assertEquals("Already in Music, Car · copied to Podcasts", alreadyText(names, setOf("Podcasts"), emptySet(), false))
-        assertEquals("Already in Music, Podcasts", alreadyText(names, emptySet(), setOf("Car"), false))
+        assertEquals("Already in Music", alreadyText(listOf("Music"), emptySet(), emptySet(), false).english())
+        assertEquals("Already in Music, some items failed", alreadyText(listOf("Music"), emptySet(), emptySet(), true).english())
+        assertEquals("Already in Music, Podcasts, Car", alreadyText(names, emptySet(), emptySet(), false).english())
+        assertEquals("Already in Music, Car · copied to Podcasts", alreadyText(names, setOf("Podcasts"), emptySet(), false).english())
+        assertEquals("Already in Music, Podcasts", alreadyText(names, emptySet(), setOf("Car"), false).english())
     }
 }

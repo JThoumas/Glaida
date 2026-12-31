@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -254,7 +255,7 @@ internal fun ModeName(name: ModeNameState, colors: PlayerColors, modifier: Modif
     val mode by LocalPlayer.current.mode.collectAsState()
     Box(modifier, contentAlignment = Alignment.Center) {
         AnimatedVisibility(name.visible, enter = fadeIn(), exit = fadeOut()) {
-            Text(mode.label, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge, color = colors.content, maxLines = 1)
+            Text(stringResource(mode.label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge, color = colors.content, maxLines = 1)
         }
     }
 }
@@ -263,7 +264,8 @@ internal fun ModeName(name: ModeNameState, colors: PlayerColors, modifier: Modif
 internal fun ModeButton(name: ModeNameState, colors: PlayerColors) {
     val player = LocalPlayer.current
     val mode by player.mode.collectAsState()
-    IconButton({ player.nextMode(); name.taps++ }, Modifier.semantics { stateDescription = mode.label }) { ModeIcon(mode, colors) }
+    val label = stringResource(mode.label)
+    IconButton({ player.nextMode(); name.taps++ }, Modifier.semantics { stateDescription = label }) { ModeIcon(mode, colors) }
 }
 
 @Composable

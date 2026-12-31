@@ -1,5 +1,6 @@
 package app.glaida.data
 
+import app.glaida.R
 import java.io.File
 
 /** Copies the songs and videos of a download to its other folders, with the cover and subtitle files that belong to them. */
@@ -41,6 +42,7 @@ object CopySongs {
 }
 
 /** What a download says about the folders that not all of its [songs] could be copied to, or null. [failed] is how many, by folder. */
-internal fun notCopiedText(songs: Int, failed: Map<String, Int>): String? = failed.filterValues { it > 0 }
-    .map { (folder, n) -> if (n >= songs) "couldn't copy to $folder" else "couldn't copy $n of $songs to $folder" }
-    .joinToString(" · ").ifEmpty { null }
+internal fun notCopiedText(songs: Int, failed: Map<String, Int>): UiText? = UiText.joined(
+    failed.filterValues { it > 0 }
+        .map { (folder, n) -> if (n >= songs) UiText(R.string.could_not_copy_to, folder) else UiText(R.string.could_not_copy_some_to, n, songs, folder) },
+)

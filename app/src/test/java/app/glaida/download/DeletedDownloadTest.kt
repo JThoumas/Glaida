@@ -1,13 +1,21 @@
 package app.glaida.download
 
+import android.app.Application
+import app.glaida.data.UiText
+import app.glaida.data.english
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class DeletedDownloadTest {
     @get:Rule val folder = TemporaryFolder()
 
@@ -61,18 +69,18 @@ class DeletedDownloadTest {
     private fun lyrics(vararg files: Pair<String, LyricsResult?>) = SongLyrics(mapOf(*files))
 
     private val withLyrics = playlist.copy(
-        isPlaylist = true, line = "Saved 2 songs", lyrics = mapOf("/m/B.m4a" to lyrics("/m/B.m4a" to LyricsResult.None), "/m/C.m4a" to lyrics("/m/C.m4a" to LyricsResult.Failed)),
+        isPlaylist = true, line = UiText.Plain("Saved 2 songs"), lyrics = mapOf("/m/B.m4a" to lyrics("/m/B.m4a" to LyricsResult.None), "/m/C.m4a" to lyrics("/m/C.m4a" to LyricsResult.Failed)),
         items = listOf(TaskItem(1, "B", "b", ItemStatus.Done, file = "/m/B.m4a"), TaskItem(2, "C", "c", ItemStatus.Done, file = "/m/C.m4a")),
     )
 
     @Test fun `a card knows when the user adds or removes lyrics`() {
-        assertEquals("Saved 2 songs · 1 without lyrics · couldn't get lyrics for 1", withLyrics.said)
+        assertEquals("Saved 2 songs · 1 without lyrics · couldn't get lyrics for 1", withLyrics.said?.english())
         val added = listOf(song, withLyrics).withLyrics("/M/b.m4a", has = true)
         assertEquals(song, added[0])
         assertEquals(LyricsResult.Saved, added[1].lyrics["/m/B.m4a"]?.result)
-        assertEquals("Saved 2 songs · couldn't get lyrics for 1", added[1].said)
-        assertEquals("Saved 2 songs", added.withLyrics("/m/C.m4a", has = true)[1].said)
-        assertEquals("Saved 2 songs · 1 without lyrics · couldn't get lyrics for 1", added.withLyrics("/m/B.m4a", has = false)[1].said)
+        assertEquals("Saved 2 songs · couldn't get lyrics for 1", added[1].said?.english())
+        assertEquals("Saved 2 songs", added.withLyrics("/m/C.m4a", has = true)[1].said?.english())
+        assertEquals("Saved 2 songs · 1 without lyrics · couldn't get lyrics for 1", added.withLyrics("/m/B.m4a", has = false)[1].said?.english())
         // Nothing was removed from one that never had any.
         assertEquals(listOf(withLyrics), listOf(withLyrics).withLyrics("/m/C.m4a", has = false))
     }
@@ -83,19 +91,19 @@ class DeletedDownloadTest {
         assertEquals(withLyrics.items[1], moved.items[1])
         val left = listOf(moved).without(setOf("/n/B.m4a")).single()
         assertEquals(null, left.lyrics[left.items[0].file])
-        assertEquals("Saved 2 songs · couldn't get lyrics", left.said)
+        assertEquals("Saved 2 songs · couldn't get lyrics", left.said?.english())
     }
 
     @Test fun `a single song says nothing about lyrics in its text`() {
-        val one = song.copy(line = "Saved", lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.None)))
-        assertEquals("Saved", one.said)
+        val one = song.copy(line = UiText.Plain("Saved"), lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.None)))
+        assertEquals("Saved", one.said?.english())
         assertEquals("/m/A.m4a", one.ownLyrics?.without)
         // A sync shows no icon, also with only one new song.
-        assertEquals("Saved · no lyrics found", one.copy(playlistId = 1).said)
+        assertEquals("Saved · no lyrics found", one.copy(playlistId = 1).said?.english())
     }
 
     private val copied = task("copied", TaskStatus.Done, "/m/A.m4a", "/p/A.m4a").copy(
-        line = "Saved", lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.None, "/p/A.m4a" to LyricsResult.None)),
+        line = UiText.Plain("Saved"), lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.None, "/p/A.m4a" to LyricsResult.None)),
     )
 
     @Test fun `lyrics can still be added when only one copy of the song is left`() {
@@ -116,15 +124,15 @@ class DeletedDownloadTest {
     @Test fun `a deleted song isn't counted, also if the download has no other trace of it`() {
         val left = listOf(withLyrics.copy(files = listOf("/m/C.m4a"))).without(setOf("/m/B.m4a")).single()
         assertEquals(setOf("/m/C.m4a"), left.lyrics.keys)
-        assertEquals("Saved 2 songs · couldn't get lyrics", left.said)
+        assertEquals("Saved 2 songs · couldn't get lyrics", left.said?.english())
     }
 
     @Test fun `what happens to the files during the lookup stays`() {
         val names = listOf("A", "B", "C", "D")
         val start = task("running", TaskStatus.Running, *names.map { "/m/$it.m4a" }.toTypedArray())
-            .copy(isPlaylist = true, line = "Looking for lyrics…", lyrics = names.associate { "/m/$it.m4a" to lyrics("/m/$it.m4a" to null) })
+            .copy(isPlaylist = true, line = UiText.Plain("Looking for lyrics…"), lyrics = names.associate { "/m/$it.m4a" to lyrics("/m/$it.m4a" to null) })
         val during = listOf(start).moved(mapOf("/m/A.m4a" to "/n/A.m4a")).without(setOf("/m/B.m4a")).withLyrics("/m/C.m4a", has = true).single()
-        assertEquals("Looking for lyrics…", during.said)
+        assertEquals("Looking for lyrics…", during.said?.english())
         val end = during.withResults(mapOf("/m/A.m4a" to LyricsResult.None, "/m/B.m4a" to LyricsResult.None, "/m/C.m4a" to LyricsResult.None, "/m/D.m4a" to LyricsResult.Saved), unsaved = setOf("/m/D.m4a"))
         assertEquals(
             mapOf(

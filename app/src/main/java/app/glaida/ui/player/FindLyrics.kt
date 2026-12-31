@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
+import app.glaida.data.string
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.formatDuration
 import java.io.File
@@ -87,7 +88,7 @@ internal fun ColumnScope.FindLyrics(song: File, short: Boolean, failed: Answer.F
         val list = (now as? Answer.Results)?.list.orEmpty()
         if (now == null) CircularProgressIndicator()
         else if (list.isEmpty()) Text(
-            (now as? Answer.Failed)?.message ?: "Nothing found on LRCLIB. Try fewer or other words.",
+            (now as? Answer.Failed)?.message?.string() ?: "Nothing found on LRCLIB. Try fewer or other words.",
             Modifier.padding(horizontal = Dimens.Gutter * 2).semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )

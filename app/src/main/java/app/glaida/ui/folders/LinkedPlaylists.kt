@@ -53,8 +53,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import app.glaida.R
 import app.glaida.data.P
+import app.glaida.data.UiText
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.data.string
 import app.glaida.download.DownloadOptions
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
@@ -160,7 +163,7 @@ private fun PlaylistRow(
         supportingContent = {
             Column {
                 Text(
-                    syncStatus(link, task), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
+                    syncStatus(link, task).string(), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (options != null) Text(syncSummary(options, customFormat))
@@ -211,15 +214,15 @@ fun SyncButton(links: List<LinkedPlaylist>, tasks: List<TaskState>) {
 
 private fun List<TaskState>.syncOf(link: LinkedPlaylist) = lastOrNull { it.playlistId == link.id }
 
-internal fun syncStatus(link: LinkedPlaylist, task: TaskState?, now: Long = System.currentTimeMillis()): String {
+internal fun syncStatus(link: LinkedPlaylist, task: TaskState?, now: Long = System.currentTimeMillis()): UiText {
     val last = link.lastSyncedAt?.let { ago(it, now) }
     return when (task?.status) {
-        TaskStatus.Queued -> "Waiting…"
+        TaskStatus.Queued -> UiText(R.string.download_waiting)
         TaskStatus.Running -> task.line
-        TaskStatus.Failed -> task.error.orEmpty()
-        TaskStatus.Done, TaskStatus.Skipped -> listOfNotNull(task.said, last?.let { "synced $it" }).joinToString(" · ")
-        TaskStatus.Canceled, null -> last?.let { "Last synced $it" } ?: "Not synced yet"
-    }
+        TaskStatus.Failed -> task.error
+        TaskStatus.Done, TaskStatus.Skipped -> UiText.joined(task.said, last?.let { UiText(R.string.synced_ago, it) })
+        TaskStatus.Canceled, null -> last?.let { UiText(R.string.last_synced_ago, it) } ?: UiText(R.string.not_synced_yet)
+    } ?: UiText.Plain("")
 }
 
 /** One line about all the playlists of a folder. The time is that of the one that waited longest. */

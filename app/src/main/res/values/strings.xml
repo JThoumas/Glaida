@@ -1,3 +1,51 @@
 <resources>
-    <string name="app_name">Glaida</string>
+    <string name="app_name" translatable="false">Glaida</string>
+    <!-- The language of this file, for numbers such as 1.5 or 1,5 -->
+    <string name="language_tag">en</string>
+
+    <!-- The tabs at the bottom -->
+    <string name="tab_home">Home</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+
+    <string name="percent">%1$s%%</string>
+    <!-- A song or video and what is said about it -->
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">Canceled</string>
+    <string name="cancel_all">Cancel all</string>
+    <string name="no_internet">No internet connection.</string>
+    <string name="unknown_error">unknown error</string>
+
+    <!-- A size, such as 5.2 MB -->
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <!-- How much of a file is downloaded, such as 5.2 of 12 MB -->
+    <string name="sizes_b">%1$s of %2$s B</string>
+    <string name="sizes_kb">%1$s of %2$s KB</string>
+    <string name="sizes_mb">%1$s of %2$s MB</string>
+    <string name="sizes_gb">%1$s of %2$s GB</string>
+
+    <!-- Updates of Glaida and of the download engine. %1$s is a version -->
+    <string name="updated_to">Updated to %1$s.</string>
+    <string name="already_up_to_date">Already up to date (%1$s).</string>
+    <string name="engine_not_ready">The download engine isn\'t ready yet.</string>
+    <string name="engine_getting_ready">Getting the download engine ready…</string>
+    <string name="engine_failed">Couldn\'t start the download engine</string>
+    <string name="engine_failed_because">Couldn\'t start the download engine: %1$s</string>
+    <string name="update_failed">Update failed: %1$s</string>
+    <string name="cannot_install_apks">This device can\'t install APKs</string>
+    <string name="github_busy">GitHub is getting too many requests. Try again later.</string>
+    <string name="github_error">GitHub answered with error %1$s</string>
+    <string name="error_unknown_version">Unknown version %1$s</string>
+    <string name="error_update_gone">The downloaded update is gone. Download it again.</string>
+    <string name="error_save_update">Couldn\'t save the update</string>
+    <string name="error_save_version">Couldn\'t save the new version</string>
+    <string name="error_no_apk">Version %1$s has no APK for this phone</string>
+    <string name="error_no_checksum">GitHub gave no checksum for this update</string>
+    <string name="error_download_larger">The download is larger than expected</string>
+    <string name="error_download_incomplete">The download is incomplete</string>
+    <string name="error_download_checksum">The download doesn\'t match its checksum</string>
 </resources>

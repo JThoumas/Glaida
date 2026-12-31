@@ -1,10 +1,12 @@
 package app.glaida
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -42,6 +45,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.glaida.data.AppLanguage
 import app.glaida.data.P
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
@@ -76,6 +80,8 @@ class MainActivity : ComponentActivity() {
     private var shared by mutableStateOf<Share?>(null)
     /** The folder a tapped download notification asks for. */
     private var folder by mutableStateOf<Long?>(null)
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.context(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -170,13 +176,13 @@ internal fun NavController.openTab(route: String) {
     }
 }
 
-private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class Tab(val route: String, @StringRes val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
-    Tab("home", "Home", Icons.Rounded.Home),
-    Tab("folders", "Folders", Icons.Rounded.Folder),
-    Tab("history", "History", Icons.Rounded.History),
-    Tab("settings", "Settings", Icons.Rounded.Settings),
+    Tab("home", R.string.tab_home, Icons.Rounded.Home),
+    Tab("folders", R.string.tab_folders, Icons.Rounded.Folder),
+    Tab("history", R.string.tab_history, Icons.Rounded.History),
+    Tab("settings", R.string.tab_settings, Icons.Rounded.Settings),
 )
 
 @Composable
@@ -227,7 +233,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
                         NavigationBarItem(
                             selected = tab == t.route,
                             onClick = { nav.openTab(t.route) },
-                            icon = { Icon(t.icon, null) }, label = { Text(t.label) },
+                            icon = { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) },
                         )
                     }
                 }

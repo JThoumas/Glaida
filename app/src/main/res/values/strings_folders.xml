@@ -1,0 +1,99 @@
+<resources>
+    <!-- What the songs in a folder are sorted by -->
+    <string name="sort_original">Original</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_added">Date added</string>
+    <string name="sort_length">Length</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_custom">Custom</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">List</string>
+    <string name="view_compact">Compact list</string>
+    <string name="view_text">List without covers</string>
+    <string name="view_grid">Grid</string>
+    <string name="view_small_grid">Small grid</string>
+
+    <!-- The tags of a song -->
+    <string name="tag_title">Title</string>
+    <string name="tag_track">Track</string>
+    <string name="tag_disc">Disc</string>
+    <string name="tag_year">Year</string>
+    <string name="tag_genre">Genre</string>
+    <string name="tag_artist">Artist</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Album artist</string>
+    <string name="tag_composer">Composer</string>
+    <string name="tag_comment">Comment</string>
+    <string name="tag_description">Description</string>
+    <string name="tag_link">Link</string>
+    <string name="tag_lyrics">Lyrics</string>
+
+    <!-- Moving, copying and deleting files. The last value is always a folder. In "some" texts %2$s of the %1$s files worked -->
+    <string name="could_not_open">Couldn\'t open %1$s</string>
+    <!-- %1$s is a size -->
+    <string name="not_enough_storage">Not enough free storage. %1$s are needed.</string>
+    <string name="moving_to">Moving to %1$s…</string>
+    <plurals name="copied_files">
+        <item quantity="one">Copied %1$s file to %2$s</item>
+        <item quantity="other">Copied %1$s files to %2$s</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="one">Moved %1$s file to %2$s</item>
+        <item quantity="other">Moved %1$s files to %2$s</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="one">Copied %2$s of %1$s file to %3$s</item>
+        <item quantity="other">Copied %2$s of %1$s files to %3$s</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="one">Moved %2$s of %1$s file to %3$s</item>
+        <item quantity="other">Moved %2$s of %1$s files to %3$s</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="one">Couldn\'t copy %1$s file</item>
+        <item quantity="other">Couldn\'t copy %1$s files</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="one">Couldn\'t move %1$s file</item>
+        <item quantity="other">Couldn\'t move %1$s files</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="one">Couldn\'t delete %1$s file</item>
+        <item quantity="other">Couldn\'t delete %1$s files</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="one">%1$s file couldn\'t be deleted from the old folder.</item>
+        <item quantity="other">%1$s files couldn\'t be deleted from the old folder.</item>
+    </plurals>
+
+    <string name="cover">Cover</string>
+
+    <!-- %1$s is a time, such as 5 minutes ago. The first one follows other texts after a dot -->
+    <string name="synced_ago">synced %1$s</string>
+    <string name="last_synced_ago">Last synced %1$s</string>
+    <string name="not_synced_yet">Not synced yet</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">Tags saved</string>
+    <string name="could_not_save">Couldn\'t save %1$s</string>
+    <string name="lyrics_saved">Lyrics saved</string>
+    <string name="lyrics_removed">Lyrics removed</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="one">Lyrics saved, also for %1$s copy</item>
+        <item quantity="other">Lyrics saved, also for %1$s copies</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="one">Changed %1$s song</item>
+        <item quantity="other">Changed %1$s songs</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="one">Changed %2$s of %1$s song</item>
+        <item quantity="other">Changed %2$s of %1$s songs</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="one">Couldn\'t change %1$s song</item>
+        <item quantity="other">Couldn\'t change %1$s songs</item>
+    </plurals>
+    <string name="no_free_storage">There isn\'t enough free storage.</string>
+</resources>

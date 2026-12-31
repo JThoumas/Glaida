@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import app.glaida.data.P
 import app.glaida.data.SongOrder
 import app.glaida.data.SongSort
@@ -40,7 +41,7 @@ internal fun FolderViewSheet(order: SongOrder, onSort: (SongSort) -> Unit, onDis
                 )
             }
             Column {
-                ChipSection("Sort by", SongSort.entries.map { it to it.label }, order.sort, onSort)
+                ChipSection("Sort by", SongSort.entries.map { it to stringResource(it.label) }, order.sort, onSort)
                 if (custom) Text(
                     "Only this folder. Hold a song, then drag its handle.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -52,7 +53,7 @@ internal fun FolderViewSheet(order: SongOrder, onSort: (SongSort) -> Unit, onDis
                 SwitchLine("Small title bar", st[P.compactHeader]) { st.set(P.compactHeader, it) }
                 SwitchLine("Hide artist and length", st[P.titlesOnly]) { st.set(P.titlesOnly, it) }
             }
-            ChipSection("View", SongView.entries.map { it to it.label }, SongView.of(st[P.songView])) { st.set(P.songView, it.id) }
+            ChipSection("View", SongView.entries.map { it to stringResource(it.label) }, SongView.of(st[P.songView])) { st.set(P.songView, it.id) }
         }
     }
 }

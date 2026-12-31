@@ -1,0 +1,57 @@
+package app.glaida.data
+
+import android.app.LocaleManager
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import android.os.LocaleList
+import androidx.core.content.edit
+import java.util.Locale
+
+/**
+ * The language of the app's texts. Android 13 and later keep the choice themselves, next to the one in Android's settings.
+ * Before that it's in a small file of its own, because it's needed before the settings can be read.
+ */
+object AppLanguage {
+    /** Follows the phone. */
+    const val SYSTEM = ""
+
+    /** The phone's first language, whatever the app is set to. */
+    @Volatile var phone: Locale = Locale.getDefault()
+        private set
+
+    /** The chosen language as a tag like "pt-BR", or [SYSTEM]. */
+    fun chosen(ctx: Context): String =
+        if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()
+        else saved(ctx)
+
+    /** Saves the choice. Android 13 and later then restart the screen. Before that the caller has to do it. */
+    fun choose(ctx: Context, tag: String) {
+        if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
+        else file(ctx).edit { putString(KEY, tag) }
+    }
+
+    /** [ctx] with texts in the chosen language. */
+    fun context(ctx: Context): Context {
+        val tag = if (Build.VERSION.SDK_INT >= 33) SYSTEM else saved(ctx)
+        if (tag == SYSTEM) return ctx
+        // Only the language is set. A copy of the current configuration would also keep the night mode and the orientation as they are now.
+        return ctx.createConfigurationContext(Configuration().apply { fontScale = 0f; setLocale(Locale.forLanguageTag(tag)) })
+    }
+
+    /** Call this when the app starts and when the configuration changes. */
+    fun update(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 33) { phone = Locale.getDefault(); return }
+        phone = ctx.getSystemService(LocaleManager::class.java).systemLocales.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
+        // The phone was updated from Android 12 or older, where the app kept the choice.
+        val old = saved(ctx)
+        if (old != SYSTEM) {
+            file(ctx).edit { remove(KEY) }
+            if (chosen(ctx) == SYSTEM) choose(ctx, old)
+        }
+    }
+
+    private const val KEY = "tag"
+    private fun file(ctx: Context) = ctx.getSharedPreferences("language", Context.MODE_PRIVATE)
+    private fun saved(ctx: Context) = file(ctx).getString(KEY, SYSTEM) ?: SYSTEM
+}

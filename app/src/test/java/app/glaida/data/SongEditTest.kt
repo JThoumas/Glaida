@@ -1,13 +1,19 @@
 package app.glaida.data
 
+import android.app.Application
 import app.glaida.data.SongEdit.Result
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class SongEditTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -72,15 +78,15 @@ class SongEditTest {
 
     @Test fun `it says how it went`() {
         val (ok, bad, full) = listOf(Result.Done, Result.Failed, Result.NoSpace)
-        assertEquals("Tags saved", editText(listOf(ok)))
-        assertEquals("Lyrics saved", editText(listOf(ok), "Lyrics saved"))
-        assertEquals("Couldn't change 1 song", editText(listOf(bad), "Lyrics saved"))
-        assertEquals("Changed 2 songs", editText(listOf(ok, ok)))
-        assertEquals("Lyrics saved", lyricsSavedText(0))
-        assertEquals("Lyrics saved, also for 1 copy", lyricsSavedText(1))
-        assertEquals("Lyrics saved, also for 2 copies", lyricsSavedText(2))
-        assertEquals("Changed 1 of 2 songs", editText(listOf(ok, bad)))
-        assertEquals("Couldn't change 1 song", editText(listOf(bad)))
-        assertEquals("Changed 1 of 2 songs. There isn't enough free storage.", editText(listOf(ok, full)))
+        assertEquals("Tags saved", editText(listOf(ok)).english())
+        assertEquals("Lyrics saved", editText(listOf(ok), UiText.Plain("Lyrics saved")).english())
+        assertEquals("Couldn't change 1 song", editText(listOf(bad), UiText.Plain("Lyrics saved")).english())
+        assertEquals("Changed 2 songs", editText(listOf(ok, ok)).english())
+        assertEquals("Lyrics saved", lyricsSavedText(0).english())
+        assertEquals("Lyrics saved, also for 1 copy", lyricsSavedText(1).english())
+        assertEquals("Lyrics saved, also for 2 copies", lyricsSavedText(2).english())
+        assertEquals("Changed 1 of 2 songs", editText(listOf(ok, bad)).english())
+        assertEquals("Couldn't change 1 song", editText(listOf(bad)).english())
+        assertEquals("Changed 1 of 2 songs. There isn't enough free storage.", editText(listOf(ok, full)).english())
     }
 }

@@ -8,8 +8,11 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import app.glaida.BuildConfig
+import app.glaida.R
 import app.glaida.data.P
 import app.glaida.data.SettingsRepository
+import app.glaida.data.UiException
+import app.glaida.data.UiText
 import app.glaida.download.onMobileData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +27,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -48,7 +50,7 @@ data class Release(@SerialName("tag_name") val tag: String, val assets: List<Ass
 /** What the update card shows. */
 sealed interface AppUpdate {
     data object None : AppUpdate
-    data class Available(val release: Release, val error: String? = null) : AppUpdate
+    data class Available(val release: Release, val error: UiText? = null) : AppUpdate
     data class Downloading(val release: Release, val percent: Int) : AppUpdate
     data class Ready(val release: Release, val file: File) : AppUpdate
 }
@@ -113,7 +115,7 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
                     _checking.value = manual
                     fetchLatest()
                 }
-                val code = versionCode(release.tag) ?: throw IOException("Unknown version ${release.tag}")
+                val code = versionCode(release.tag) ?: throw UiException(R.string.error_unknown_version, release.tag)
                 if (code <= BuildConfig.VERSION_CODE) {
                     _state.value = AppUpdate.None
                     return@withLock UpdateResult.UpToDate(BuildConfig.VERSION_NAME)
@@ -145,7 +147,7 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
     fun install(ctx: Context) {
         val ready = _state.value as? AppUpdate.Ready ?: return
         // Android may clear the cache at any time.
-        if (!ready.file.exists()) { _state.value = AppUpdate.Available(ready.release, "The downloaded update is gone. Download it again."); return }
+        if (!ready.file.exists()) { _state.value = AppUpdate.Available(ready.release, UiText(R.string.error_update_gone)); return }
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", ready.file)
         try {
             ctx.startActivity(
@@ -153,7 +155,7 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(ctx, "This device can't install APKs", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, UiText(R.string.cannot_install_apks).text(ctx), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -177,14 +179,14 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
         downloadFailed = false
         try {
             val apk = apkFor(release)
-            val file = apkFile(versionCode(release.tag) ?: throw IOException("Unknown version ${release.tag}"))
+            val file = apkFile(versionCode(release.tag) ?: throw UiException(R.string.error_unknown_version, release.tag))
             val part = File(dir, "${file.name}.part")
             dir.mkdirs()
             dir.listFiles().orEmpty().forEach { it.delete() }
             // Checked first, so an APK that could never be verified isn't downloaded at all.
             sha256Of(apk)
             open(apk.url).use { input -> saveVerified(input, part, apk) { _state.value = AppUpdate.Downloading(release, it) } }
-            if (!part.renameTo(file)) throw IOException("Couldn't save the update")
+            if (!part.renameTo(file)) throw UiException(R.string.error_save_update)
             _state.value = AppUpdate.Ready(release, file)
         } catch (t: Throwable) {
             downloadFailed = true
@@ -197,7 +199,7 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
     }
 
     private fun apkFor(release: Release): Release.Asset =
-        pickApk(release.assets, Build.SUPPORTED_ABIS.toList()) ?: throw IOException("Version ${release.version} has no APK for this phone")
+        pickApk(release.assets, Build.SUPPORTED_ABIS.toList()) ?: throw UiException(R.string.error_no_apk, release.version)
 
     private fun apkFile(code: Int) = File(dir, "glaida-$code.apk")
 
@@ -211,8 +213,8 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
         return c.inputStream
     }
 
-    private class HttpException(val status: Int) : IOException(
-        if (status == 403 || status == 429) "GitHub is getting too many requests. Try again later." else "GitHub answered with error $status",
+    private class HttpException(val status: Int) : UiException(
+        if (status == 403 || status == 429) UiText(R.string.github_busy) else UiText(R.string.github_error, status),
     )
 
     companion object {
@@ -258,7 +260,7 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
 
         internal fun sha256Of(apk: Release.Asset): String =
             apk.digest?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")?.lowercase()
-                ?: throw IOException("GitHub gave no checksum for this update")
+                ?: throw UiException(R.string.error_no_checksum)
 
         /** Whether [file] is exactly [apk]. */
         internal fun matches(file: File, apk: Release.Asset): Boolean {
@@ -278,15 +280,15 @@ class AppUpdater(private val ctx: Context, private val settings: SettingsReposit
                 target.outputStream().use { out ->
                     input.pump { buf, n ->
                         total += n
-                        if (total > apk.size) throw IOException("The download is larger than expected")
+                        if (total > apk.size) throw UiException(R.string.error_download_larger)
                         out.write(buf, 0, n)
                         sha.update(buf, 0, n)
                         val now = (total * 100 / apk.size).toInt()
                         if (now != percent) { percent = now; onPercent(now) }
                     }
                 }
-                if (total != apk.size) throw IOException("The download is incomplete")
-                if (sha.hex() != expected) throw IOException("The download doesn't match its checksum")
+                if (total != apk.size) throw UiException(R.string.error_download_incomplete)
+                if (sha.hex() != expected) throw UiException(R.string.error_download_checksum)
             } catch (t: Throwable) {
                 target.delete()
                 throw t

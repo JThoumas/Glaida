@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.annotation.StringRes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Metadata
@@ -26,6 +27,7 @@ import androidx.media3.extractor.metadata.id3.InternalFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.id3.UrlLinkFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
+import app.glaida.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -48,20 +50,20 @@ data class SongDetails(
     val cover: Cover? = null,
 ) {
     /** In the order they're shown. */
-    enum class Tag(val label: String, internal vararg val keys: String) {
-        Title("Title", "TIT2", "TT2", "TITLE"),
-        Track("Track", "TRCK", "TRK", "TRACKNUMBER", "TRACK"),
-        Disc("Disc", "TPOS", "TPA", "DISCNUMBER", "DISC"),
-        Year("Year", "TDRC", "TYER", "TYE", "DATE", "YEAR"),
-        Genre("Genre", "TCON", "TCO", "GENRE"),
-        Artist("Artist", "TPE1", "TP1", "ARTIST"),
-        Album("Album", "TALB", "TAL", "ALBUM"),
-        AlbumArtist("Album artist", "TPE2", "TP2", "ALBUMARTIST", "ALBUM_ARTIST", "ALBUM ARTIST"),
-        Composer("Composer", "TCOM", "TCM", "COMPOSER"),
-        Comment("Comment", "COMM", "COMMENT"),
-        Description("Description", "DESCRIPTION", "SYNOPSIS"),
-        Link("Link", "PURL", "WOAS", "WXXX"),
-        Lyrics("Lyrics", "USLT", "LYRICS", "UNSYNCEDLYRICS"),
+    enum class Tag(@StringRes val label: Int, internal vararg val keys: String) {
+        Title(R.string.tag_title, "TIT2", "TT2", "TITLE"),
+        Track(R.string.tag_track, "TRCK", "TRK", "TRACKNUMBER", "TRACK"),
+        Disc(R.string.tag_disc, "TPOS", "TPA", "DISCNUMBER", "DISC"),
+        Year(R.string.tag_year, "TDRC", "TYER", "TYE", "DATE", "YEAR"),
+        Genre(R.string.tag_genre, "TCON", "TCO", "GENRE"),
+        Artist(R.string.tag_artist, "TPE1", "TP1", "ARTIST"),
+        Album(R.string.tag_album, "TALB", "TAL", "ALBUM"),
+        AlbumArtist(R.string.tag_album_artist, "TPE2", "TP2", "ALBUMARTIST", "ALBUM_ARTIST", "ALBUM ARTIST"),
+        Composer(R.string.tag_composer, "TCOM", "TCM", "COMPOSER"),
+        Comment(R.string.tag_comment, "COMM", "COMMENT"),
+        Description(R.string.tag_description, "DESCRIPTION", "SYNOPSIS"),
+        Link(R.string.tag_link, "PURL", "WOAS", "WXXX"),
+        Lyrics(R.string.tag_lyrics, "USLT", "LYRICS", "UNSYNCEDLYRICS"),
     }
 
     /** A cover's picture. [file] is the name of its own file, or null when it's in the song. */

@@ -1,6 +1,7 @@
 package app.glaida.download
 
 import app.glaida.data.LrcLib
+import app.glaida.data.UiText
 import app.glaida.data.db.Destination
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -172,7 +173,7 @@ data class SongLyrics(val files: Map<String, LyricsResult?>) {
  * [file] its key in [TaskState.lyrics], or null if lyrics weren't looked for.
  */
 data class TaskItem(
-    val index: Int, val title: String, val key: String?, val status: ItemStatus = ItemStatus.Waiting, val reason: String? = null,
+    val index: Int, val title: String, val key: String?, val status: ItemStatus = ItemStatus.Waiting, val reason: UiText? = null,
     val file: String? = null,
 ) {
     fun reset() = copy(status = ItemStatus.Waiting, reason = null, file = null)
@@ -198,9 +199,9 @@ data class TaskState(
     val progress: Float = 0f,
     /** It's working, but how far along it is can't be told. */
     val indeterminate: Boolean = true,
-    /** What it's doing, or how it ended. */
-    val line: String = "",
-    val error: String? = null,
+    /** What it's doing, or how it ended. Null if there's nothing to say. */
+    val line: UiText? = null,
+    val error: UiText? = null,
     val files: List<String> = emptyList(),
     /** Those of the [files] that this download made. The others were there before. */
     val created: List<String> = emptyList(),
@@ -221,7 +222,7 @@ data class TaskState(
     val ownLyrics get() = lyrics.values.singleOrNull()?.takeIf { gotThrough && it.result != null && !isPlaylist && playlistId == null }
 
     /** The [line], and how many songs have no lyrics. The card of a single song shows that with an icon instead. */
-    val said get() = listOfNotNull(line.ifEmpty { null }, if (gotThrough && ownLyrics == null) lyricsText(lyrics.values.mapNotNull { it.result }) else null).joinToString(" · ")
+    val said get() = UiText.joined(line, if (gotThrough && ownLyrics == null) lyricsText(lyrics.values.mapNotNull { it.result }) else null)
 
     /** The files that its card can delete. Not those that were there before, or that are only a guess after a command. */
     val deletable get() = if (active || options.type == "command") emptyList() else created
@@ -261,7 +262,7 @@ data class TaskState(
 
     /** The same from the start. What it made stays its own, because the next try finds that already there. */
     fun restarted() = copy(
-        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = "", files = created, lyrics = emptyMap(),
+        status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = null, files = created, lyrics = emptyMap(),
         items = if (itemsKnown) items.map(TaskItem::reset) else emptyList(),
     )
 }

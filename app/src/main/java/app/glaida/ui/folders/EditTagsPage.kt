@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -276,7 +277,7 @@ private fun TagField(tag: Tag, text: String, mixed: Boolean, onChange: (String) 
     val long = tag == Tag.Lyrics || tag == Tag.Comment
     OutlinedTextField(
         text, { new -> onChange(if (tag == Tag.Year) new.filter { it in '0'..'9' }.take(4) else new) }, Modifier.fillMaxWidth(),
-        label = { Text(tag.label) }, supportingText = different(mixed),
+        label = { Text(stringResource(tag.label)) }, supportingText = different(mixed),
         singleLine = !long, minLines = if (tag == Tag.Lyrics) 3 else 1, maxLines = if (long) 12 else 1,
         keyboardOptions = when (tag) {
             Tag.Year -> KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -296,7 +297,7 @@ private fun NumberField(tag: Tag, text: String, mixed: Boolean, onChange: (Strin
         val keyboard = KeyboardOptions(keyboardType = KeyboardType.Number)
         OutlinedTextField(
             n, { new -> onChange(digits(new).let { if (total.isEmpty()) it else "$it/$total" }) }, Modifier.weight(1f),
-            label = { Text(tag.label) }, supportingText = different(mixed), singleLine = true, keyboardOptions = keyboard,
+            label = { Text(stringResource(tag.label)) }, supportingText = different(mixed), singleLine = true, keyboardOptions = keyboard,
         )
         OutlinedTextField(
             total, { new -> onChange(digits(new).let { if (it.isEmpty()) n else "$n/$it" }) }, Modifier.weight(1f),

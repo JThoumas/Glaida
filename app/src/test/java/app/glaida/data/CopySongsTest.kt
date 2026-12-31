@@ -1,13 +1,19 @@
 package app.glaida.data
 
+import android.app.Application
 import app.glaida.data.CopySongs.Outcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class CopySongsTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -82,7 +88,7 @@ class CopySongsTest {
 
     @Test fun `says which folders couldn't get everything`() {
         assertNull(notCopiedText(3, emptyMap()))
-        assertEquals("couldn't copy to Podcasts", notCopiedText(1, mapOf("Podcasts" to 1)))
-        assertEquals("couldn't copy 2 of 3 to Podcasts · couldn't copy to Car", notCopiedText(3, linkedMapOf("Podcasts" to 2, "Car" to 3)))
+        assertEquals("couldn't copy to Podcasts", notCopiedText(1, mapOf("Podcasts" to 1))?.english())
+        assertEquals("couldn't copy 2 of 3 to Podcasts · couldn't copy to Car", notCopiedText(3, linkedMapOf("Podcasts" to 2, "Car" to 3))?.english())
     }
 }

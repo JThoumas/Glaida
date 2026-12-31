@@ -1,7 +1,9 @@
 package app.glaida.ui.folders
 
 import android.app.Application
+import app.glaida.data.UiText
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.data.english
 import app.glaida.download.DownloadOptions
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
@@ -39,8 +41,8 @@ class SyncStatusTest {
     private fun link(id: Long, syncedAt: Long?) =
         LinkedPlaylist(id, destinationId = 1, url = "u$id", title = "List $id", options = "{}", lastSyncedAt = syncedAt)
 
-    private fun task(id: Long, status: TaskStatus, line: String = "", error: String? = null) = TaskState(
-        url = "u$id", title = "List $id", thumbnail = null, playlistId = id, status = status, line = line, error = error,
+    private fun task(id: Long, status: TaskStatus, line: String? = null, error: String? = null) = TaskState(
+        url = "u$id", title = "List $id", thumbnail = null, playlistId = id, status = status, line = line?.let { UiText.Plain(it) }, error = error?.let { UiText.Plain(it) },
         options = DownloadOptions(
             type = "audio", destinationId = 1, destinationName = "", destinationPath = "", playlistSubfolder = false, saveThumbnail = false,
             embedThumbnail = false, sponsorBlock = false, subtitles = false, videoQuality = "", audioFormat = "", audioConvert = "",
@@ -51,10 +53,10 @@ class SyncStatusTest {
     private val recent = now - 5 * 60_000
 
     @Test fun `a playlist shows its result and when that was`() {
-        assertEquals("3 new songs · synced 5 minutes ago", syncStatus(link(1, recent), task(1, TaskStatus.Done, "3 new songs"), now))
-        assertEquals("Last synced 5 minutes ago", syncStatus(link(1, recent), null, now))
-        assertEquals("Timed out", syncStatus(link(1, recent), task(1, TaskStatus.Failed, error = "Timed out"), now))
-        assertEquals("Not synced yet", syncStatus(link(1, null), task(1, TaskStatus.Canceled, "Canceled"), now))
+        assertEquals("3 new songs · synced 5 minutes ago", syncStatus(link(1, recent), task(1, TaskStatus.Done, "3 new songs"), now).english())
+        assertEquals("Last synced 5 minutes ago", syncStatus(link(1, recent), null, now).english())
+        assertEquals("Timed out", syncStatus(link(1, recent), task(1, TaskStatus.Failed, error = "Timed out"), now).english())
+        assertEquals("Not synced yet", syncStatus(link(1, null), task(1, TaskStatus.Canceled, "Canceled"), now).english())
     }
 
     @Test fun `a folder with one playlist doesn't count it`() {

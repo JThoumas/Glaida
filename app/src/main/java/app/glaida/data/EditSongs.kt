@@ -5,6 +5,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.mutableStateMapOf
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.update.YtDlpEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -25,10 +26,10 @@ fun GlaidaApp.editSongs(changes: Map<File, TagChanges>): Job = appScope.launch {
     val songs = changes.filter { (song, change) -> TagWriter.canEdit(song.name) && !change.isEmpty }
     if (songs.isEmpty()) return@launch
     val results = fileWork.withLock { edit(songs) }
-    withContext(Dispatchers.Main) { Toast.makeText(this@editSongs, editText(results), Toast.LENGTH_LONG).show() }
+    withContext(Dispatchers.Main) { Toast.makeText(this@editSongs, editText(results).text(this@editSongs), Toast.LENGTH_LONG).show() }
 }
 
-private const val TAGS_SAVED = "Tags saved"
+private val TAGS_SAVED = UiText(R.string.tags_saved)
 
 /** The songs whose lyrics are being saved, and how often. Only for the main thread. */
 private val savingLyrics = mutableStateMapOf<String, Int>()
@@ -53,13 +54,13 @@ fun GlaidaApp.saveLyrics(song: File, text: String, from: Lyrics.Source?) {
                     if (it) tellDownloads(song)
                 }
             }
-            if (ok) LYRICS_SAVED else "Couldn't save ${file.name}"
+            if (ok) LYRICS_SAVED else UiText(R.string.could_not_save, file.name)
         }
     }
     appScope.launch(Dispatchers.Main) {
-        fun say(what: String) = Toast.makeText(this@saveLyrics, what, Toast.LENGTH_LONG).show()
+        fun say(what: UiText) = Toast.makeText(this@saveLyrics, what.text(this@saveLyrics), Toast.LENGTH_LONG).show()
         val said = try { own.await() } finally { savingLyrics.merge(song.path, -1) { a, b -> (a + b).takeIf { it > 0 } } }
-        if (said != LYRICS_SAVED || text.isBlank()) return@launch say(if (said == LYRICS_SAVED) "Lyrics removed" else said)
+        if (said != LYRICS_SAVED || text.isBlank()) return@launch say(if (said == LYRICS_SAVED) UiText(R.string.lyrics_removed) else said)
         val copies = appScope.async { addToCopies(listOf(song)) }
         // Finding them can take a while the first time, and the song itself is saved already.
         val soon = withTimeoutOrNull(1000) { copies.await() }
@@ -68,9 +69,9 @@ fun GlaidaApp.saveLyrics(song: File, text: String, from: Lyrics.Source?) {
     }
 }
 
-private const val LYRICS_SAVED = "Lyrics saved"
+private val LYRICS_SAVED = UiText(R.string.lyrics_saved)
 
-internal fun lyricsSavedText(copies: Int): String = LYRICS_SAVED + if (copies == 0) "" else ", also for ${if (copies == 1) "1 copy" else "$copies copies"}"
+internal fun lyricsSavedText(copies: Int): UiText = if (copies == 0) LYRICS_SAVED else UiText.count(R.plurals.lyrics_saved_copies, copies)
 
 /** One search at a time, so that several downloads don't read the same tags at once. */
 private val copyWork = Mutex()
@@ -144,13 +145,12 @@ private suspend fun GlaidaApp.edit(songs: Map<File, TagChanges>): List<SongEdit.
 }
 
 /** What to say when it's over. */
-internal fun editText(results: List<SongEdit.Result>, saved: String = TAGS_SAVED): String {
-    fun songs(n: Int) = if (n == 1) "1 song" else "$n songs"
+internal fun editText(results: List<SongEdit.Result>, saved: UiText = TAGS_SAVED): UiText {
     val done = results.count { it == SongEdit.Result.Done }
     val said = when {
-        done == results.size -> if (done == 1) saved else "Changed ${songs(done)}"
-        done == 0 -> "Couldn't change ${songs(results.size)}"
-        else -> "Changed $done of ${songs(results.size)}"
+        done == results.size -> if (done == 1) saved else UiText.count(R.plurals.changed_songs, done)
+        done == 0 -> UiText.count(R.plurals.could_not_change_songs, results.size)
+        else -> UiText.count(R.plurals.changed_some_songs, results.size, done)
     }
-    return if (SongEdit.Result.NoSpace in results) "$said. There isn't enough free storage." else said
+    return if (SongEdit.Result.NoSpace in results) UiText.Joined(listOf(said, UiText(R.string.no_free_storage)), ". ") else said
 }

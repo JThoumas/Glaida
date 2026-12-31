@@ -5,6 +5,7 @@ import app.glaida.data.LrcLib.Answer
 import app.glaida.data.LrcLib.Found
 import app.glaida.data.LrcLib.Song
 import app.glaida.data.Lyrics
+import app.glaida.data.UiText
 import app.glaida.download.LyricsResult
 import app.glaida.download.LyricsResult.Failed
 import app.glaida.download.LyricsResult.None
@@ -73,7 +74,7 @@ class LyricsCheckTest {
     @Test fun `gives up when LRCLIB can't be reached, until it's asked to try again`() = runTest {
         val check = LyricsCheck()
         var requests = 0
-        check.run({ four + entry(5, song = false) }, { requests++; Answer.Failed("No") }, recent)
+        check.run({ four + entry(5, song = false) }, { requests++; Answer.Failed(UiText.Plain("No")) }, recent)
         assertEquals(2, requests)
         assertEquals("couldn't check lyrics", lyricsStatus(four, check))
         check.retry()

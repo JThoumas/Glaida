@@ -62,9 +62,11 @@ import app.glaida.R
 import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.data.db.Destination
 import app.glaida.data.db.HistoryItem
 import app.glaida.data.deleteSongs
+import app.glaida.data.string
 import app.glaida.download.DownloadOptions
 import app.glaida.download.Target
 import app.glaida.download.TaskState
@@ -130,7 +132,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     PullToRefreshBox(
         isRefreshing = checking,
         onRefresh = {
-            scope.launch { app.updater.check(manual = true)?.let { Toast.makeText(ctx, it.message, Toast.LENGTH_SHORT).show() } }
+            scope.launch { app.updater.check(manual = true)?.let { Toast.makeText(ctx, it.message.text(ctx), Toast.LENGTH_SHORT).show() } }
         },
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -161,7 +163,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
 
             if (!ready) {
                 Banner(
-                    if (initError != null) "Couldn't start the download engine: $initError" else "Getting the download engine ready…",
+                    (initError?.let { UiText(R.string.engine_failed_because, it) } ?: UiText(R.string.engine_getting_ready)).string(),
                     isError = initError != null,
                 )
             }

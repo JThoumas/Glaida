@@ -4,6 +4,7 @@ import app.glaida.data.LrcLib.Answer
 import app.glaida.data.LrcLib.Found
 import app.glaida.data.LrcLib.Song
 import app.glaida.data.Lyrics
+import app.glaida.data.UiText
 import app.glaida.download.RecentLyrics.Lookup
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,7 +50,7 @@ class RecentLyricsTest {
     }
 
     @Test fun `a failure isn't kept`() = runTest {
-        assertEquals(Lookup.Failed(5), recent.lookUp(song("Harbor")) { Answer.Failed("Busy", 5) })
+        assertEquals(Lookup.Failed(5), recent.lookUp(song("Harbor")) { Answer.Failed(UiText.Plain("Busy"), 5) })
         assertEquals(Lookup.Found("words of Harbor"), lookUp(song("Harbor"), found("Harbor")))
     }
 

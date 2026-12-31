@@ -5,6 +5,7 @@ import androidx.room.Room
 import app.glaida.data.SettingsRepository
 import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.data.english
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -22,9 +23,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** Downloading deleted songs again, up to the point where yt-dlp would start. Without storage access it stops there. */
+/**
+ * Downloading deleted songs again, up to the point where yt-dlp would start. Without storage access it stops there. In newer versions
+ * of Android, Robolectric has no storage whose access could be checked.
+ */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
+@Config(application = Application::class, sdk = [28])
 class RestoreTest {
     private val context = RuntimeEnvironment.getApplication()
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
@@ -50,7 +54,7 @@ class RestoreTest {
         archive(link).writeText("youtube red\nyoutube blue\n")
         assertTrue(manager.restore(link, setOf("youtube red")))
         val task = ended()
-        assertTrue(task.error, task.error.orEmpty().contains("storage access"))
+        assertTrue("${task.error}", task.error?.english().orEmpty().contains("storage access"))
         assertEquals("youtube blue\n", archive(link).readText())
         assertEquals("a retry must not forget them again", emptySet<String>(), task.again)
     }
@@ -62,12 +66,12 @@ class RestoreTest {
         assertTrue(manager.restore(link, setOf("youtube red")))
         val task = ended()
         assertEquals(TaskStatus.Failed, task.status)
-        assertTrue(task.error, task.error.orEmpty().startsWith("Couldn't prepare"))
+        assertTrue("${task.error}", task.error?.english().orEmpty().startsWith("Couldn't prepare"))
         assertEquals("youtube red\n", archive(link).readText())
 
         inTheWay.parentFile!!.deleteRecursively()
         manager.retry(task.id)
-        assertTrue(ended().error.orEmpty().contains("storage access"))
+        assertTrue(ended().error?.english().orEmpty().contains("storage access"))
         assertEquals("", archive(link).readText())
     }
 

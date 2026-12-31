@@ -1,0 +1,144 @@
+<resources>
+    <!-- The names of the notification channels, in Android's settings -->
+    <string name="channel_active">Active downloads</string>
+    <string name="channel_started">Started downloads</string>
+    <string name="channel_finished">Finished downloads</string>
+
+    <!-- What a download is doing -->
+    <string name="download_waiting">Waiting…</string>
+    <string name="progress_starting">Starting…</string>
+    <string name="progress_reading">Reading the page…</string>
+    <string name="progress_preparing">Preparing the download…</string>
+    <string name="progress_checking">Checking for new items…</string>
+    <string name="progress_downloading">Downloading…</string>
+    <string name="progress_converting">Converting…</string>
+    <string name="progress_saving">Saving…</string>
+    <string name="progress_song">Song %1$s of %2$s</string>
+    <string name="progress_video">Video %1$s of %2$s</string>
+    <!-- %1$s is a size, such as 1.5 MB. Per second -->
+    <string name="progress_speed">%1$s/s</string>
+    <!-- %1$s is a time, such as 1:20 -->
+    <string name="progress_time_left">%1$s left</string>
+    <string name="progress_under_a_minute_left">less than a minute left</string>
+    <string name="progress_minutes_left">about %1$s min left</string>
+    <string name="progress_hours_left">about %1$s h %2$s min left</string>
+    <!-- %1$s is a folder. The second one also says how many songs are done -->
+    <string name="copying_to">Copying to %1$s…</string>
+    <string name="copying_to_place">Copying to %1$s… %2$s of %3$s</string>
+    <string name="looking_for_lyrics">Looking for lyrics…</string>
+    <string name="looking_for_lyrics_place">Looking for lyrics… %1$s of %2$s</string>
+
+    <!-- How a download ended. Parts in lower case follow another one after a dot: Saved 31 files · 1 unavailable -->
+    <string name="saved">Saved</string>
+    <string name="saved_to">Saved to %1$s</string>
+    <plurals name="saved_files">
+        <item quantity="one">Saved %1$s file</item>
+        <item quantity="other">Saved %1$s files</item>
+    </plurals>
+    <string name="download_failed">Download failed</string>
+    <string name="already_downloaded">Already downloaded</string>
+    <string name="already_in_archive">Already in your download archive</string>
+    <string name="already_in_this_folder">Already in this folder</string>
+    <string name="already_in">Already in %1$s</string>
+    <string name="already_in_some_failed">Already in %1$s, some items failed</string>
+    <string name="also_copied_to">copied to %1$s</string>
+    <string name="could_not_copy_to">couldn\'t copy to %1$s</string>
+    <string name="could_not_copy_some_to">couldn\'t copy %1$s of %2$s to %3$s</string>
+    <string name="some_items_skipped">some items skipped</string>
+    <plurals name="songs_unavailable">
+        <item quantity="one">%1$s unavailable</item>
+        <item quantity="other">%1$s unavailable</item>
+    </plurals>
+    <plurals name="songs_failed">
+        <item quantity="one">%1$s failed</item>
+        <item quantity="other">%1$s failed</item>
+    </plurals>
+    <!-- %2$s is the reason -->
+    <plurals name="songs_failed_because">
+        <item quantity="one">%1$s failed: %2$s</item>
+        <item quantity="other">%1$s failed: %2$s</item>
+    </plurals>
+    <plurals name="songs_skipped">
+        <item quantity="one">%1$s skipped</item>
+        <item quantity="other">%1$s skipped</item>
+    </plurals>
+    <plurals name="songs_deleted">
+        <item quantity="one">%1$s deleted</item>
+        <item quantity="other">%1$s deleted</item>
+    </plurals>
+    <plurals name="songs_already_in_folder">
+        <item quantity="one">%1$s already in the folder</item>
+        <item quantity="other">%1$s already in the folder</item>
+    </plurals>
+    <string name="lyrics_none">no lyrics found</string>
+    <string name="lyrics_failed">couldn\'t get lyrics</string>
+    <plurals name="songs_without_lyrics">
+        <item quantity="one">%1$s without lyrics</item>
+        <item quantity="other">%1$s without lyrics</item>
+    </plurals>
+    <plurals name="songs_lyrics_failed">
+        <item quantity="one">couldn\'t get lyrics for %1$s</item>
+        <item quantity="other">couldn\'t get lyrics for %1$s</item>
+    </plurals>
+
+    <!-- The notification for several downloads. The last four are in one line: 3 saved, 1 failed -->
+    <plurals name="downloads_running">
+        <item quantity="one">%1$s download</item>
+        <item quantity="other">%1$s downloads</item>
+    </plurals>
+    <plurals name="downloads_saved">
+        <item quantity="one">%1$s saved</item>
+        <item quantity="other">%1$s saved</item>
+    </plurals>
+    <plurals name="downloads_up_to_date">
+        <item quantity="one">%1$s up to date</item>
+        <item quantity="other">%1$s up to date</item>
+    </plurals>
+    <plurals name="downloads_already_there">
+        <item quantity="one">%1$s already downloaded</item>
+        <item quantity="other">%1$s already downloaded</item>
+    </plurals>
+    <plurals name="downloads_failed">
+        <item quantity="one">%1$s failed</item>
+        <item quantity="other">%1$s failed</item>
+    </plurals>
+
+    <!-- How the sync of a linked playlist ended -->
+    <string name="up_to_date">Up to date</string>
+    <plurals name="sync_new_songs">
+        <item quantity="one">%1$s new song</item>
+        <item quantity="other">%1$s new songs</item>
+    </plurals>
+    <plurals name="sync_new_videos">
+        <item quantity="one">%1$s new video</item>
+        <item quantity="other">%1$s new videos</item>
+    </plurals>
+    <string name="sync_no_new_songs">No new songs</string>
+    <string name="sync_no_new_videos">No new videos</string>
+    <!-- %2$s is the reason -->
+    <plurals name="sync_songs_failed">
+        <item quantity="one">%1$s song failed: %2$s</item>
+        <item quantity="other">%1$s songs failed: %2$s</item>
+    </plurals>
+    <plurals name="sync_videos_failed">
+        <item quantity="one">%1$s video failed: %2$s</item>
+        <item quantity="other">%1$s videos failed: %2$s</item>
+    </plurals>
+
+    <string name="error_prepare_deleted">Couldn\'t prepare the deleted songs for downloading. Check that your phone has free storage and try again.</string>
+    <string name="error_no_media_info">No media information was returned.</string>
+    <string name="error_saved_options">The saved options for this playlist can\'t be read. Link it again.</string>
+    <string name="error_storage_access">Glaida needs storage access to save into %1$s. Grant it in the Folders tab.</string>
+    <string name="error_open_path">Couldn\'t create or open %1$s</string>
+    <string name="error_no_longer_playlist">This link is no longer a playlist.</string>
+    <string name="error_no_longer_linked">This playlist is no longer linked to a folder.</string>
+    <string name="error_mobile_data">Downloads over mobile data are turned off in Settings.</string>
+
+    <!-- %1$s is the reason -->
+    <string name="preview_unavailable">Preview unavailable: %1$s</string>
+
+    <string name="lrclib_error">LRCLIB answered with error %1$s. Try again later.</string>
+    <string name="lrclib_no_answer">Couldn\'t get an answer from LRCLIB.</string>
+    <!-- %1$s is a number of seconds -->
+    <string name="lrclib_busy">LRCLIB is getting too many requests. Try again in %1$s s.</string>
+</resources>

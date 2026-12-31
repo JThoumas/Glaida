@@ -1,7 +1,9 @@
 package app.glaida.download
 
+import app.glaida.R
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
+import app.glaida.data.UiText
 import app.glaida.download.RecentLyrics.Lookup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -55,16 +57,16 @@ internal suspend fun hasLyrics(
 ): LyricsResult = findLyrics(listOf(song), { it }, search, recent = recent).results.getValue(song)
 
 /** What a download says about the lyrics of its songs at its end, or null if all of them have some. */
-internal fun lyricsText(songs: Collection<LyricsResult>): String? {
+internal fun lyricsText(songs: Collection<LyricsResult>): UiText? {
     val without = songs.count { it == LyricsResult.None }
     val failed = songs.count { it == LyricsResult.Failed }
     return when {
         without + failed == 0 -> null
-        songs.size == 1 -> if (failed > 0) "couldn't get lyrics" else "no lyrics found"
-        else -> listOfNotNull(
-            "$without without lyrics".takeIf { without > 0 },
-            "couldn't get lyrics for $failed".takeIf { failed > 0 },
-        ).joinToString(" · ")
+        songs.size == 1 -> UiText(if (failed > 0) R.string.lyrics_failed else R.string.lyrics_none)
+        else -> UiText.joined(
+            UiText.count(R.plurals.songs_without_lyrics, without).takeIf { without > 0 },
+            UiText.count(R.plurals.songs_lyrics_failed, failed).takeIf { failed > 0 },
+        )
     }
 }
 
