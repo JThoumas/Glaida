@@ -17,6 +17,7 @@ class SyncSummaryTest {
     @Test fun `songs have their format and lyrics, but no subtitles or bitrate`() {
         assertEquals("Audio · M4A", summary(audio))
         assertEquals("Audio · Opus · lyrics", summary(audio.copy(audioFormat = "opus", audioQuality = "128", getLyrics = true)))
+        assertEquals("Audio · Best available", summary(audio.copy(audioFormat = "best")))
         assertEquals("Audio · M4A · no sponsors", summary(audio.copy(audioQuality = "", sponsorBlock = true)))
     }
 
