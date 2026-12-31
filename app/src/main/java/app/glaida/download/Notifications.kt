@@ -79,6 +79,12 @@ object Notifications {
             .build()
     }
 
+    /** Shows the current progress, unless nothing is running any more. Then the service is about to remove the notification. */
+    fun updateProgress(ctx: Context, downloads: DownloadManager) {
+        if (downloads.tasks.value.none { it.active }) return
+        manager(ctx).notify(FOREGROUND_ID, progress(ctx, downloads.current(), downloads.notify.value))
+    }
+
     /** False once it was swiped away. */
     fun isRunningShown(ctx: Context) = manager(ctx).activeNotifications.any { it.id == FOREGROUND_ID }
 

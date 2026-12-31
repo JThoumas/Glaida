@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_search">Buscar en el historial</string>
+    <string name="history_downloaded">Descargado</string>
+    <string name="history_played">Reproducido</string>
+    <string name="history_all">Todo</string>
+    <string name="no_matches">Sin resultados.</string>
+    <string name="history_empty">Aún no hay nada. Lo que descargues o reproduzcas aparecerá en esta lista.</string>
+    <string name="history_empty_downloaded">Aún no hay nada. Las descargas terminadas aparecerán en esta lista.</string>
+    <string name="history_empty_played">Aún no hay nada. Las canciones que reproduzcas aparecerán en esta lista.</string>
+    <string name="filter">Filtrar</string>
+    <string name="filter_on">Filtrar, activado</string>
+    <string name="filter_and_sort">Filtrar y ordenar</string>
+    <string name="reset">Restablecer</string>
+    <string name="filter_type">Tipo</string>
+    <string name="filter_any_type">Todos</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_date">Fecha</string>
+    <string name="sort_title">Título</string>
+    <string name="reverse_order">Invertir el orden</string>
+    <string name="filter_time">Periodo</string>
+    <string name="filter_any_time">Cualquier fecha</string>
+    <string name="filter_today">Hoy</string>
+    <string name="filter_week">Últimos 7 días</string>
+    <string name="filter_month">Últimos 30 días</string>
+    <string name="filter_folder">Carpeta</string>
+    <string name="filter_any_folder">Todas</string>
+    <string name="history_delete_file_text">¿Quitarlo solo del historial o eliminar también el archivo del dispositivo?</string>
+    <string name="history_delete_files_text">¿Quitarlos solo del historial o eliminar también los archivos del dispositivo?</string>
+    <string name="history_only">Solo historial</string>
+    <string name="delete_file_button">Eliminar archivo</string>
+    <string name="delete_files_button">Eliminar archivos</string>
+</resources>

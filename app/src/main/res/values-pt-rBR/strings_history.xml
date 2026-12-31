@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_search">Buscar no histórico</string>
+    <string name="history_downloaded">Baixados</string>
+    <string name="history_played">Tocados</string>
+    <string name="history_all">Tudo</string>
+    <string name="no_matches">Nenhum resultado.</string>
+    <string name="history_empty">Nada aqui ainda. O que você baixar ou tocar aparece nesta lista.</string>
+    <string name="history_empty_downloaded">Nada aqui ainda. Os downloads concluídos aparecem nesta lista.</string>
+    <string name="history_empty_played">Nada aqui ainda. As músicas que você tocar aparecem nesta lista.</string>
+    <string name="filter">Filtrar</string>
+    <string name="filter_on">Filtrar, ativado</string>
+    <string name="filter_and_sort">Filtrar e ordenar</string>
+    <string name="reset">Redefinir</string>
+    <string name="filter_type">Tipo</string>
+    <string name="filter_any_type">Todos</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_date">Data</string>
+    <string name="sort_title">Título</string>
+    <string name="reverse_order">Inverter a ordem</string>
+    <string name="filter_time">Período</string>
+    <string name="filter_any_time">Qualquer data</string>
+    <string name="filter_today">Hoje</string>
+    <string name="filter_week">Últimos 7 dias</string>
+    <string name="filter_month">Últimos 30 dias</string>
+    <string name="filter_folder">Pasta</string>
+    <string name="filter_any_folder">Todas</string>
+    <string name="history_delete_file_text">Remover só do histórico ou excluir também o arquivo do dispositivo?</string>
+    <string name="history_delete_files_text">Remover só do histórico ou excluir também os arquivos do dispositivo?</string>
+    <string name="history_only">Só do histórico</string>
+    <string name="delete_file_button">Excluir arquivo</string>
+    <string name="delete_files_button">Excluir arquivos</string>
+</resources>

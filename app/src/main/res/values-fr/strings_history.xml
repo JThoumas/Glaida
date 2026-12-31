@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_search">Rechercher dans l’historique</string>
+    <string name="history_downloaded">Téléchargés</string>
+    <string name="history_played">Écoutés</string>
+    <string name="history_all">Tout</string>
+    <string name="no_matches">Aucun résultat.</string>
+    <string name="history_empty">Rien pour l’instant. Ce que vous téléchargez ou écoutez apparaît dans cette liste.</string>
+    <string name="history_empty_downloaded">Rien pour l’instant. Les téléchargements terminés apparaissent dans cette liste.</string>
+    <string name="history_empty_played">Rien pour l’instant. Les morceaux que vous écoutez apparaissent dans cette liste.</string>
+    <string name="filter">Filtrer</string>
+    <string name="filter_on">Filtrer, activé</string>
+    <string name="filter_and_sort">Filtrer et trier</string>
+    <string name="reset">Réinitialiser</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_any_type">Tous</string>
+    <string name="sort_by">Trier par</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_title">Titre</string>
+    <string name="reverse_order">Inverser l’ordre</string>
+    <string name="filter_time">Période</string>
+    <string name="filter_any_time">Toutes les dates</string>
+    <string name="filter_today">Aujourd’hui</string>
+    <string name="filter_week">7 derniers jours</string>
+    <string name="filter_month">30 derniers jours</string>
+    <string name="filter_folder">Dossier</string>
+    <string name="filter_any_folder">Tous</string>
+    <string name="history_delete_file_text">Le retirer seulement de l’historique, ou supprimer aussi le fichier de votre appareil ?</string>
+    <string name="history_delete_files_text">Les retirer seulement de l’historique, ou supprimer aussi les fichiers de votre appareil ?</string>
+    <string name="history_only">Historique seulement</string>
+    <string name="delete_file_button">Supprimer le fichier</string>
+    <string name="delete_files_button">Supprimer les fichiers</string>
+</resources>

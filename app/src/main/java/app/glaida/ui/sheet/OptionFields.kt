@@ -18,6 +18,7 @@ import app.glaida.R
 import app.glaida.data.UiText
 import app.glaida.data.string
 import app.glaida.ui.common.ChipChoice
+import app.glaida.ui.common.Dimens
 
 // The options that the download sheet and the sync options of a linked playlist have in common.
 
@@ -70,7 +71,7 @@ internal fun ToggleLine(label: String, checked: Boolean, onChange: (Boolean) -> 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked, onChange)
+        Switch(checked, onChange, Modifier.padding(start = Dimens.Gutter))
     }
 }
 

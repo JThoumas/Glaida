@@ -81,11 +81,16 @@ class GlaidaApp : Application() {
         }
     }
 
-    /** The language can have changed, and Android shows the names of the notification channels in its settings. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         AppLanguage.update(this)
+        languageChanged()
+    }
+
+    /** Texts that Android keeps: the names of the notification channels in its settings, and the notification of running downloads. */
+    fun languageChanged() {
         Notifications.createChannels(this)
+        if (Notifications.isRunningShown(this)) Notifications.updateProgress(this, downloads)
     }
 
     suspend fun awaitReady() {

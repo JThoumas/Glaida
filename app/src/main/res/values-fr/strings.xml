@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- French, with "vous". Always the same words: file d'attente (queue), dossier (folder), morceau (song), paroles (lyrics), pochette (cover), playlist, liée (linked), synchroniser (sync), téléchargement and télécharger, préréglage (preset), historique (history) -->
+    <string name="language_tag">fr</string>
+
+    <string name="tab_home">Accueil</string>
+    <string name="tab_folders">Dossiers</string>
+    <string name="tab_history">Historique</string>
+    <string name="tab_settings">Paramètres</string>
+
+    <string name="save">Enregistrer</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="remove">Retirer</string>
+    <string name="edit">Modifier</string>
+    <string name="clear">Effacer</string>
+    <string name="done">Terminé</string>
+    <string name="close">Fermer</string>
+    <string name="share">Partager</string>
+    <string name="ok">OK</string>
+    <string name="discard">Abandonner</string>
+    <string name="back">Retour</string>
+    <string name="paste">Coller</string>
+    <string name="download">Télécharger</string>
+    <string name="retry">Réessayer</string>
+    <string name="try_again">Réessayer</string>
+    <string name="dismiss">Ignorer</string>
+    <string name="options">Options</string>
+    <string name="on">Activé</string>
+    <string name="off">Désactivé</string>
+    <string name="not_set">Non défini</string>
+    <string name="no_limit">Aucune limite</string>
+    <string name="audio">Audio</string>
+    <string name="video">Vidéo</string>
+    <string name="command">Commande</string>
+    <string name="your_folders">Vos dossiers</string>
+
+    <plurals name="selected">
+        <item quantity="one">%1$s sélectionné</item>
+        <item quantity="many">%1$s sélectionnés</item>
+        <item quantity="other">%1$s sélectionnés</item>
+    </plurals>
+    <string name="select">Sélectionner</string>
+    <string name="deselect">Désélectionner</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="stop_selecting">Quitter la sélection</string>
+
+    <string name="good_morning">Bonjour</string>
+    <string name="good_afternoon">Bon après-midi</string>
+    <string name="good_evening">Bonsoir</string>
+    <string name="home_question">On télécharge quoi aujourd’hui ?</string>
+    <string name="link_field">Lien de vidéo ou de playlist</string>
+    <string name="add_first_folder">Ajoutez votre premier dossier</string>
+    <string name="add_first_folder_text">Les dossiers enregistrés sont proposés lors d’un téléchargement.</string>
+    <string name="set_up_folders">Configurer les dossiers</string>
+    <string name="linked_playlists">Playlists liées</string>
+    <string name="sync_all">Tout synchroniser</string>
+    <string name="downloads">Téléchargements</string>
+    <string name="clear_finished">Masquer les terminés</string>
+    <string name="recently_downloaded">Téléchargés récemment</string>
+    <string name="open_folder">Ouvrir le dossier</string>
+
+    <string name="percent">%1$s %%</string>
+    <string name="title_and_text">%1$s : %2$s</string>
+    <string name="canceled">Annulé</string>
+    <string name="cancel_all">Tout annuler</string>
+    <string name="no_internet">Pas de connexion Internet.</string>
+    <string name="unknown_error">erreur inconnue</string>
+
+    <string name="size_b">%1$s o</string>
+    <string name="size_kb">%1$s Ko</string>
+    <string name="size_mb">%1$s Mo</string>
+    <string name="size_gb">%1$s Go</string>
+    <string name="sizes_b">%1$s sur %2$s o</string>
+    <string name="sizes_kb">%1$s sur %2$s Ko</string>
+    <string name="sizes_mb">%1$s sur %2$s Mo</string>
+    <string name="sizes_gb">%1$s sur %2$s Go</string>
+
+    <string name="updated_to">Mis à jour vers %1$s.</string>
+    <string name="already_up_to_date">Déjà à jour (%1$s).</string>
+    <string name="engine_not_ready">Le moteur de téléchargement n’est pas encore prêt.</string>
+    <string name="engine_getting_ready">Préparation du moteur de téléchargement…</string>
+    <string name="engine_failed">Impossible de démarrer le moteur de téléchargement</string>
+    <string name="engine_failed_because">Impossible de démarrer le moteur de téléchargement : %1$s</string>
+    <string name="update_failed">Échec de la mise à jour : %1$s</string>
+    <string name="cannot_install_apks">Cet appareil ne peut pas installer d’APK</string>
+    <string name="github_busy">GitHub reçoit trop de requêtes. Réessayez plus tard.</string>
+    <string name="github_error">GitHub a répondu avec l’erreur %1$s</string>
+    <string name="error_unknown_version">Version inconnue : %1$s</string>
+    <string name="error_update_gone">La mise à jour téléchargée n’est plus là. Téléchargez-la de nouveau.</string>
+    <string name="error_save_update">Impossible d’enregistrer la mise à jour</string>
+    <string name="error_save_version">Impossible d’enregistrer la nouvelle version</string>
+    <string name="error_no_apk">La version %1$s n’a pas d’APK pour ce téléphone</string>
+    <string name="error_no_checksum">GitHub n’a pas donné de somme de contrôle pour cette mise à jour</string>
+    <string name="error_download_larger">Le téléchargement est plus volumineux que prévu</string>
+    <string name="error_download_incomplete">Le téléchargement est incomplet</string>
+    <string name="error_download_checksum">Le téléchargement ne correspond pas à sa somme de contrôle</string>
+
+    <string name="discard_changes">Abandonner vos modifications ?</string>
+    <string name="select_none">Ne rien sélectionner</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="place_of">%1$s sur %2$s</string>
+    <string name="internal_storage">Stockage interne</string>
+    <string name="just_now">à l’instant</string>
+    <string name="untitled_item">Élément %1$s</string>
+</resources>

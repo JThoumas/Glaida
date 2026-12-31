@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_original">Original</string>
+    <string name="sort_name">Nombre</string>
+    <string name="sort_added">Fecha de adición</string>
+    <string name="sort_length">Duración</string>
+    <string name="sort_size">Tamaño</string>
+    <string name="sort_custom">Personalizado</string>
+
+    <string name="view_list">Lista</string>
+    <string name="view_compact">Lista compacta</string>
+    <string name="view_text">Lista sin portadas</string>
+    <string name="view_grid">Cuadrícula</string>
+    <string name="view_small_grid">Cuadrícula pequeña</string>
+
+    <string name="tag_title">Título</string>
+    <string name="tag_track">Pista</string>
+    <string name="tag_disc">Disco</string>
+    <string name="tag_year">Año</string>
+    <string name="tag_genre">Género</string>
+    <string name="tag_artist">Artista</string>
+    <string name="tag_album">Álbum</string>
+    <string name="tag_album_artist">Artista del álbum</string>
+    <string name="tag_composer">Compositor</string>
+    <string name="tag_comment">Comentario</string>
+    <string name="tag_description">Descripción</string>
+    <string name="tag_link">Enlace</string>
+    <string name="tag_lyrics">Letra</string>
+
+    <string name="could_not_open">No se pudo abrir %1$s</string>
+    <string name="not_enough_storage">No hay suficiente espacio libre. Se necesitan %1$s.</string>
+    <string name="moving_to">Moviendo a %1$s…</string>
+    <plurals name="copied_files">
+        <item quantity="one">%1$s archivo copiado a %2$s</item>
+        <item quantity="many">%1$s archivos copiados a %2$s</item>
+        <item quantity="other">%1$s archivos copiados a %2$s</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="one">%1$s archivo movido a %2$s</item>
+        <item quantity="many">%1$s archivos movidos a %2$s</item>
+        <item quantity="other">%1$s archivos movidos a %2$s</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="one">%2$s de %1$s archivo copiado a %3$s</item>
+        <item quantity="many">%2$s de %1$s archivos copiados a %3$s</item>
+        <item quantity="other">%2$s de %1$s archivos copiados a %3$s</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="one">%2$s de %1$s archivo movido a %3$s</item>
+        <item quantity="many">%2$s de %1$s archivos movidos a %3$s</item>
+        <item quantity="other">%2$s de %1$s archivos movidos a %3$s</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="one">No se pudo copiar %1$s archivo</item>
+        <item quantity="many">No se pudieron copiar %1$s archivos</item>
+        <item quantity="other">No se pudieron copiar %1$s archivos</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="one">No se pudo mover %1$s archivo</item>
+        <item quantity="many">No se pudieron mover %1$s archivos</item>
+        <item quantity="other">No se pudieron mover %1$s archivos</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="one">No se pudo eliminar %1$s archivo</item>
+        <item quantity="many">No se pudieron eliminar %1$s archivos</item>
+        <item quantity="other">No se pudieron eliminar %1$s archivos</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="one">No se pudo eliminar %1$s archivo de la carpeta anterior.</item>
+        <item quantity="many">No se pudieron eliminar %1$s archivos de la carpeta anterior.</item>
+        <item quantity="other">No se pudieron eliminar %1$s archivos de la carpeta anterior.</item>
+    </plurals>
+
+    <string name="delete_file">¿Eliminar «%1$s»?</string>
+    <plurals name="delete_files">
+        <item quantity="one">¿Eliminar %1$s archivo?</item>
+        <item quantity="many">¿Eliminar %1$s archivos?</item>
+        <item quantity="other">¿Eliminar %1$s archivos?</item>
+    </plurals>
+    <string name="delete_file_text">El archivo se elimina de tu dispositivo, junto con su portada y sus subtítulos.</string>
+    <string name="delete_files_text">Los archivos se eliminan de tu dispositivo, junto con sus portadas y subtítulos.</string>
+    <string name="delete_file_from">El archivo se elimina de %1$s, junto con su portada y sus subtítulos.</string>
+    <string name="delete_files_from">Los archivos se eliminan de %1$s, junto con sus portadas y subtítulos.</string>
+
+    <string name="no_app_for_file">Ninguna aplicación puede abrir este archivo</string>
+    <string name="files_gone">Archivos movidos o eliminados</string>
+    <string name="too_many_to_share">Demasiados archivos para compartirlos a la vez</string>
+
+    <string name="cover">Portada</string>
+
+    <string name="synced_ago">sincronizada %1$s</string>
+    <string name="last_synced_ago">Última sincronización: %1$s</string>
+    <string name="not_synced_yet">Aún sin sincronizar</string>
+
+    <string name="tags_saved">Etiquetas guardadas</string>
+    <string name="could_not_save">No se pudo guardar %1$s</string>
+    <string name="lyrics_saved">Letra guardada</string>
+    <string name="lyrics_removed">Letra eliminada</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="one">Letra guardada, también para %1$s copia</item>
+        <item quantity="many">Letra guardada, también para %1$s copias</item>
+        <item quantity="other">Letra guardada, también para %1$s copias</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="one">%1$s canción modificada</item>
+        <item quantity="many">%1$s canciones modificadas</item>
+        <item quantity="other">%1$s canciones modificadas</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="one">%2$s de %1$s canción modificada</item>
+        <item quantity="many">%2$s de %1$s canciones modificadas</item>
+        <item quantity="other">%2$s de %1$s canciones modificadas</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="one">No se pudo modificar %1$s canción</item>
+        <item quantity="many">No se pudieron modificar %1$s canciones</item>
+        <item quantity="other">No se pudieron modificar %1$s canciones</item>
+    </plurals>
+    <string name="no_free_storage">No hay suficiente espacio libre.</string>
+
+    <string name="folders_intro">Las carpetas que guardes aquí aparecerán como opciones al descargar. Mantén pulsada una para seleccionarla y arrastra para seleccionar más.</string>
+    <string name="no_folders">Aún no hay carpetas. Añade una o elige una sugerencia de abajo.</string>
+    <string name="quick_add">Añadir rápido</string>
+    <string name="add_folder">Añadir carpeta</string>
+    <string name="grant_access">Dar acceso</string>
+    <string name="show_as_list">Mostrar como lista</string>
+    <string name="show_as_grid">Mostrar como cuadrícula</string>
+    <string name="folder_already_saved">Esa carpeta ya está guardada</string>
+    <string name="will_be_created">se creará</string>
+    <string name="new_folder">Carpeta nueva</string>
+    <string name="edit_folder">Editar carpeta</string>
+    <string name="folder_name">Nombre</string>
+    <string name="folder_location">Ubicación</string>
+    <string name="folder_browse">Explorar</string>
+    <string name="folder_already_saved_as">Ya está guardada como «%1$s»</string>
+    <string name="folder_use_for">Usar para</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="rename_folders">Cambiar el nombre de %1$s carpetas</string>
+    <string name="rename_folders_hint">Cada carpeta recibe este nombre y un número.</string>
+    <string name="rename_folders_text">Solo cambian los nombres en Glaida, no las carpetas de tu dispositivo.</string>
+    <string name="remove_folder">¿Quitar «%1$s»?</string>
+    <string name="remove_folders">¿Quitar %1$s carpetas?</string>
+    <string name="remove_folder_text">La carpeta se quita de Glaida y sus listas vinculadas dejan de sincronizarse. Los archivos se quedan en tu dispositivo.</string>
+    <string name="remove_folders_text">Las carpetas se quitan de Glaida y sus listas vinculadas dejan de sincronizarse. Los archivos se quedan en tu dispositivo.</string>
+    <string name="remove_folder_files_text">La carpeta se quita de Glaida y sus listas vinculadas dejan de sincronizarse. Los demás archivos y las carpetas que contiene se quedan en tu dispositivo.</string>
+    <string name="remove_folders_files_text">Las carpetas se quitan de Glaida y sus listas vinculadas dejan de sincronizarse. Los demás archivos y las carpetas que contienen se quedan en tu dispositivo.</string>
+    <string name="delete_files_too">Eliminar también los archivos</string>
+    <string name="counting_files">Contando archivos…</string>
+    <string name="remove_and_delete">Quitar y eliminar archivos</string>
+    <string name="files_and_size">%1$s, %2$s</string>
+    <string name="files_extras_and_size">%1$s con %2$s, %3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="one">%1$s canción o vídeo</item>
+        <item quantity="many">%1$s canciones y vídeos</item>
+        <item quantity="other">%1$s canciones y vídeos</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="one">%1$s archivo de portada o subtítulos</item>
+        <item quantity="many">%1$s archivos de portada o subtítulos</item>
+        <item quantity="other">%1$s archivos de portada o subtítulos</item>
+    </plurals>
+    <string name="move_files_title">¿Mover los archivos a la carpeta nueva?</string>
+    <string name="move_files_text">¿Mover %1$s de %2$s a %3$s? Si no lo haces, la carpeta solo apuntará al lugar nuevo y los archivos se quedarán donde están.</string>
+    <plurals name="files">
+        <item quantity="one">%1$s archivo</item>
+        <item quantity="many">%1$s archivos</item>
+        <item quantity="other">%1$s archivos</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%1$s carpeta</item>
+        <item quantity="many">%1$s carpetas</item>
+        <item quantity="other">%1$s carpetas</item>
+    </plurals>
+    <string name="files_and_folders">%1$s y %2$s</string>
+    <string name="folder_stays">%1$s se queda donde está porque contiene una carpeta guardada.</string>
+    <string name="folders_stay">%1$s se quedan donde están porque contienen una carpeta guardada.</string>
+    <string name="move">Mover</string>
+    <string name="do_not_move">No mover</string>
+    <string name="moving_files">Moviendo archivos…</string>
+    <plurals name="moved_items">
+        <item quantity="one">%1$s elemento movido a %2$s</item>
+        <item quantity="many">%1$s elementos movidos a %2$s</item>
+        <item quantity="other">%1$s elementos movidos a %2$s</item>
+    </plurals>
+    <string name="moved_some_items">%1$s de %2$s movidos. El resto sigue en %3$s.</string>
+    <string name="copies_left">No se pudieron eliminar algunos originales, así que quedan copias en %1$s.</string>
+
+    <string name="folder_empty">Aún no hay archivos de audio ni de vídeo aquí.</string>
+    <string name="view_options">Opciones de vista</string>
+    <string name="view_options_text">Se aplican a todas las carpetas</string>
+    <string name="custom_order_text">Solo esta carpeta. Mantén pulsada una canción y arrástrala por su asa.</string>
+    <string name="layout">Diseño</string>
+    <string name="small_title_bar">Barra de título pequeña</string>
+    <string name="hide_artist_and_length">Ocultar artista y duración</string>
+    <string name="view">Vista</string>
+    <string name="open_in_video_player">Abrir en el reproductor de vídeo</string>
+    <string name="play_next">A continuación</string>
+    <string name="add_to_queue">Añadir a la cola</string>
+    <string name="copy">Copiar</string>
+    <string name="song_info">Información</string>
+    <string name="edit_tags">Editar etiquetas</string>
+    <string name="copy_to_folder">Copiar a una carpeta</string>
+    <string name="move_to_folder">Mover a una carpeta</string>
+    <string name="already_here">Ya está aquí</string>
+
+    <string name="link_playlist">Vincular lista</string>
+    <string name="playlist_link">Enlace de la lista</string>
+    <string name="next">Siguiente</string>
+    <string name="playlists_drag">Arrastra para cambiar el orden de sus canciones</string>
+    <string name="sync">Sincronizar</string>
+    <string name="syncing">Sincronizando</string>
+    <string name="cancel_sync">Cancelar la sincronización</string>
+    <string name="unlink">Desvincular</string>
+    <string name="unlink_playlist">¿Desvincular «%1$s»?</string>
+    <string name="unlink_text">Las canciones que descargaste se conservan. Glaida solo deja de sincronizar esta lista.</string>
+    <string name="sync_running">Sincronizando…</string>
+    <string name="sync_failed">No se pudo sincronizar</string>
+    <plurals name="playlists">
+        <item quantity="one">%1$s lista</item>
+        <item quantity="many">%1$s listas</item>
+        <item quantity="other">%1$s listas</item>
+    </plurals>
+    <string name="playlists_syncing">sincronizando…</string>
+    <plurals name="playlists_failed">
+        <item quantity="one">%1$s no se pudo sincronizar</item>
+        <item quantity="many">%1$s no se pudieron sincronizar</item>
+        <item quantity="other">%1$s no se pudieron sincronizar</item>
+    </plurals>
+    <string name="playlist_failed">«%1$s» no se pudo sincronizar</string>
+    <string name="playlists_not_synced">aún sin sincronizar</string>
+    <string name="playlists_not_all_synced">aún no todas sincronizadas</string>
+    <string name="playlists_last_synced">última sincronización: %1$s</string>
+    <string name="sync_options">Opciones de sincronización</string>
+    <string name="sync_quality_best">La mejor calidad</string>
+    <string name="sync_quality_lowest">La calidad más baja</string>
+    <string name="sync_quality_up_to">Hasta %1$s</string>
+    <string name="sync_lyrics">letra</string>
+    <string name="sync_subtitles">subtítulos</string>
+    <string name="sync_no_sponsors">sin patrocinios</string>
+    <string name="sync_options_songs">Para las canciones que se descarguen a partir de ahora. Las que ya tienes no cambian.</string>
+    <string name="sync_options_videos">Para los vídeos que se descarguen a partir de ahora. Los que ya tienes no cambian.</string>
+    <string name="download_deleted_songs">Descargar canciones eliminadas</string>
+    <string name="download_deleted_videos">Descargar vídeos eliminados</string>
+    <string name="looking_for_deleted_songs">Buscando canciones eliminadas…</string>
+    <string name="looking_for_deleted_videos">Buscando vídeos eliminados…</string>
+    <string name="could_not_find_deleted_songs">No se pudieron buscar canciones eliminadas</string>
+    <string name="could_not_find_deleted_videos">No se pudieron buscar vídeos eliminados</string>
+    <string name="no_deleted_songs">No hay canciones eliminadas</string>
+    <string name="no_deleted_videos">No hay vídeos eliminados</string>
+    <string name="no_deleted_songs_text">«%1$s» no tiene canciones eliminadas para elegir. Las de una descarga cancelada o fallida llegan con la próxima sincronización.</string>
+    <string name="no_deleted_videos_text">«%1$s» no tiene vídeos eliminados para elegir. Los de una descarga cancelada o fallida llegan con la próxima sincronización.</string>
+    <string name="playlist_is_syncing">Esta lista se está sincronizando. Inténtalo de nuevo cuando termine.</string>
+    <string name="download_again">¿Descargar de nuevo?</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="one">%1$s canción de esta lista ya no está en la carpeta. También pueden aparecer archivos que hayas movido o renombrado.</item>
+        <item quantity="many">%1$s canciones de esta lista ya no están en la carpeta. También pueden aparecer archivos que hayas movido o renombrado.</item>
+        <item quantity="other">%1$s canciones de esta lista ya no están en la carpeta. También pueden aparecer archivos que hayas movido o renombrado.</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="one">%1$s vídeo de esta lista ya no está en la carpeta. También pueden aparecer archivos que hayas movido o renombrado.</item>
+        <item quantity="many">%1$s vídeos de esta lista ya no están en la carpeta. También pueden aparecer archivos que hayas movido o renombrado.</item>
+        <item quantity="other">%1$s vídeos de esta lista ya no están en la carpeta. También pueden aparecer archivos que hayas movido o renombrado.</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="one">Descargar %1$s canción</item>
+        <item quantity="many">Descargar %1$s canciones</item>
+        <item quantity="other">Descargar %1$s canciones</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="one">Descargar %1$s vídeo</item>
+        <item quantity="many">Descargar %1$s vídeos</item>
+        <item quantity="other">Descargar %1$s vídeos</item>
+    </plurals>
+
+    <string name="cannot_edit_tags">Las etiquetas de este formato no se pueden modificar</string>
+    <string name="could_not_open_picture">No se pudo abrir esta imagen</string>
+    <plurals name="edit_songs">
+        <item quantity="one">Editar %1$s canción</item>
+        <item quantity="many">Editar %1$s canciones</item>
+        <item quantity="other">Editar %1$s canciones</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="one">%1$s archivo no se puede modificar por su formato.</item>
+        <item quantity="many">%1$s archivos no se pueden modificar por su formato.</item>
+        <item quantity="other">%1$s archivos no se pueden modificar por su formato.</item>
+    </plurals>
+    <string name="changes_not_saved">Aún no se han guardado.</string>
+    <string name="keep_editing">Seguir editando</string>
+    <string name="separate">Por separado</string>
+    <string name="edit_separately">Editar esta canción por separado</string>
+    <string name="changes_for_separate">Los cambios son solo para esta canción. Desactívalo para que la canción vuelva a recibir los cambios de todas.</string>
+    <string name="changes_for_both">Los cambios son para ambas canciones. Solo se guarda lo que cambies.</string>
+    <string name="changes_for_all">Los cambios son para las %1$s canciones. Solo se guarda lo que cambies.</string>
+    <string name="changes_for_last">Los cambios son solo para esta canción, porque las demás se editan por separado.</string>
+    <string name="changes_for_others">Los cambios son para las %1$s canciones que no se editan por separado. Solo se guarda lo que cambies.</string>
+    <string name="revert">Deshacer los cambios</string>
+    <string name="revert_all">Deshacer los cambios de todas</string>
+    <string name="revert_song">Restaurar esta canción</string>
+    <string name="different_values">Valores distintos</string>
+    <string name="number_of">De</string>
+    <string name="new_cover">Portada nueva</string>
+    <string name="change_cover">Cambiar portada</string>
+    <string name="undo">Deshacer</string>
+    <string name="cover_removed">La portada se quitará.</string>
+    <string name="cover_and_file_removed">La portada se quitará y el archivo %1$s, junto a la canción, se eliminará.</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="one">Las portadas se quitarán y se eliminará %1$s archivo de imagen junto a las canciones.</item>
+        <item quantity="many">Las portadas se quitarán y se eliminarán %1$s archivos de imagen junto a las canciones.</item>
+        <item quantity="other">Las portadas se quitarán y se eliminarán %1$s archivos de imagen junto a las canciones.</item>
+    </plurals>
+    <string name="covers_removed">Las portadas de estas %1$s canciones se quitarán.</string>
+    <string name="songs_get_cover">Estas %1$s canciones recibirán esta portada.</string>
+    <string name="songs_keep_cover">Cada canción conserva su portada.</string>
+
+    <string name="go_to_folder">Ir a la carpeta</string>
+    <string name="played">Reproducida</string>
+    <plurals name="played_times">
+        <item quantity="one">%1$s vez, la última el %2$s</item>
+        <item quantity="many">%1$s veces, la última el %2$s</item>
+        <item quantity="other">%1$s veces, la última el %2$s</item>
+    </plurals>
+    <string name="show_less">Mostrar menos</string>
+    <string name="show_more">Mostrar más</string>
+    <string name="bit_depth">%1$s bits</string>
+    <string name="mono">Mono</string>
+    <string name="stereo">Estéreo</string>
+    <plurals name="channels">
+        <item quantity="one">%1$s canal</item>
+        <item quantity="many">%1$s canales</item>
+        <item quantity="other">%1$s canales</item>
+    </plurals>
+    <string name="gapless">Sin pausas</string>
+    <string name="in_the_file">En el archivo</string>
+</resources>
