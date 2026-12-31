@@ -53,6 +53,12 @@ class DownloadSummaryTest {
         assertEquals(listOf("Already downloaded", "Mix", "Mix\nAlready in Music, some items failed", 1L), summary(listOf(there)).said())
     }
 
+    @Test fun `a failure without a reason is only named`() {
+        val silent = task("Song", TaskStatus.Failed, error = "")
+        assertEquals(listOf("Download failed", "Song", "Song", 1L), summary(listOf(silent)).said())
+        assertEquals("Song\nA", summary(listOf(saved("A"), silent))!!.details.english())
+    }
+
     @Test fun `several are counted, and the failed ones come first when it's unfolded`() {
         val s = summary(listOf(saved("A"), saved("B"), failed("C"), saved("D"), saved("E")))!!
         assertEquals("4 saved, 1 failed", s.title.english())

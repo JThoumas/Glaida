@@ -66,14 +66,15 @@ internal fun summary(tasks: List<TaskState>): Summary? {
         details = UiText.Joined(
             all.map { t ->
                 val more = if (t.status == TaskStatus.Failed) t.error else t.said.takeIf { t.isPlaylist || t.playlistId != null }
-                if (more == null) UiText.Plain(t.title) else UiText(R.string.title_and_text, t.title, more)
+                // yt-dlp can fail without saying why.
+                if (more == null || more == UiText.Plain("")) UiText.Plain(t.title) else UiText(R.string.title_and_text, t.title, more)
             },
             "\n",
         ),
         folder = folder(all),
     )
     val title = UiText.Plain(one.title)
-    fun titleAnd(more: UiText?): UiText = if (more == null) title else UiText.Joined(listOf(title, more), "\n")
+    fun titleAnd(more: UiText?): UiText = if (more == null || more == UiText.Plain("")) title else UiText.Joined(listOf(title, more), "\n")
     val details = if (one.isPlaylist || one.options.alsoTo.isNotEmpty()) titleAnd(one.said) else title
     return when {
         one.status == TaskStatus.Failed -> Summary(UiText(R.string.download_failed), title, titleAnd(one.error), folder(all))
