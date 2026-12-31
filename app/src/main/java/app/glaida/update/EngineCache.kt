@@ -9,7 +9,7 @@ import java.io.File
  * ones. So one of the [EnginePlugins] turns it on, and [clean] deletes them.
  */
 internal class EngineCache(private val cacheDir: File) {
-    private val dir = File(cacheDir, "yt-dlp")
+    val dir = File(cacheDir, "yt-dlp")
 
     fun addTo(r: YoutubeDLRequest) { r.addOption("--cache-dir", dir.path) }
 
@@ -22,6 +22,9 @@ internal class EngineCache(private val cacheDir: File) {
         sections.forEach { it.delete() }
         cacheDir.listFiles { f -> f.name.startsWith("tmp") && f.name.endsWith(".js") && now - f.lastModified() > HOUR }?.forEach { it.delete() }
     }
+
+    /** Deletes all of it. yt-dlp makes it again. */
+    fun clear() { dir.deleteRecursively() }
 
     private companion object {
         /** About 5 MB each. YouTube has a few in use at the same time. */

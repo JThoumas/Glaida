@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Info
@@ -103,7 +104,8 @@ private fun nameOf(options: List<Pair<String, String>>, value: String) = options
 private val pages = listOf(
     Page("general", "General", Icons.Rounded.Tune) { "Default folders · Mobile data · Home" },
     Page("format", "Format & quality", Icons.Rounded.Code),
-    Page("storage", "File names & subfolders", Icons.Rounded.Storage),
+    Page("storage", "File names & subfolders", Icons.Rounded.DriveFileRenameOutline),
+    Page("space", "Storage management", Icons.Rounded.Storage) { "Space used · Caches" },
     Page("subtitles", "Subtitles", Icons.Rounded.Subtitles) { onOff(it[P.subtitles]) },
     Page("sponsorblock", "SponsorBlock", Icons.Rounded.Shield) { onOff(it[P.sponsorBlock]) },
     Page("network", "Network", Icons.Rounded.Wifi) { "Speed limit · Proxy · Sign-in" },
@@ -130,13 +132,16 @@ fun SettingsHome(onOpen: (String) -> Unit) {
 }
 
 @Composable
-fun SettingsPage(id: String, onBack: () -> Unit, onOpen: (String) -> Unit, onOpenCookies: () -> Unit, onOpenLicense: (String) -> Unit) {
+fun SettingsPage(
+    id: String, onBack: () -> Unit, onOpen: (String) -> Unit, onOpenCookies: () -> Unit, onOpenLicense: (String) -> Unit, onOpenFolder: (Long) -> Unit,
+) {
     val title = if (id == "licenses") "Licenses" else pages.firstOrNull { it.id == id }?.title ?: "Settings"
     PageScaffold(title, onBack) {
         when (id) {
             "general" -> GeneralPage()
             "format" -> FormatPage()
             "storage" -> StoragePage()
+            "space" -> StorageUsePage(onOpenFolder)
             "subtitles" -> SubtitlesPage()
             "sponsorblock" -> SponsorBlockPage()
             "network" -> NetworkPage(onOpenCookies)

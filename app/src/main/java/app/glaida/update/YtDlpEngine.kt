@@ -29,6 +29,10 @@ object YtDlpEngine {
         cache ?: EngineCache(ctx.cacheDir).also { cache = it }
     }
 
+    /** What [EngineCache] keeps, which [clearCache] deletes. */
+    fun cacheDir(ctx: Context): File = cache(ctx).dir
+    fun clearCache(ctx: Context) = cache(ctx).clear()
+
     private fun plugins(ctx: Context): EnginePlugins = plugins ?: synchronized(this) {
         plugins ?: EnginePlugins(File(ctx.noBackupFilesDir, "yt-dlp-plugins")).also { plugins = it }
     }

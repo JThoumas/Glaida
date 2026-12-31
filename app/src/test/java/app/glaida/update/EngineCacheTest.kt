@@ -53,4 +53,12 @@ class EngineCacheTest {
     }
 
     @Test fun `nothing to clean is fine`() = EngineCache(File(tmp.root, "none")).clean(now)
+
+    @Test fun `clearing leaves the other caches alone`() {
+        val script = file("yt-dlp/challenge-solver/player,1.json", 0)
+        val other = file("artwork/a.jpg", 0)
+        cache.clear()
+        assertEquals(false, script.exists())
+        assertEquals(true, other.exists())
+    }
 }

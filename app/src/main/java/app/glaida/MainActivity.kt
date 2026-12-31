@@ -260,7 +260,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
                 SettingsPage(
                     e.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() },
                     onOpen = { nav.navigate("settings/$it") }, onOpenCookies = { nav.navigate("cookies") },
-                    onOpenLicense = { nav.navigate("license/$it") },
+                    onOpenLicense = { nav.navigate("license/$it") }, onOpenFolder = { nav.navigate("folder/$it") },
                 )
             }
             composable("license/{file}") { e ->

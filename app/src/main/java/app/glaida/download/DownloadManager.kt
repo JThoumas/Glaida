@@ -265,6 +265,16 @@ class DownloadManager(
         canceled(id)
     }
 
+    /**
+     * Runs [block] and returns true, unless a download is queued, running or still stopping. One that is started meanwhile
+     * waits until [block] is done, so it has to be quick.
+     */
+    fun whenIdle(block: () -> Unit): Boolean = synchronized(batch) {
+        if (_tasks.value.any { it.active } || jobs.values.any { !it.isCompleted }) return false
+        block()
+        true
+    }
+
     fun cancelAll() = _tasks.value.filter { it.active }.forEach { cancel(it.id) }
 
     fun clearFinished() = _tasks.update { list -> list.filter { it.active } }

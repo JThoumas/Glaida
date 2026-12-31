@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,7 +56,7 @@ sealed interface AppUpdate {
 class AppUpdater(private val app: GlaidaApp) {
     /** One check or download at a time. */
     private val lock = Mutex()
-    private val dir = File(app.cacheDir, "updates")
+    private val dir = dir(app)
 
     private val _state = MutableStateFlow<AppUpdate>(AppUpdate.None)
     val state: StateFlow<AppUpdate> = _state
@@ -74,6 +75,18 @@ class AppUpdater(private val app: GlaidaApp) {
                 dir.listFiles().orEmpty().filterNot { isPendingApk(it.name, BuildConfig.VERSION_CODE) }.forEach { it.delete() }
             }
         }
+    }
+
+    /** Deletes the downloaded update, which is then offered as a download again. False while it's being checked or downloaded. */
+    fun clear(): Boolean {
+        if (!lock.tryLock()) return false
+        try {
+            dir.listFiles().orEmpty().forEach { it.delete() }
+            _state.update(::withoutFile)
+        } finally {
+            lock.unlock()
+        }
+        return true
     }
 
     /** The automatic check. Debug builds skip it: they're signed with another key, so a release can't replace them. */
@@ -204,6 +217,12 @@ class AppUpdater(private val app: GlaidaApp) {
     companion object {
         private const val TAG = "AppUpdater"
         private const val HOUR = 3_600_000L
+
+        /** Where updates are downloaded to. */
+        fun dir(ctx: Context) = File(ctx.cacheDir, "updates")
+
+        /** The same once the downloaded file is deleted. */
+        internal fun withoutFile(state: AppUpdate): AppUpdate = if (state is AppUpdate.Ready) AppUpdate.Available(state.release) else state
 
         /** Drafts and prereleases are never returned here. */
         private const val LATEST = "https://api.github.com/repos/JThoumas/Glaida/releases/latest"

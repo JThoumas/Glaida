@@ -123,4 +123,10 @@ class AppUpdaterTest {
         assertFalse(isPendingApk("glaida-10200.apk.part", installed = 10100))
         assertFalse(isPendingApk("other.txt", installed = 10100))
     }
+
+    @Test fun `an update is offered again once its file is deleted`() {
+        assertEquals(AppUpdate.Available(real), AppUpdater.withoutFile(AppUpdate.Ready(real, File("glaida.apk"))))
+        val failed = AppUpdate.Available(real, "No connection")
+        assertEquals(failed, AppUpdater.withoutFile(failed))
+    }
 }

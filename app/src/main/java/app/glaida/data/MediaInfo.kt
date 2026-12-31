@@ -6,7 +6,10 @@ import android.graphics.BitmapFactory
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -35,15 +38,19 @@ object MediaInfo {
     /** The end of the name of a file with [Kept]. The number has to go up when the app reads something else from the songs. */
     private const val KEPT = "-info-1.json"
 
+    private const val KEY_LENGTH = 20
+
     private const val ART_PX = 512
     private const val COVER_PX = 1080
     private val memory = ConcurrentHashMap<String, Pair<String, Info>>()
     private val versions = mutableStateMapOf<String, Int>()
+    /** How often [clear] was used. */
+    private var cleared by mutableIntStateOf(0)
     /** A row in a list asks for the title and the cover of the same file at once; the second one waits for the first. */
     private val loading = ConcurrentHashMap<String, Mutex>()
 
-    /** Goes up when the file at [path] gets other tags. What the screen loads by path has to load again then. */
-    fun version(path: String?): Int = path?.let { versions[it] } ?: 0
+    /** Goes up when the file at [path] gets other tags, or its cover was cleared. What the screen loads by path has to load again then. */
+    fun version(path: String?): Int = (path?.let { versions[it] } ?: 0) + cleared
 
     /** What's already loaded for [file], without touching the disk. */
     fun peek(file: File): Info? = memory[file.path]?.second
@@ -51,7 +58,8 @@ object MediaInfo {
     suspend fun load(ctx: Context, file: File): Info = withContext(Dispatchers.IO) {
         loading.getOrPut(file.path) { Mutex() }.withLock {
             val key = key(file)
-            memory[file.path]?.let { (k, info) -> if (k == key) return@withContext info }
+            // Its picture can be gone, because the cache can be cleared here or by Android.
+            memory[file.path]?.let { (k, info) -> if (k == key && info.art?.exists() != false) return@withContext info }
             val info = read(ctx, file, key)
             // Of a file that's gone only its name is known, which mustn't replace a better title. If the file was changed
             // meanwhile, this is about the old one.
@@ -82,7 +90,7 @@ object MediaInfo {
     /** The one [f] had at [path]. */
     private fun key(path: String, f: File): String {
         val raw = "$path|${f.length()}|${f.lastModified()}"
-        return MessageDigest.getInstance("SHA-1").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }.take(20)
+        return MessageDigest.getInstance("SHA-1").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }.take(KEY_LENGTH)
     }
 
     /**
@@ -110,11 +118,30 @@ object MediaInfo {
         val waves = File(ctx.cacheDir, "waveform")
         runCatching { File(waves, old).takeIf { it.exists() }?.copyTo(File(waves, key(file)), overwrite = true) }
         load(ctx, file)
-        versions[file.path] = version(file.path) + 1
+        versions[file.path] = (versions[file.path] ?: 0) + 1
+    }
+
+    /**
+     * The cached files that [clear] deletes. The songs at the paths in [queue] keep their covers, because the player's
+     * notification shows them from there, and the player would make them again right away.
+     */
+    fun clearable(ctx: Context, queue: List<String>): List<File> {
+        val keep = queue.mapTo(hashSetOf()) { key(File(it)) }
+        return listOf("artwork", "waveform", "tags").flatMap { dir ->
+            File(ctx.cacheDir, dir).listFiles { f -> dir != "artwork" || f.name.take(KEY_LENGTH) !in keep }.orEmpty().toList()
+        }
+    }
+
+    /** Deletes the covers, waveforms and tags that are cached. What's on the screen is loaded again. */
+    fun clear(ctx: Context, queue: List<String>) {
+        clearable(ctx, queue).forEach { it.delete() }
+        memory.clear()
+        Covers.clear()
+        cleared++
     }
 
     /** After a file with the lyrics of [song] was changed. */
-    fun lyricsChanged(song: File) { versions[song.path] = version(song.path) + 1 }
+    fun lyricsChanged(song: File) { versions[song.path] = (versions[song.path] ?: 0) + 1 }
 
     private fun read(ctx: Context, file: File, key: String): Info {
         val dir = File(ctx.cacheDir, "artwork").apply { mkdirs() }
