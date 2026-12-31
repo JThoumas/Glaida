@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -93,7 +94,8 @@ internal fun ChooseSongsPage(
     var leaving by rememberSaveable { mutableStateOf(false) }
     fun cancel() { if (chosen == before) onClose() else leaving = true }
     BackHandler(onBack = ::cancel)
-    val shown = remember(info, query) { PlaylistChoice.search(info.entries, query) }
+    val ctx = LocalContext.current
+    val shown = remember(info, query, ctx) { PlaylistChoice.search(info.entries, query) { if (it.isUntitled) it.shownTitle.text(ctx) else it.title } }
     val keyboard = LocalSoftwareKeyboardController.current
     // The color of the sheet, because it's the same page to the user.
     val color = BottomSheetDefaults.ContainerColor
