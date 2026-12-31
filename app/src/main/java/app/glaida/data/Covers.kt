@@ -34,9 +34,11 @@ object Covers {
         val file = File(path)
         loading.getOrPut(path) { Mutex() }.withLock {
             val key = MediaInfo.key(file)
-            peek(path)?.takeIf { it.key == key } ?: Loaded(MediaInfo.cover(ctx, file)?.let(::read), key).also { memory.put(path, it) }
+            peek(path)?.takeIf { it.key == key && it.cover?.file?.exists() != false } ?: Loaded(MediaInfo.cover(ctx, file)?.let(::read), key).also { memory.put(path, it) }
         }
     }
+
+    internal fun clear() = memory.evictAll()
 
     internal fun moved(from: String, to: String, oldKey: String, newKey: String) {
         peek(from)?.takeIf { it.key == oldKey }?.let { memory.put(to, Loaded(it.cover, newKey)) }

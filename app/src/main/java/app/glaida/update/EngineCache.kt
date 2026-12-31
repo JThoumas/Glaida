@@ -10,6 +10,23 @@ import java.io.File
  */
 internal class EngineCache(private val cacheDir: File) {
     private val dir = File(cacheDir, "yt-dlp")
+    private var users = 0
+
+    /** Everything that [clear] deletes. */
+    val files: List<File> get() = scripts() + dir
+
+    /** The copies of prepared scripts that yt-dlp makes for a run. A canceled one leaves them behind. */
+    private fun scripts(): List<File> = cacheDir.listFiles { f -> f.name.startsWith("tmp") && f.name.endsWith(".js") }.orEmpty().toList()
+
+    /** Runs [block], during which [clear] deletes nothing. */
+    fun <T> use(block: () -> T): T {
+        synchronized(this) { users++ }
+        try {
+            return block()
+        } finally {
+            synchronized(this) { users-- }
+        }
+    }
 
     fun addTo(r: YoutubeDLRequest) { r.addOption("--cache-dir", dir.path) }
 
@@ -20,7 +37,14 @@ internal class EngineCache(private val cacheDir: File) {
             .sortedByDescending { it.lastModified() }.drop(KEEP).forEach { it.delete() }
         // Those of an earlier yt-dlp. A folder that isn't empty stays.
         sections.forEach { it.delete() }
-        cacheDir.listFiles { f -> f.name.startsWith("tmp") && f.name.endsWith(".js") && now - f.lastModified() > HOUR }?.forEach { it.delete() }
+        scripts().filter { now - it.lastModified() > HOUR }.forEach { it.delete() }
+    }
+
+    /** Deletes all of it, which yt-dlp makes again. Returns false and leaves it alone while something uses it. */
+    @Synchronized fun clear(): Boolean {
+        if (users > 0) return false
+        files.forEach { it.deleteRecursively() }
+        return true
     }
 
     private companion object {

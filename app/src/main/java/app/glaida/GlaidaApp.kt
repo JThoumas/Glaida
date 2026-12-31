@@ -50,7 +50,7 @@ class GlaidaApp : Application() {
         settings = SettingsRepository(this)
         db = AppDatabase.create(this)
         downloads = DownloadManager(this, settings, db)
-        updater = AppUpdater(this).also { it.deleteOld() }
+        updater = AppUpdater(this, settings, appScope).also { it.deleteOld() }
         Notifications.createChannels(this)
 
         appScope.launch(Dispatchers.IO) {

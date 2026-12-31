@@ -121,6 +121,9 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         _state.value = NowPlaying()
     }
 
+    /** The paths of all songs in the queue. */
+    val queue: List<String> get() = controller?.let { c -> (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId } }.orEmpty()
+
     /** Current position in ms, read on demand because it changes continuously. */
     val positionMs: Long get() = controller?.currentPosition ?: 0L
 

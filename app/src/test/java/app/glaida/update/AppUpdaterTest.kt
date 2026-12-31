@@ -1,5 +1,8 @@
 package app.glaida.update
 
+import android.app.Application
+import app.glaida.data.P
+import app.glaida.data.SettingsRepository
 import app.glaida.update.AppUpdater.Companion.downloadsByItself
 import app.glaida.update.AppUpdater.Companion.isPendingApk
 import app.glaida.update.AppUpdater.Companion.isRecent
@@ -8,6 +11,8 @@ import app.glaida.update.AppUpdater.Companion.parseRelease
 import app.glaida.update.AppUpdater.Companion.pickApk
 import app.glaida.update.AppUpdater.Companion.saveVerified
 import app.glaida.update.AppUpdater.Companion.versionCode
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,9 +22,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class AppUpdaterTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -122,5 +133,27 @@ class AppUpdaterTest {
         assertFalse(isPendingApk("glaida-10200.apk", installed = 10200))
         assertFalse(isPendingApk("glaida-10200.apk.part", installed = 10100))
         assertFalse(isPendingApk("other.txt", installed = 10100))
+    }
+
+    @Test fun `a downloaded update that is cleared is offered again`() = runBlocking {
+        val ctx = RuntimeEnvironment.getApplication()
+        val settings = SettingsRepository(ctx)
+        val release = Release("v9.9.9", listOf(helloApk))
+        // As if GitHub was asked a moment ago, so this needs no network.
+        settings.set(P.appUpdateFound, Json.encodeToString(Release.serializer(), release))
+        settings.set(P.appUpdateLastCheck, System.currentTimeMillis())
+        val file = File(AppUpdater.dir(ctx), "glaida-90909.apk").apply { parentFile!!.mkdirs(); writeBytes(hello) }
+        val updater = AppUpdater(ctx, settings, this)
+        updater.check(manual = false)
+        assertEquals(AppUpdate.Ready(release, file), updater.state.value)
+
+        assertTrue(updater.clear())
+        assertFalse(file.exists())
+        assertEquals(AppUpdate.Available(release), updater.state.value)
+    }
+
+    @Test fun `clearing keeps the reason why a download failed`() {
+        val failed = AppUpdate.Available(real, "No connection")
+        assertEquals(failed, AppUpdater.withoutFile(failed))
     }
 }

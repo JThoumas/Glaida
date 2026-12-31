@@ -86,4 +86,19 @@ class RestoreTest {
         assertFalse(archive(link).exists())
         assertFalse(File(archive(link).path + ".new").exists())
     }
+
+    @Test fun `unfinished downloads are only cleared while nothing downloads`() = runTest {
+        val manager = DownloadManager(context, SettingsRepository(context), db, StandardTestDispatcher(testScheduler))
+        var cleared = 0
+        assertTrue(manager.whenIdle { cleared++ })
+        assertTrue(manager.restore(link(), emptySet()))
+        assertFalse(manager.whenIdle { cleared++ })
+
+        manager.cancelAll()
+        assertTrue(manager.tasks.value.none { it.active })
+        assertFalse("it's still stopping", manager.whenIdle { cleared++ })
+        testScheduler.advanceUntilIdle()
+        assertTrue(manager.whenIdle { cleared++ })
+        assertEquals(2, cleared)
+    }
 }
