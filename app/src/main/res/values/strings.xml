@@ -17,6 +17,10 @@
     <string name="edit">Edit</string>
     <string name="clear">Clear</string>
     <string name="done">Done</string>
+    <string name="close">Close</string>
+    <string name="share">Share</string>
+    <string name="ok">OK</string>
+    <string name="discard">Discard</string>
     <string name="back">Back</string>
     <string name="paste">Paste</string>
     <string name="download">Download</string>
@@ -99,4 +103,19 @@
     <string name="error_download_larger">The download is larger than expected</string>
     <string name="error_download_incomplete">The download is incomplete</string>
     <string name="error_download_checksum">The download doesn\'t match its checksum</string>
+
+    <!-- Undoing what was changed in a form -->
+    <string name="discard_changes">Discard your changes?</string>
+    <string name="select_none">Select none</string>
+    <!-- Read aloud for screen readers: the order of folders, songs and playlists -->
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <!-- 3 of 12, such as songs in a list or the track of an album -->
+    <string name="place_of">%1$s of %2$s</string>
+    <!-- The main folder of the phone's storage -->
+    <string name="internal_storage">Internal storage</string>
+    <!-- How long ago something was, in the middle of a sentence. Longer times come from Android -->
+    <string name="just_now">just now</string>
+    <!-- A song or video in a playlist that doesn't give its title. %1$s is its place in the playlist -->
+    <string name="untitled_item">Item %1$s</string>
 </resources>

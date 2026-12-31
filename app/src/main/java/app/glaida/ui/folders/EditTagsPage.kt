@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.glaida.R
 import app.glaida.data.MediaFiles
 import app.glaida.data.NewCover
 import app.glaida.data.PickedCover
@@ -74,11 +77,11 @@ import app.glaida.data.SongDetails.Tag
 import app.glaida.data.SongEdit
 import app.glaida.data.TagChanges
 import app.glaida.data.TagWriter
+import app.glaida.data.UiText
 import app.glaida.data.editSongs
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.SwitchLine
-import app.glaida.ui.common.count
 import app.glaida.ui.player.Artwork
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +97,7 @@ import java.io.File
 private class Loaded(val tags: Map<Tag, String>, val hasCover: Boolean)
 
 /** Why the tags of a file can't be edited, for the buttons that are off. */
-internal const val CANT_EDIT = "The tags of this format can't be changed"
+@StringRes internal val CANT_EDIT = R.string.cannot_edit_tags
 
 /**
  * For changing the tags and the covers of [files]. With several, a change is for all of them, except for those that are set
@@ -119,7 +122,7 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
     LaunchedEffect(picked) {
         val picture = PickedCover.load(ctx, picked ?: return@LaunchedEffect)
         if (picture != null) drafts = drafts.with(pickedOn, drafts[pickedOn].copy(cover = picture))
-        else Toast.makeText(ctx, "Couldn't open this picture", Toast.LENGTH_LONG).show()
+        else Toast.makeText(ctx, UiText(R.string.could_not_open_picture).text(ctx), Toast.LENGTH_LONG).show()
         picked = null
     }
 
@@ -128,12 +131,12 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
             Modifier.fillMaxSize().imePadding(),
             topBar = {
                 TopAppBar(
-                    { Text(if (songs.size == 1) "Edit tags" else "Edit ${count(songs.size, "song")}") },
-                    navigationIcon = { IconButton(::close) { Icon(Icons.Rounded.Close, "Close") } },
+                    { Text(if (songs.size == 1) stringResource(R.string.edit_tags) else pluralStringResource(R.plurals.edit_songs, songs.size, songs.size)) },
+                    navigationIcon = { IconButton(::close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } },
                     actions = {
                         TextButton(
                             { app.editSongs(changes.mapKeys { File(it.key) }); onSaved(); onDismiss() }, enabled = changes.isNotEmpty() && picked == null,
-                        ) { Text("Save") }
+                        ) { Text(stringResource(R.string.save)) }
                     },
                 )
             },
@@ -146,7 +149,7 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
                 ) {
                     val skipped = files.distinct().size - songs.size
                     if (skipped > 0) Text(
-                        "${count(skipped, "file")} can't be changed because of the format.", Modifier.padding(horizontal = Dimens.Gutter),
+                        pluralStringResource(R.plurals.files_cannot_change, skipped, skipped), Modifier.padding(horizontal = Dimens.Gutter),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     val pager = rememberPagerState { songs.size }
@@ -164,10 +167,10 @@ internal fun EditTagsPage(files: List<File>, onDismiss: () -> Unit, onSaved: () 
         }
         if (leaving) AlertDialog(
             onDismissRequest = { leaving = false },
-            title = { Text("Discard your changes?") },
-            text = { Text("They haven't been saved yet.") },
-            confirmButton = { TextButton({ leaving = false; onDismiss() }) { Text("Discard") } },
-            dismissButton = { TextButton({ leaving = false }) { Text("Keep editing") } },
+            title = { Text(stringResource(R.string.discard_changes)) },
+            text = { Text(stringResource(R.string.changes_not_saved)) },
+            confirmButton = { TextButton({ leaving = false; onDismiss() }) { Text(stringResource(R.string.discard)) } },
+            dismissButton = { TextButton({ leaving = false }) { Text(stringResource(R.string.keep_editing)) } },
         )
     }
 }
@@ -206,7 +209,7 @@ private fun SongPager(pager: PagerState, songs: List<File>, start: Map<String, L
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    "${page + 1} of ${songs.size}" + if (song.path in drafts.own) "  ·  Separate" else "",
+                    stringResource(R.string.place_of, page + 1, songs.size) + if (song.path in drafts.own) "  ·  " + stringResource(R.string.separate) else "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -235,13 +238,14 @@ private fun ColumnScope.Draft(
     if (songs.size > 1) {
         Column {
             // Not while a picture is on its way into the draft that counts now.
-            SwitchLine("Edit this song separately", separate, enabled = !reading) { onChange(if (it) drafts.separate(song.path, shared) else drafts.join(song.path)) }
+            SwitchLine(stringResource(R.string.edit_separately), separate, enabled = !reading) { onChange(if (it) drafts.separate(song.path, shared) else drafts.join(song.path)) }
             Text(
                 when {
-                    separate -> "Changes are only for this song. Turn it off to give the song the changes for all songs again."
-                    drafts.own.isEmpty() -> "Changes are for ${if (songs.size == 2) "both" else "all ${songs.size}"} songs. Only what you change is saved."
-                    scope.size == 1 -> "Changes are only for this song, because the others are edited separately."
-                    else -> "Changes are for the ${scope.size} songs that aren't edited separately. Only what you change is saved."
+                    separate -> stringResource(R.string.changes_for_separate)
+                    drafts.own.isEmpty() ->
+                        if (songs.size == 2) stringResource(R.string.changes_for_both) else stringResource(R.string.changes_for_all, songs.size)
+                    scope.size == 1 -> stringResource(R.string.changes_for_last)
+                    else -> stringResource(R.string.changes_for_others, scope.size)
                 },
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -255,7 +259,7 @@ private fun ColumnScope.Draft(
         pictures.filter { SongEdit.base(it) in bases }.map { it.name }, reading, onPick,
     ) { change(draft.copy(cover = it)) }
     TextButton(onRevert, Modifier.align(Alignment.End), enabled = !draft.isEmpty) {
-        Text(if (several) "Revert changes for all" else if (separate) "Revert this song" else "Revert changes")
+        Text(if (several) stringResource(R.string.revert_all) else if (separate) stringResource(R.string.revert_song) else stringResource(R.string.revert))
     }
     // New fields for a song that's edited separately, so the cursor doesn't stay in one of another song.
     key(song.path.takeIf { separate }) {
@@ -269,7 +273,7 @@ private fun ColumnScope.Draft(
 }
 
 /** Below the field, because a hint inside it only shows once it's tapped. */
-private fun different(mixed: Boolean): (@Composable () -> Unit)? = if (mixed) ({ Text("Different values") }) else null
+private fun different(mixed: Boolean): (@Composable () -> Unit)? = if (mixed) ({ Text(stringResource(R.string.different_values)) }) else null
 
 /** One of the text fields. [mixed] says that the songs differ in it. */
 @Composable
@@ -302,7 +306,7 @@ private fun NumberField(tag: Tag, text: String, mixed: Boolean, onChange: (Strin
         OutlinedTextField(
             total, { new -> onChange(digits(new).let { if (it.isEmpty()) n else "$n/$it" }) }, Modifier.weight(1f),
             // A total alone can't be saved.
-            enabled = n.isNotEmpty(), label = { Text("Of") }, singleLine = true, keyboardOptions = keyboard,
+            enabled = n.isNotEmpty(), label = { Text(stringResource(R.string.number_of)) }, singleLine = true, keyboardOptions = keyboard,
         )
     }
 }
@@ -312,7 +316,7 @@ private fun NumberField(tag: Tag, text: String, mixed: Boolean, onChange: (Strin
 private fun Cover(song: File, new: NewCover?, size: Dp) {
     val shape = RoundedCornerShape(12.dp)
     when (new) {
-        is NewCover.Picture -> AsyncImage(new.jpeg, "New cover", Modifier.size(size).clip(shape), contentScale = ContentScale.Crop)
+        is NewCover.Picture -> AsyncImage(new.jpeg, stringResource(R.string.new_cover), Modifier.size(size).clip(shape), contentScale = ContentScale.Crop)
         null -> Artwork(song.path, size, corner = 12.dp)
         NewCover.None -> Box(Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(size / 2))
@@ -334,19 +338,19 @@ private fun CoverField(
         if (one != null) Cover(one, cover, 112.dp)
         Column(Modifier.weight(1f)) {
             Row {
-                TextButton({ picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, enabled = !reading) { Text("Change cover") }
-                if (cover != null) TextButton({ onChange(null) }) { Text("Undo") }
-                else if (hasCover) TextButton({ onChange(NewCover.None) }) { Text("Remove") }
+                TextButton({ picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, enabled = !reading) { Text(stringResource(R.string.change_cover)) }
+                if (cover != null) TextButton({ onChange(null) }) { Text(stringResource(R.string.undo)) }
+                else if (hasCover) TextButton({ onChange(NewCover.None) }) { Text(stringResource(R.string.remove)) }
             }
             val note = when {
                 cover == NewCover.None && pictures.isNotEmpty() -> when {
-                    songs == 1 -> "The cover is removed, and the file ${pictures.first()} next to the song is deleted."
-                    else -> "The covers are removed, and ${count(pictures.size, "picture file")} next to the songs ${if (pictures.size == 1) "is" else "are"} deleted."
+                    songs == 1 -> stringResource(R.string.cover_and_file_removed, pictures.first())
+                    else -> pluralStringResource(R.plurals.covers_and_files_removed, pictures.size, pictures.size)
                 }
-                cover == NewCover.None -> if (songs == 1) "The cover is removed." else "The covers of these $songs songs are removed."
+                cover == NewCover.None -> if (songs == 1) stringResource(R.string.cover_removed) else stringResource(R.string.covers_removed, songs)
                 songs == 1 -> null
-                cover != null -> "These $songs songs get this cover."
-                else -> "Each song keeps its cover."
+                cover != null -> stringResource(R.string.songs_get_cover, songs)
+                else -> stringResource(R.string.songs_keep_cover)
             }
             if (note != null) Text(
                 note, Modifier.padding(horizontal = Dimens.Gap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,11 +1,13 @@
 package app.glaida.ui.sheet
 
+import android.app.Application
 import androidx.compose.runtime.saveable.SaverScope
 import app.glaida.data.LrcLib.Answer
 import app.glaida.data.LrcLib.Found
 import app.glaida.data.LrcLib.Song
 import app.glaida.data.Lyrics
 import app.glaida.data.UiText
+import app.glaida.data.english
 import app.glaida.download.LyricsResult
 import app.glaida.download.LyricsResult.Failed
 import app.glaida.download.LyricsResult.None
@@ -20,8 +22,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class LyricsCheckTest {
     private fun entry(index: Int, song: Boolean = true) =
         PlaylistEntry(index, "Song $index", 200, song = Song("Song $index", "The Lamps", 200_000).takeIf { song })
@@ -37,7 +44,7 @@ class LyricsCheckTest {
     }
 
     private suspend fun LyricsCheck.run(chosen: List<PlaylistEntry>) = run({ chosen }, { answer(it) }, recent)
-    private fun status(chosen: List<PlaylistEntry>, vararg results: Pair<Int, LyricsResult>) = lyricsStatus(chosen, LyricsCheck(mapOf(*results)))
+    private fun status(chosen: List<PlaylistEntry>, vararg results: Pair<Int, LyricsResult>) = lyricsStatus(chosen, LyricsCheck(mapOf(*results)))?.english()
 
     @Test fun `another choice only checks songs that weren't checked yet`() = runTest {
         val check = LyricsCheck()
@@ -60,7 +67,7 @@ class LyricsCheckTest {
         val check = LyricsCheck()
         val job = launch { check.run({ four }, { if (it.endsWith("3")) awaitCancellation() else answer(it) }, recent) }
         testScheduler.runCurrent()
-        assertEquals("checking lyrics 3 of 4", lyricsStatus(four, check))
+        assertEquals("checking lyrics 3 of 4", lyricsStatus(four, check)?.english())
         job.cancelAndJoin()
         assertEquals(mapOf(1 to Saved, 2 to Saved), check.results)
         // Also after the phone was turned.
@@ -68,7 +75,7 @@ class LyricsCheckTest {
         val after = LyricsCheck.Saver.restore(saved)!!
         after.run(four)
         assertEquals(listOf("1", "2", "3", "4"), asked)
-        assertEquals("3 with lyrics", lyricsStatus(four, after))
+        assertEquals("3 with lyrics", lyricsStatus(four, after)?.english())
     }
 
     @Test fun `gives up when LRCLIB can't be reached, until it's asked to try again`() = runTest {
@@ -76,10 +83,10 @@ class LyricsCheckTest {
         var requests = 0
         check.run({ four + entry(5, song = false) }, { requests++; Answer.Failed(UiText.Plain("No")) }, recent)
         assertEquals(2, requests)
-        assertEquals("couldn't check lyrics", lyricsStatus(four, check))
+        assertEquals("couldn't check lyrics", lyricsStatus(four, check)?.english())
         check.retry()
         check.run(four)
-        assertEquals("3 with lyrics", lyricsStatus(four, check))
+        assertEquals("3 with lyrics", lyricsStatus(four, check)?.english())
     }
 
     @Test fun `the download has what the check found`() = runTest {

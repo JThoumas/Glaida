@@ -153,12 +153,12 @@ data class SongDetails(
             return if (tags[Tag.Link] == tags[Tag.Comment]) tags - Tag.Link else tags
         }
 
-        /** "3/12" is "3 of 12", and 0 means it isn't known. */
+        /** "3/12", or only "3". 0 means it isn't known. */
         private fun number(text: String, total: List<String>?): String? {
             fun known(s: String?) = s?.trim()?.trimStart('0')?.ifEmpty { null }
             val n = known(text.substringBefore('/')) ?: return null
             val of = known(text.substringAfter('/', "")) ?: known(total?.first())
-            return if (of == null) n else "$n of $of"
+            return if (of == null) n else "$n/$of"
         }
 
         private fun year(date: String): String = Regex("""^\d{4}(?=$|\d{4}$|-)""").find(date)?.value ?: date

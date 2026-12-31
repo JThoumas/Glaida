@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
@@ -72,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import app.glaida.R
 import app.glaida.data.Lyrics
 import app.glaida.data.MediaInfo
 import app.glaida.data.savingLyrics
@@ -101,7 +103,8 @@ internal fun LyricsPage(
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }
 
-    Box(Modifier.fillMaxSize().windowInsetsPadding(playerInsets(sheet)).semantics { paneTitle = "Lyrics"; dismiss { onClose(); true } }) {
+    val title = stringResource(R.string.tag_lyrics)
+    Box(Modifier.fillMaxSize().windowInsetsPadding(playerInsets(sheet)).semantics { paneTitle = title; dismiss { onClose(); true } }) {
         val text = @Composable { modifier: Modifier ->
             SongRow(np, swipe, modifier.then(comes).swipesSongs(swipe, np)) { song, current -> SongLyrics(np, song, current, colors, state, onAdd) }
         }
@@ -112,8 +115,8 @@ internal fun LyricsPage(
         val name = @Composable { modifier: Modifier -> SongName(np, colors, modifier.fliesToLyrics(flight, MaterialTheme.typography.titleMedium.fontSize, onPage = true)) }
         val edge = Dimens.Gutter + Dimens.Inner
         // In the same places as in the player.
-        val sound = @Composable { IconButton(onEqualizer) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
-        val more = @Composable { IconButton(onMenu) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
+        val sound = @Composable { IconButton(onEqualizer) { Icon(Icons.Rounded.Equalizer, stringResource(R.string.page_equalizer)) } }
+        val more = @Composable { IconButton(onMenu) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.song_menu)) } }
         if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             Row(Modifier.fillMaxSize().padding(end = BUTTON + 8.dp)) {
                 Column(Modifier.weight(0.8f).fillMaxHeight().padding(start = edge).padding(vertical = Dimens.Inner)) {
@@ -173,11 +176,11 @@ private fun SongName(np: NowPlaying, colors: PlayerColors, modifier: Modifier) =
 private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState, modifier: Modifier = Modifier) {
     val player = LocalPlayer.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(player::previous) { Icon(Icons.Rounded.SkipPrevious, "Previous") }
+        IconButton(player::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.player_previous)) }
         IconButton(player::togglePlay) {
-            Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play")
+            Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) stringResource(R.string.player_pause) else stringResource(R.string.player_play))
         }
-        IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next") }
+        IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.player_next)) }
         Box(Modifier.weight(1f).padding(start = Dimens.Inner)) { SeekSlider(np, colors, state) }
     }
 }
@@ -225,7 +228,7 @@ private fun TimedLines(np: NowPlaying, lyrics: Lyrics, playing: Boolean, colors:
             val color by animateColorAsState(if (now) colors.content else colors.content.copy(alpha = 0.5f), label = "line")
             Text(
                 line.text,
-                Modifier.fillMaxWidth().clickable(playing, onClickLabel = "Play from here") {
+                Modifier.fillMaxWidth().clickable(playing, onClickLabel = stringResource(R.string.play_from_here)) {
                     player.seekTo(line.timeMs)
                     pos.longValue = line.timeMs // Without this the last line is the current one for another frame.
                     byHand = false
@@ -259,14 +262,14 @@ private fun NoLyrics(np: NowPlaying, playing: Boolean, saving: Boolean, colors: 
         Modifier.scrollsPlayer(state).verticalScroll(rememberScrollState()).fillMaxWidth().padding(horizontal = Dimens.Gutter * 2, vertical = Dimens.Gutter),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
     ) {
-        Text(if (saving) "Saving…" else "No lyrics found", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(if (saving) stringResource(R.string.progress_saving) else stringResource(R.string.no_lyrics_found), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         if (saving) return@Column
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner, Alignment.CenterHorizontally)) {
             val button = ButtonDefaults.textButtonColors(contentColor = colors.accent)
             // All are about the current song, so they do nothing while a neighbor slides in.
-            TextButton({ if (playing) onAdd(true) }, colors = button) { Text("Find lyrics") }
-            TextButton({ if (playing) onAdd(false) }, colors = button) { Text("Add lyrics") }
-            TextButton({ if (playing) openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text("Open lyrics app") }
+            TextButton({ if (playing) onAdd(true) }, colors = button) { Text(stringResource(R.string.find_lyrics)) }
+            TextButton({ if (playing) onAdd(false) }, colors = button) { Text(stringResource(R.string.add_lyrics)) }
+            TextButton({ if (playing) openLyricsApp(ctx, np.title, np.artist) }, colors = button) { Text(stringResource(R.string.open_lyrics_app)) }
         }
     }
 }

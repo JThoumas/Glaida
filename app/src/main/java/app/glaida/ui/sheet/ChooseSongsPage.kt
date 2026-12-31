@@ -55,12 +55,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.R
+import app.glaida.data.string
 import app.glaida.download.LyricsResult
 import app.glaida.download.MediaInfo
 import app.glaida.download.PlaylistChoice
@@ -75,22 +79,23 @@ import coil.compose.AsyncImage
 internal val ChoiceSaver = Saver<Set<Int>?, IntArray>(save = { it?.toIntArray() }, restore = { it.toSet() })
 
 /**
- * Lets the user choose which songs of a playlist to download. What's [chosen] changes right away. [noun] is what they're called,
- * such as "songs", and [status] says how many are chosen and what's known about their lyrics. [lyrics] is what came of each song,
+ * Lets the user choose which songs of a playlist to download. What's [chosen] changes right away. They're [videos] or
+ * songs, and [status] says how many are chosen and what's known about their lyrics. [lyrics] is what came of each song,
  * or null if it isn't about lyrics. [before] is the choice to go back to if the user discards the changes, and [download] is the
  * button of the options.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChooseSongsPage(
-    info: MediaInfo, chosen: Set<Int>, before: Set<Int>, noun: String, status: String, lyrics: Map<Int, LyricsResult>?, download: DownloadAction,
+    info: MediaInfo, chosen: Set<Int>, before: Set<Int>, videos: Boolean, status: String, lyrics: Map<Int, LyricsResult>?, download: DownloadAction,
     onChoose: (Set<Int>) -> Unit, onClose: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var leaving by rememberSaveable { mutableStateOf(false) }
     fun cancel() { if (chosen == before) onClose() else leaving = true }
     BackHandler(onBack = ::cancel)
-    val shown = remember(info, query) { PlaylistChoice.search(info.entries, query) }
+    val ctx = LocalContext.current
+    val shown = remember(info, query, ctx) { PlaylistChoice.search(info.entries, query) { if (it.isUntitled) it.shownTitle.text(ctx) else it.title } }
     val keyboard = LocalSoftwareKeyboardController.current
     // The color of the sheet, because it's the same page to the user.
     val color = BottomSheetDefaults.ContainerColor
@@ -98,7 +103,7 @@ internal fun ChooseSongsPage(
         Modifier.fillMaxSize().imePadding(), containerColor = color,
         topBar = {
             TopAppBar(
-                { Text("Choose $noun") }, navigationIcon = { IconButton(::cancel) { Icon(Icons.Rounded.Close, "Cancel") } },
+                { Text(stringResource(if (videos) R.string.choose_videos else R.string.choose_songs)) }, navigationIcon = { IconButton(::cancel) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = color, scrolledContainerColor = color),
             )
         },
@@ -116,23 +121,23 @@ internal fun ChooseSongsPage(
             item("search") {
                 OutlinedTextField(
                     query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset).padding(bottom = Dimens.Inner), singleLine = true,
-                    shape = MaterialTheme.shapes.extraLarge, placeholder = { Text("Search ${info.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    shape = MaterialTheme.shapes.extraLarge, placeholder = { Text(stringResource(R.string.search_in, info.title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, "Clear") } }),
+                    trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, stringResource(R.string.clear)) } }),
                     // Autocorrect would change names.
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
                 )
             }
-            if (shown.isEmpty()) item("empty") { EmptyState("No matches.", Modifier.padding(horizontal = Dimens.RowInset)) }
+            if (shown.isEmpty()) item("empty") { EmptyState(stringResource(R.string.no_matches), Modifier.padding(horizontal = Dimens.RowInset)) }
             items(shown, key = { it.index }) { e -> SongRow(e, e.index in chosen, lyrics?.get(e.index)) { onChoose(if (it) chosen + e.index else chosen - e.index) } }
         }
     }
     if (leaving) AlertDialog(
         onDismissRequest = { leaving = false },
-        title = { Text("Discard your changes?") },
-        text = { Text("The $noun you had chosen before stay chosen.") },
-        confirmButton = { TextButton({ leaving = false; onChoose(before); onClose() }) { Text("Discard") } },
-        dismissButton = { TextButton({ leaving = false }) { Text("Keep choosing") } },
+        title = { Text(stringResource(R.string.discard_changes)) },
+        text = { Text(stringResource(if (videos) R.string.videos_stay_chosen else R.string.songs_stay_chosen)) },
+        confirmButton = { TextButton({ leaving = false; onChoose(before); onClose() }) { Text(stringResource(R.string.discard)) } },
+        dismissButton = { TextButton({ leaving = false }) { Text(stringResource(R.string.keep_choosing)) } },
     )
 }
 
@@ -153,10 +158,10 @@ private fun SelectAll(
     val here = remember(shown) { shown.mapTo(hashSetOf()) { it.index } }
     val state = when (here.count { it in chosen }) { 0 -> ToggleableState.Off; here.size -> ToggleableState.On; else -> ToggleableState.Indeterminate }
     FooterRow(
-        when (here.size) { 0, total -> "Select all"; 1 -> "Select this one"; else -> "Select these ${here.size}" }, status,
+        when (here.size) { 0, total -> stringResource(R.string.select_all); 1 -> stringResource(R.string.select_this); else -> stringResource(R.string.select_these, here.size) }, status,
         modifier.triStateToggleable(state, enabled = here.isNotEmpty(), role = Role.Checkbox) { onChange(if (state == ToggleableState.On) chosen - here else chosen + here) },
         start = { TriStateCheckbox(state, null, enabled = here.isNotEmpty()) },
-        end = { IconButton(onClose) { Icon(Icons.Rounded.ExpandMore, "Close the list", tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
+        end = { IconButton(onClose) { Icon(Icons.Rounded.ExpandMore, stringResource(R.string.close_list), tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
     )
 }
 
@@ -171,12 +176,12 @@ private fun SongRow(e: PlaylistEntry, checked: Boolean, lyrics: LyricsResult?, o
         modifier = Modifier.size(width = 120.dp, height = 68.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
     )
     Column(Modifier.weight(1f)) {
-        Text(e.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+        Text(e.shownTitle.string(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
         val about = listOf(e.uploader.orEmpty(), formatDuration(e.durationSec)).filter { it.isNotBlank() }.joinToString(" · ")
         if (about.isNotEmpty()) Text(
             about, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     // One that couldn't be checked is still open.
-    if (lyrics == LyricsResult.Saved || lyrics == LyricsResult.None) LyricsIcon(lyrics, if (lyrics == LyricsResult.Saved) "Has lyrics" else "No lyrics found")
+    if (lyrics == LyricsResult.Saved || lyrics == LyricsResult.None) LyricsIcon(lyrics, if (lyrics == LyricsResult.Saved) stringResource(R.string.has_lyrics) else stringResource(R.string.no_lyrics_found))
 }

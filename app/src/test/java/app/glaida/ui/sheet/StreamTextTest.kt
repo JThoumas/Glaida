@@ -1,5 +1,7 @@
 package app.glaida.ui.sheet
 
+import android.app.Application
+import app.glaida.data.english
 import app.glaida.download.InfoFetcher
 import app.glaida.download.Streams
 import kotlinx.serialization.json.Json
@@ -8,7 +10,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class StreamTextTest {
     private fun formats(name: String) = InfoFetcher.parse("u", Json.parseToJsonElement(javaClass.getResource("/streams/$name.json")!!.readText()).jsonObject).formats
 
@@ -17,7 +24,7 @@ class StreamTextTest {
         Streams.Wish(false, resolution, "m4a", "none", compat, false, allAudio, custom)
 
     private fun saved(name: String, w: Streams.Wish, kbps: String = "", part: Boolean = false, video: String? = null, sound: String? = null) =
-        saved(Streams.choose(formats(name), w, video, sound)!!, w, kbps, part)
+        saved(Streams.choose(formats(name), w, video, sound)!!, w, kbps, part).english()
 
     @Test fun `a song says its format, bitrate and size`() {
         assertEquals("M4A · 130 kbps · 3.3 MB", saved("song", audio()))
@@ -50,11 +57,11 @@ class StreamTextTest {
     @Test fun `a stream says everything that's known`() {
         val all = formats("mixed").associateBy { it.id }
         assertEquals("M4A · 129 kbps", streamTitle(all.getValue("140")))
-        assertEquals("4.8 MB · 44.1 kHz · Stereo · ID 140", streamDetails(all.getValue("140"), several = false))
-        assertEquals("4.8 MB · 44.1 kHz · Stereo · German · ID 140-1", streamDetails(all.getValue("140-1"), several = true))
-        assertEquals("5.0 MB · 48 kHz · Stereo · Stable volume · ID 251-drc", streamDetails(all.getValue("251-drc"), several = false))
+        assertEquals("4.8 MB · 44.1 kHz · Stereo · ID 140", streamDetails(all.getValue("140"), several = false).english())
+        assertEquals("4.8 MB · 44.1 kHz · Stereo · German · ID 140-1", streamDetails(all.getValue("140-1"), several = true).english())
+        assertEquals("5.0 MB · 48 kHz · Stereo · Stable volume · ID 251-drc", streamDetails(all.getValue("251-drc"), several = false).english())
         assertEquals("Dolby Digital · 384 kbps", streamTitle(all.getValue("380")))
-        assertEquals("about 15.7 MB · 421 kbps · with sound · ID 18", streamDetails(all.getValue("18"), several = false))
+        assertEquals("about 15.7 MB · 421 kbps · with sound · ID 18", streamDetails(all.getValue("18"), several = false).english())
     }
 
     @Test fun `the list has the best first, and no doubles in small parts`() {

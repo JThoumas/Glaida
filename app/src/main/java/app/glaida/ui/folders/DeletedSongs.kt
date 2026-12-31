@@ -17,7 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.UiText
 import app.glaida.data.db.LinkedPlaylist
 import app.glaida.data.string
@@ -26,7 +29,6 @@ import app.glaida.download.DownloadOptions
 import app.glaida.download.PlaylistEntry
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
-import app.glaida.ui.common.count
 import app.glaida.ui.sheet.CheckRow
 import app.glaida.ui.sheet.withLength
 import kotlinx.coroutines.CancellationException
@@ -37,7 +39,7 @@ import kotlinx.coroutines.launch
 internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    val noun = remember(link.options) { if (DownloadOptions.fromJson(link.options)?.isAudio == false) "video" else "song" }
+    val videos = remember(link.options) { DownloadOptions.fromJson(link.options)?.isAudio == false }
     var looking by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<PlaylistEntry>?>(null) }
     var problem by remember { mutableStateOf<UiText?>(null) }
@@ -58,56 +60,70 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
             }
         },
         enabled = enabled && !looking, contentPadding = PaddingValues(0.dp),
-    ) { Text(if (looking) "Looking for deleted ${noun}s…" else "Download deleted ${noun}s") }
+    ) {
+        Text(
+            stringResource(
+                if (looking) { if (videos) R.string.looking_for_deleted_videos else R.string.looking_for_deleted_songs }
+                else if (videos) R.string.download_deleted_videos else R.string.download_deleted_songs,
+            ),
+        )
+    }
 
-    val message = problem?.string() ?: "“${link.title}” has no deleted ${noun}s to choose from. Those from a canceled or failed download come with the next sync."
-        .takeIf { found?.isEmpty() == true }
+    val message = problem?.string() ?: if (found?.isEmpty() != true) null
+    else stringResource(if (videos) R.string.no_deleted_videos_text else R.string.no_deleted_songs_text, link.title)
     if (message != null) AlertDialog(
         onDismissRequest = { problem = null; found = null },
-        title = { Text(if (problem != null) "Couldn't look for deleted ${noun}s" else "No deleted ${noun}s") },
+        title = {
+            Text(
+                stringResource(
+                    if (problem != null) { if (videos) R.string.could_not_find_deleted_videos else R.string.could_not_find_deleted_songs }
+                    else if (videos) R.string.no_deleted_videos else R.string.no_deleted_songs,
+                ),
+            )
+        },
         text = { Text(message) },
-        confirmButton = { TextButton({ problem = null; found = null }) { Text("OK") } },
+        confirmButton = { TextButton({ problem = null; found = null }) { Text(stringResource(R.string.ok)) } },
     ) else found?.let { songs ->
         DeletedSongsDialog(
-            songs, noun, onDismiss = { found = null },
+            songs, videos, onDismiss = { found = null },
             // If it can't start, the choice stays open for another try.
             onDownload = { keys ->
                 if (app.downloads.restore(link, keys)) found = null
-                else Toast.makeText(app, "This playlist is syncing. Try again when it's done.", Toast.LENGTH_LONG).show()
+                else Toast.makeText(app, UiText(R.string.playlist_is_syncing).text(app), Toast.LENGTH_LONG).show()
             },
         )
     }
 }
 
 @Composable
-private fun DeletedSongsDialog(songs: List<PlaylistEntry>, noun: String, onDismiss: () -> Unit, onDownload: (Set<String>) -> Unit) {
+private fun DeletedSongsDialog(songs: List<PlaylistEntry>, videos: Boolean, onDismiss: () -> Unit, onDownload: (Set<String>) -> Unit) {
     val all = remember(songs) { songs.mapNotNull { it.archiveKey }.toSet() }
     var chosen by remember(songs) { mutableStateOf(all) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Download again?") },
+        title = { Text(stringResource(R.string.download_again)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                Text(
-                    "${count(songs.size, noun)} from this playlist ${if (songs.size == 1) "isn't" else "aren't"} in the folder any more. " +
-                        "Files you moved or renamed can be listed too.",
-                )
+                Text(pluralStringResource(if (videos) R.plurals.deleted_videos_text else R.plurals.deleted_songs_text, songs.size, songs.size))
                 if (songs.size > 1) TextButton({ chosen = if (chosen == all) emptySet() else all }, contentPadding = PaddingValues(0.dp)) {
-                    Text(if (chosen == all) "Select none" else "Select all")
+                    Text(if (chosen == all) stringResource(R.string.select_none) else stringResource(R.string.select_all))
                 }
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(songs, key = { it.index }) { song ->
                         val key = song.archiveKey ?: return@items
-                        CheckRow(withLength(song.title, song.durationSec), null, key in chosen) { chosen = if (it) chosen + key else chosen - key }
+                        CheckRow(withLength(song.shownTitle.string(), song.durationSec), null, key in chosen) { chosen = if (it) chosen + key else chosen - key }
                     }
                 }
             }
         },
         confirmButton = {
             TextButton({ onDownload(chosen) }, enabled = chosen.isNotEmpty()) {
-                Text(if (chosen.isEmpty()) "Download" else "Download ${count(chosen.size, noun)}")
+                Text(
+                    if (chosen.isEmpty()) stringResource(R.string.download)
+                    else pluralStringResource(if (videos) R.plurals.download_videos else R.plurals.download_songs, chosen.size, chosen.size),
+                )
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

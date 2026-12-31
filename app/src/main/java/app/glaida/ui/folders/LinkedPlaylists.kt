@@ -1,6 +1,5 @@
 package app.glaida.ui.folders
 
-import android.text.format.DateUtils
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -48,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
@@ -90,6 +90,8 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
         if (id in ids && to >= 0) order = ids.filter { it != id }.toMutableList().apply { add(to, id) }
     }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
     val drag = rememberReorderableLazyListState(rows) { from, to -> move(from.key as Long, to.key as Long) }
     // Not this sheet's scope, which ends when it's closed.
     fun saveOrder() {
@@ -102,9 +104,9 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
 
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner)) {
-            Text("Linked playlists", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.linked_playlists), style = MaterialTheme.typography.titleLarge)
             if (shown.size > 1) Text(
-                "Drag to change the order of their songs",
+                stringResource(R.string.playlists_drag),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -116,8 +118,8 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
                         link, tasks.syncOf(link), lifted = dragging, onOptions = { editing = link.id },
                         handle = if (shown.size > 1) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
                         actions = listOfNotNull(
-                            if (i > 0) CustomAccessibilityAction("Move up") { move(link.id, shown[i - 1].id); saveOrder(); true } else null,
-                            if (i < shown.lastIndex) CustomAccessibilityAction("Move down") { move(link.id, shown[i + 1].id); saveOrder(); true } else null,
+                            if (i > 0) CustomAccessibilityAction(moveUp) { move(link.id, shown[i - 1].id); saveOrder(); true } else null,
+                            if (i < shown.lastIndex) CustomAccessibilityAction(moveDown) { move(link.id, shown[i + 1].id); saveOrder(); true } else null,
                         ),
                     )
                 }
@@ -126,7 +128,7 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
         FilledTonalButton(onLink, Modifier.padding(Dimens.Gutter).fillMaxWidth().height(Dimens.ActionHeight)) {
             Icon(Icons.Rounded.Add, null)
             Spacer(Modifier.width(Dimens.Inner))
-            Text("Link playlist")
+            Text(stringResource(R.string.link_playlist))
         }
     }
 
@@ -154,7 +156,7 @@ private fun PlaylistRow(
 
     ListItem(
         modifier = Modifier.fillMaxWidth()
-            .then(if (options != null) Modifier.clickable(onClickLabel = "Sync options", onClick = onOptions) else Modifier)
+            .then(if (options != null) Modifier.clickable(onClickLabel = stringResource(R.string.sync_options), onClick = onOptions) else Modifier)
             .semantics { customActions = actions },
         colors = ListItemDefaults.colors(containerColor = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
         // A button, because it keeps the press to itself. TalkBack has the actions instead.
@@ -166,20 +168,20 @@ private fun PlaylistRow(
                     syncStatus(link, task).string(), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (options != null) Text(syncSummary(options, customFormat))
+                if (options != null) Text(syncSummary(options, customFormat).string())
                 DownloadAgain(link, enabled = task?.active != true)
             }
         },
         trailingContent = {
             Row {
                 val active = task?.takeIf { it.active }
-                if (active != null) IconButton({ app.downloads.cancel(active.id) }) { Icon(Icons.Rounded.Cancel, "Cancel sync") }
-                else IconButton({ app.downloads.sync(link) }) { Icon(Icons.Rounded.Sync, "Sync") }
+                if (active != null) IconButton({ app.downloads.cancel(active.id) }) { Icon(Icons.Rounded.Cancel, stringResource(R.string.cancel_sync)) }
+                else IconButton({ app.downloads.sync(link) }) { Icon(Icons.Rounded.Sync, stringResource(R.string.sync)) }
                 IconButton({ menu = true }) {
-                    Icon(Icons.Rounded.MoreVert, "Options")
+                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.options))
                     DropdownMenu(menu, { menu = false }) {
-                        if (options != null) DropdownMenuItem({ Text("Sync options") }, { menu = false; onOptions() })
-                        DropdownMenuItem({ Text("Unlink") }, { menu = false; unlinking = true })
+                        if (options != null) DropdownMenuItem({ Text(stringResource(R.string.sync_options)) }, { menu = false; onOptions() })
+                        DropdownMenuItem({ Text(stringResource(R.string.unlink)) }, { menu = false; unlinking = true })
                     }
                 }
             }
@@ -188,11 +190,11 @@ private fun PlaylistRow(
 
     if (unlinking) AlertDialog(
         onDismissRequest = { unlinking = false },
-        title = { Text("Unlink “${link.title}”?") },
-        text = { Text("The songs you downloaded are kept. Glaida only stops syncing this playlist.") },
+        title = { Text(stringResource(R.string.unlink_playlist, link.title)) },
+        text = { Text(stringResource(R.string.unlink_text)) },
         // Not this row's scope, which ends as soon as the link is gone and would skip the rest of the cleanup.
-        confirmButton = { TextButton({ unlinking = false; app.appScope.launch { app.downloads.unlink(link) } }) { Text("Unlink") } },
-        dismissButton = { TextButton({ unlinking = false }) { Text("Cancel") } },
+        confirmButton = { TextButton({ unlinking = false; app.appScope.launch { app.downloads.unlink(link) } }) { Text(stringResource(R.string.unlink)) } },
+        dismissButton = { TextButton({ unlinking = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -207,15 +209,15 @@ fun SyncButton(links: List<LinkedPlaylist>, tasks: List<TaskState>) {
             val turn by rememberInfiniteTransition(label = "sync").animateFloat(
                 0f, -360f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "turn",
             )
-            Icon(Icons.Rounded.Sync, "Syncing", Modifier.graphicsLayer { rotationZ = turn })
-        } else Icon(Icons.Rounded.Sync, "Sync")
+            Icon(Icons.Rounded.Sync, stringResource(R.string.syncing), Modifier.graphicsLayer { rotationZ = turn })
+        } else Icon(Icons.Rounded.Sync, stringResource(R.string.sync))
     }
 }
 
 private fun List<TaskState>.syncOf(link: LinkedPlaylist) = lastOrNull { it.playlistId == link.id }
 
 internal fun syncStatus(link: LinkedPlaylist, task: TaskState?, now: Long = System.currentTimeMillis()): UiText {
-    val last = link.lastSyncedAt?.let { ago(it, now) }
+    val last = link.lastSyncedAt?.let { UiText.Ago(it, now) }
     return when (task?.status) {
         TaskStatus.Queued -> UiText(R.string.download_waiting)
         TaskStatus.Running -> task.line
@@ -226,24 +228,26 @@ internal fun syncStatus(link: LinkedPlaylist, task: TaskState?, now: Long = Syst
 }
 
 /** One line about all the playlists of a folder. The time is that of the one that waited longest. */
-internal fun folderSyncStatus(links: List<LinkedPlaylist>, tasks: List<TaskState>, now: Long = System.currentTimeMillis()): String {
+internal fun folderSyncStatus(links: List<LinkedPlaylist>, tasks: List<TaskState>, now: Long = System.currentTimeMillis()): UiText {
     val syncs = links.associateWith { tasks.syncOf(it) }
     val failed = links.filter { syncs[it]?.status == TaskStatus.Failed }
-    val state = when {
-        syncs.values.any { it?.active == true } -> "Syncing…"
-        failed.size > 1 -> "${failed.size} couldn't be synced"
-        failed.size == 1 -> if (links.size == 1) "Couldn't be synced" else "“${failed[0].title}” couldn't be synced"
-        links.any { it.lastSyncedAt == null } -> if (links.all { it.lastSyncedAt == null }) "Not synced yet" else "Not all synced yet"
-        else -> "Last synced ${ago(links.minOf { it.lastSyncedAt!! }, now)}"
+    val syncing = syncs.values.any { it?.active == true }
+    val never = links.count { it.lastSyncedAt == null }
+    fun last() = UiText.Ago(links.minOf { it.lastSyncedAt!! }, now)
+    if (links.size == 1) return when {
+        syncing -> UiText(R.string.sync_running)
+        failed.isNotEmpty() -> UiText(R.string.sync_failed)
+        never > 0 -> UiText(R.string.not_synced_yet)
+        else -> UiText(R.string.last_synced_ago, last())
     }
-    return if (links.size == 1) state else "${links.size} playlists · ${state.replaceFirstChar { it.lowercase() }}"
-}
-
-internal fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
-    if (now - at < DateUtils.MINUTE_IN_MILLIS) return "just now"
-    val text = DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString()
-    // From a week on it's a date, such as "Dec 3", which keeps its capital.
-    return if (now - at < DateUtils.WEEK_IN_MILLIS) text.replaceFirstChar { it.lowercase() } else text
+    val state = when {
+        syncing -> UiText(R.string.playlists_syncing)
+        failed.size > 1 -> UiText.count(R.plurals.playlists_failed, failed.size)
+        failed.size == 1 -> UiText(R.string.playlist_failed, failed[0].title)
+        never > 0 -> UiText(if (never == links.size) R.string.playlists_not_synced else R.string.playlists_not_all_synced)
+        else -> UiText(R.string.playlists_last_synced, last())
+    }
+    return UiText.Joined(listOf(UiText.count(R.plurals.playlists, links.size), state), " · ")
 }
 
 /** Asks for the address of the playlist to link. [onLink] gets the first link in the text. */
@@ -253,13 +257,13 @@ fun LinkDialog(onDismiss: () -> Unit, onLink: (String) -> Unit) {
     val url = Regex("https?://\\S+").find(text)?.value
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Link playlist") },
+        title = { Text(stringResource(R.string.link_playlist)) },
         text = {
             OutlinedTextField(
-                text, { text = it }, label = { Text("Playlist link") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = LinkKeyboard,
+                text, { text = it }, label = { Text(stringResource(R.string.playlist_link)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = LinkKeyboard,
             )
         },
-        confirmButton = { TextButton({ url?.let(onLink) }, enabled = url != null) { Text("Next") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton({ url?.let(onLink) }, enabled = url != null) { Text(stringResource(R.string.next)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

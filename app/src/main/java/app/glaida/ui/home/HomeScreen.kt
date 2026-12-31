@@ -210,7 +210,7 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
                 GroupCard {
                     linked.forEach { (f, playlists) ->
                         key(f.id) {
-                            RowScaffold(f.name, folderSyncStatus(playlists, tasks), onClick = { onOpenFolder(f.id) }) { SyncButton(playlists, tasks) }
+                            RowScaffold(f.name, folderSyncStatus(playlists, tasks).string(), onClick = { onOpenFolder(f.id) }) { SyncButton(playlists, tasks) }
                         }
                     }
                 }
@@ -253,7 +253,7 @@ private fun RecentCard(h: HistoryItem, onOpenFolder: (() -> Unit)?) {
             Column(Modifier.weight(1f)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    h.filePath?.let { File(it).parent }?.let(Storage::display) ?: h.destinationName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    h.filePath?.let { File(it).parent }?.let { Storage.display(it).string() } ?: h.destinationName, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

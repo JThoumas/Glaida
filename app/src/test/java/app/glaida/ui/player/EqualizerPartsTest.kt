@@ -51,12 +51,12 @@ class EqualizerPartsTest {
         val mine = EqPreset(1, "Mine", advanced = false, profile = EqProfile())
         val other = EqPreset(2, "Other", advanced = false, profile = EqProfile())
         val saved = listOf(mine, other)
-        assertEquals(PresetName.New, checkPresetName("New", false, saved))
-        assertEquals(PresetName.Replaces(mine), checkPresetName(" mine ", false, saved))
-        assertEquals("the other tab has its own names", PresetName.New, checkPresetName("Mine", true, saved))
-        assertEquals(PresetName.Taken, checkPresetName("bass", false, saved))
-        assertEquals("renaming never replaces", PresetName.Taken, checkPresetName("Other", false, saved, renaming = mine))
-        assertEquals("other capitals", PresetName.New, checkPresetName("MINE", false, saved, renaming = mine))
+        assertEquals(PresetName.New, checkPresetName("New", listOf("Flat", "Bass"), false, saved))
+        assertEquals(PresetName.Replaces(mine), checkPresetName(" mine ", listOf("Flat", "Bass"), false, saved))
+        assertEquals("the other tab has its own names", PresetName.New, checkPresetName("Mine", listOf("Flat", "Bass"), true, saved))
+        assertEquals(PresetName.Taken, checkPresetName("bass", listOf("Flat", "Bass"), false, saved))
+        assertEquals("renaming never replaces", PresetName.Taken, checkPresetName("Other", listOf("Flat", "Bass"), false, saved, renaming = mine))
+        assertEquals("other capitals", PresetName.New, checkPresetName("MINE", listOf("Flat", "Bass"), false, saved, renaming = mine))
     }
 
     @Test fun `a knob turns with the finger, on every side and past the seam`() {

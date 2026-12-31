@@ -158,4 +158,102 @@
     <string name="lrclib_no_answer">Couldn\'t get an answer from LRCLIB.</string>
     <!-- %1$s is a number of seconds -->
     <string name="lrclib_busy">LRCLIB is getting too many requests. Try again in %1$s s.</string>
+
+    <!-- The sheet with the options for a download. In "folders" texts %1$s is 2 or more, in the others it's the name of a folder -->
+    <string name="save_to">Save to</string>
+    <string name="choose_folder_first">Choose a folder first</string>
+    <string name="choose_songs_first">Choose songs first</string>
+    <string name="choose_videos_first">Choose videos first</string>
+    <string name="download_to">Download to %1$s</string>
+    <string name="download_to_folders">Download to %1$s folders</string>
+    <!-- While it looks for songs that the folder already has -->
+    <string name="checking_folder">Checking %1$s…</string>
+    <string name="checking_folders">Checking %1$s folders…</string>
+    <string name="keep_linked_to">Keep linked to %1$s</string>
+    <string name="keep_linked_to_folders">Keep linked to %1$s folders</string>
+    <string name="keep_linked_text">Sync downloads songs added later</string>
+    <!-- Why a playlist can't be linked to a folder -->
+    <string name="link_whole_playlist">Only a whole playlist can be linked</string>
+    <string name="link_no_playlist">Not a playlist, so it can\'t be linked</string>
+    <string name="link_mix">YouTube Mixes can\'t be linked</string>
+    <string name="link_private_mode">Can\'t be linked in private mode</string>
+    <string name="link_impossible">This playlist can\'t be linked</string>
+    <string name="looking_up_link">Looking up link…</string>
+    <string name="looking_up">Looking up…</string>
+    <string name="lrclib_has_lyrics">LRCLIB has lyrics for this song</string>
+    <string name="no_lyrics_for_song">No lyrics found for this song</string>
+    <string name="could_not_check_for_lyrics">Couldn\'t check for lyrics</string>
+    <string name="saved_commands">Saved commands</string>
+    <!-- Read aloud for screen readers: what a tap does -->
+    <string name="choose">Choose</string>
+    <!-- Two times, such as 0:30 and 2:00 -->
+    <string name="download_part">Download only a part</string>
+    <string name="part_from">From</string>
+    <string name="part_to">To</string>
+    <plurals name="items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <string name="cut_out_sponsors">Cut out sponsors (SponsorBlock)</string>
+    <string name="get_lyrics_lrclib">Get lyrics (LRCLIB)</string>
+    <string name="quality_kbps">Quality (kbps)</string>
+    <!-- The highest resolution -->
+    <string name="quality_best">Best</string>
+
+    <!-- Choosing the songs of a playlist -->
+    <string name="songs">Songs</string>
+    <string name="videos">Videos</string>
+    <string name="choose_songs">Choose songs</string>
+    <string name="choose_videos">Choose videos</string>
+    <!-- %1$s is the title of the playlist -->
+    <string name="search_in">Search %1$s</string>
+    <string name="songs_stay_chosen">The songs you had chosen before stay chosen.</string>
+    <string name="videos_stay_chosen">The videos you had chosen before stay chosen.</string>
+    <string name="keep_choosing">Keep choosing</string>
+    <!-- The songs that a search found. %1$s is 2 or more -->
+    <string name="select_this">Select this one</string>
+    <string name="select_these">Select these %1$s</string>
+    <string name="close_list">Close the list</string>
+    <string name="has_lyrics">Has lyrics</string>
+    <!-- In lower case, because they follow the number of chosen songs after a dot: 3 of 12 · 2 with lyrics, 1 not checked -->
+    <string name="checking_lyrics">checking lyrics %1$s of %2$s</string>
+    <string name="could_not_check_lyrics">couldn\'t check lyrics</string>
+    <string name="none_with_lyrics">none with lyrics</string>
+    <plurals name="songs_with_lyrics">
+        <item quantity="one">%1$s with lyrics</item>
+        <item quantity="other">%1$s with lyrics</item>
+    </plurals>
+    <plurals name="songs_not_checked">
+        <item quantity="one">%1$s not checked</item>
+        <item quantity="other">%1$s not checked</item>
+    </plurals>
+
+    <!-- Songs that look like files in the folder %1$s -->
+    <string name="already_in_folder">Already in %1$s?</string>
+    <plurals name="songs_already_there">
+        <item quantity="one">%1$s song is already there.</item>
+        <item quantity="other">%1$s songs are already there.</item>
+    </plurals>
+    <string name="similar_songs_text">These look like songs you have. Uncheck any that are different, and they\'ll be downloaded.</string>
+    <string name="similar_file">File: %1$s</string>
+
+    <!-- What a download will save. In lower case, because they follow others after a dot or a plus: 1080p · H.264 + 2 audio tracks · about 15 MB -->
+    <string name="size_about">about %1$s</string>
+    <plurals name="audio_tracks">
+        <item quantity="one">%1$s audio track</item>
+        <item quantity="other">%1$s audio tracks</item>
+    </plurals>
+    <string name="video_sound">sound</string>
+    <string name="with_sound">with sound</string>
+    <!-- The format that a song is converted from -->
+    <string name="converted_from">from %1$s</string>
+    <string name="quality_custom">By your custom format or sorting</string>
+    <string name="quality_suggested">The best there is</string>
+    <string name="suggested">Suggested</string>
+    <string name="sound">Sound</string>
+    <string name="video_has_sound">The chosen video comes with its own sound</string>
+    <string name="video_surround_text">If the video has surround sound, that is saved</string>
+    <string name="surround">Surround</string>
+    <!-- YouTube evens out the volume of these -->
+    <string name="stable_volume">Stable volume</string>
 </resources>

@@ -29,7 +29,7 @@ class SongDetailsTest {
     }
 
     private val all = mapOf(
-        Tag.Title to "One", Tag.Track to "3 of 12", Tag.Disc to "1 of 2", Tag.Year to "2005", Tag.Genre to "Rock",
+        Tag.Title to "One", Tag.Track to "3/12", Tag.Disc to "1/2", Tag.Year to "2005", Tag.Genre to "Rock",
         Tag.Artist to "Someone", Tag.Album to "An album", Tag.AlbumArtist to "Everyone", Tag.Composer to "Nobody",
         Tag.Comment to "https://example.com/one", Tag.Description to "Longer text\nhttps://example.com/two", Tag.Lyrics to "La la\nla",
     )

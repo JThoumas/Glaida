@@ -14,7 +14,7 @@ internal object TagForm {
 
     /** What the fields show at first: what all of [songs] have, or null where they differ. */
     fun start(songs: List<Map<Tag, String>>): Map<Tag, String?> = fields(songs.size).associateWith { tag ->
-        songs.map { s -> s[tag].orEmpty().let { if (isNumber(tag)) it.replace(" of ", "/") else it } }.distinct().singleOrNull()
+        songs.map { it[tag].orEmpty() }.distinct().singleOrNull()
     }
 
     /** What to save of the [typed] texts. A field where the songs differ stays as it is while it's empty. */

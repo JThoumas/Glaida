@@ -13,6 +13,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import app.glaida.R
 import app.glaida.data.P
 import app.glaida.data.SongOrder
 import app.glaida.data.SongSort
@@ -34,26 +35,26 @@ internal fun FolderViewSheet(order: SongOrder, onSort: (SongSort) -> Unit, onDis
             verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
         ) {
             Column {
-                Text("View options", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.view_options), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Applies to all folders",
+                    stringResource(R.string.view_options_text),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Column {
-                ChipSection("Sort by", SongSort.entries.map { it to stringResource(it.label) }, order.sort, onSort)
+                ChipSection(stringResource(R.string.sort_by), SongSort.entries.map { it to stringResource(it.label) }, order.sort, onSort)
                 if (custom) Text(
-                    "Only this folder. Hold a song, then drag its handle.",
+                    stringResource(R.string.custom_order_text),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SwitchLine("Reverse order", order.reverse, enabled = !custom) { st.set(P.songSortReverse, it) }
+                SwitchLine(stringResource(R.string.reverse_order), order.reverse, enabled = !custom) { st.set(P.songSortReverse, it) }
             }
             Column {
-                Text("Layout", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                SwitchLine("Small title bar", st[P.compactHeader]) { st.set(P.compactHeader, it) }
-                SwitchLine("Hide artist and length", st[P.titlesOnly]) { st.set(P.titlesOnly, it) }
+                Text(stringResource(R.string.layout), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                SwitchLine(stringResource(R.string.small_title_bar), st[P.compactHeader]) { st.set(P.compactHeader, it) }
+                SwitchLine(stringResource(R.string.hide_artist_and_length), st[P.titlesOnly]) { st.set(P.titlesOnly, it) }
             }
-            ChipSection("View", SongView.entries.map { it to stringResource(it.label) }, SongView.of(st[P.songView])) { st.set(P.songView, it.id) }
+            ChipSection(stringResource(R.string.view), SongView.entries.map { it to stringResource(it.label) }, SongView.of(st[P.songView])) { st.set(P.songView, it.id) }
         }
     }
 }

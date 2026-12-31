@@ -66,6 +66,7 @@ import app.glaida.data.P
 import app.glaida.data.Storage
 import app.glaida.data.UiText
 import app.glaida.data.db.Destination
+import app.glaida.data.string
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
@@ -171,7 +172,7 @@ fun Onboarding(onDone: () -> Unit) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(d.name, style = MaterialTheme.typography.titleMedium)
-                                            Text(Storage.display(d.path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(Storage.display(d.path).string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                         IconButton({ own.removeAt(i) }) { Icon(Icons.Rounded.Close, stringResource(R.string.remove)) }
                                     }

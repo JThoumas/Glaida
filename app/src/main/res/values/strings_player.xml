@@ -19,4 +19,124 @@
         <item quantity="other">Added %1$s songs to queue</item>
     </plurals>
     <string name="file_gone">File moved or deleted</string>
+
+    <!-- Read aloud for screen readers: the buttons and bars of the player -->
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_previous">Previous</string>
+    <string name="player_next">Next</string>
+    <string name="player_shuffle">Shuffle</string>
+    <string name="repeat_mode">Repeat mode</string>
+    <string name="song_position">Position in the song</string>
+    <string name="volume">Volume</string>
+    <string name="open_player">Open player</string>
+    <string name="close_player">Close player</string>
+    <string name="minimize_player">Minimize player</string>
+    <string name="song_menu">Song menu</string>
+    <string name="show_lyrics">Show lyrics</string>
+    <!-- What the player says about the song, and what a tap shows next -->
+    <string name="info_queue">Place in the queue</string>
+    <string name="info_next">Next song</string>
+    <string name="show_quality">Show quality</string>
+    <string name="show_folder">Show folder</string>
+    <string name="show_queue_place">Show place in the queue</string>
+    <string name="show_next_song">Show next song</string>
+
+    <!-- Lyrics. LRCLIB is the site they come from -->
+    <string name="play_from_here">Play from here</string>
+    <string name="find_lyrics">Find lyrics</string>
+    <string name="edit_lyrics">Edit lyrics</string>
+    <string name="open_lyrics_app">Open lyrics app</string>
+    <!-- Lyrics with times that follow the song, or without -->
+    <string name="lyrics_timed">Timed</string>
+    <string name="lyrics_plain">Plain</string>
+    <string name="title_and_artist">Title and artist</string>
+    <string name="search">Search</string>
+    <string name="lrclib_nothing">Nothing found on LRCLIB. Try fewer or other words.</string>
+    <string name="use_lyrics">Use these lyrics</string>
+    <string name="not_a_text_file">This isn\'t a text file, or it\'s too large</string>
+    <string name="lrclib_searching">Searching on LRCLIB…</string>
+    <string name="lrclib_found">Found on LRCLIB</string>
+    <string name="other_results">Other results</string>
+    <string name="lyrics_hint">Find the lyrics, paste them here, or choose a .lrc or .txt file. Lines with times, such as [01:23.45], follow the song.</string>
+    <string name="find">Find</string>
+    <string name="nothing_to_paste">There\'s no text to paste</string>
+    <string name="choose_file">Choose file</string>
+    <string name="delete_lyrics">Delete the lyrics?</string>
+    <!-- %1$s is a file -->
+    <string name="delete_lyrics_text">This deletes the file %1$s next to the song.</string>
+
+    <!-- The equalizer. Graphic has ten sliders, Parametric has filters that can be set freely -->
+    <string name="eq_graphic">Graphic</string>
+    <string name="eq_parametric">Parametric</string>
+    <string name="eq_copy_to_parametric">Copy to Parametric</string>
+    <string name="eq_import">Import ParametricEQ.txt</string>
+    <string name="more">More</string>
+    <string name="eq_replaced">Your settings were replaced</string>
+    <string name="eq_no_filters">No filters found in this file</string>
+    <!-- The second one can follow the first after a comma -->
+    <plurals name="eq_imported">
+        <item quantity="one">%1$s filter imported</item>
+        <item quantity="other">%1$s filters imported</item>
+    </plurals>
+    <plurals name="eq_not_supported">
+        <item quantity="one">%1$s not supported</item>
+        <item quantity="other">%1$s not supported</item>
+    </plurals>
+    <string name="eq_add_filter">Add filter</string>
+    <string name="eq_remove_filter">Remove filter</string>
+    <string name="eq_filter_removed">Filter removed</string>
+    <!-- Kinds of filters -->
+    <string name="eq_peak">Peak</string>
+    <string name="eq_low_shelf">Low shelf</string>
+    <string name="eq_high_shelf">High shelf</string>
+    <!-- The numbers of a filter -->
+    <string name="eq_frequency">Frequency</string>
+    <string name="eq_gain">Gain</string>
+    <string name="eq_q">Q</string>
+    <string name="eq_q_title">Q (higher is narrower)</string>
+    <string name="eq_preamp">Preamp</string>
+    <string name="eq_automatic">Automatic</string>
+    <!-- Short for Automatic, below a narrow bar -->
+    <string name="eq_auto">Auto</string>
+    <string name="eq_gain_at">Gain at %1$s Hz</string>
+    <!-- Read aloud for screen readers -->
+    <string name="eq_hertz">%1$s hertz</string>
+    <string name="eq_kilohertz">%1$s kilohertz</string>
+    <string name="eq_type_value">Type a value</string>
+    <string name="eq_change_sign">Change the sign</string>
+    <!-- The lowest and the highest number that can be typed -->
+    <string name="eq_range">%1$s to %2$s</string>
+
+    <!-- Presets of the equalizer -->
+    <string name="presets">Presets</string>
+    <string name="search_presets">Search presets and headphones</string>
+    <string name="presets_and_headphones">Presets and headphones</string>
+    <!-- Which presets are shown -->
+    <string name="presets_all">All</string>
+    <string name="presets_mine">Mine</string>
+    <string name="presets_built_in">Built-in</string>
+    <string name="presets_headphones">Headphones</string>
+    <string name="your_headphones">Your headphones</string>
+    <string name="no_own_presets">Presets that you save are shown here.</string>
+    <string name="save_as_preset">Save as preset</string>
+    <string name="save_preset">Save preset</string>
+    <string name="rename_preset">Rename preset</string>
+    <string name="preset_name">Name</string>
+    <string name="preset_name_used">This name is already used</string>
+    <string name="replace">Replace</string>
+    <!-- %1$s is the name of a preset -->
+    <string name="rename_named">Rename %1$s</string>
+    <string name="delete_named">Delete %1$s</string>
+    <!-- %1$s is who measured the headphones -->
+    <string name="preset_by">By %1$s</string>
+    <string name="preset_based_on">Based on %1$s</string>
+    <string name="preset_custom">Custom</string>
+    <string name="preset_flat">Flat</string>
+    <string name="preset_bass">Bass</string>
+    <string name="preset_treble">Treble</string>
+    <string name="preset_vocal">Vocal</string>
+    <string name="preset_loudness">Loudness</string>
+    <string name="opra_text">OPRA is an open directory of equalizer presets for headphones, made by its community.</string>
+    <string name="opra_more">More about OPRA</string>
 </resources>

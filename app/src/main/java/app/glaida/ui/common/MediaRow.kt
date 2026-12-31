@@ -147,8 +147,11 @@ private fun <K : Any> Modifier.cover(playing: Boolean, corner: Dp, selection: Se
     return clip(RoundedCornerShape(corner)).clearAndSetSemantics { if (playing) contentDescription = nowPlaying }.selectable(selection, key, onCover)
 }
 
-private fun <K : Any> Modifier.rowActions(selection: Selection<K>, onCover: () -> Unit, more: List<CustomAccessibilityAction>) =
-    semantics { customActions = if (selection.active) more else listOf(openPlayerAction(onCover)) + more }
+@Composable
+private fun <K : Any> Modifier.rowActions(selection: Selection<K>, onCover: () -> Unit, more: List<CustomAccessibilityAction>): Modifier {
+    val open = openPlayerAction(onCover)
+    return semantics { customActions = if (selection.active) more else listOf(open) + more }
+}
 
 @Composable
 private fun SongTitle(title: String, playing: Boolean, lines: Int, style: TextStyle) = Text(

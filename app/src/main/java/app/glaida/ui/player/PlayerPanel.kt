@@ -65,6 +65,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.dismiss
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import app.glaida.R
 import app.glaida.data.P
 import app.glaida.player.NowPlaying
 import app.glaida.ui.common.LocalSettingsState
@@ -274,12 +276,14 @@ private fun PanelContents(
     state: PlayerOverlayState, lyrics: PlayerOverlayState, flight: CoverFlight, drag: MiniPlayerDrag, sheet: Boolean,
     onMinimize: () -> Unit, onEqualizer: () -> Unit, onMenu: () -> Unit, design: @Composable () -> Unit,
 ) {
+    val title = stringResource(R.string.page_player)
+    val showLyrics = stringResource(R.string.show_lyrics)
     val scope = rememberCoroutineScope()
     val flick = with(LocalDensity.current) { 400.dp.toPx() }
     val modifier = Modifier.fillMaxSize()
         .graphicsLayer { alpha = part(state.progress, 0.3f, 0.8f); compositingStrategy = CompositingStrategy.ModulateAlpha }
         .semantics {
-            paneTitle = "Player"
+            paneTitle = title
             dismiss { scope.launch { state.go(false) }; true }
         }
         .nestedScroll(remember(state, lyrics, drag, flick) { lyricsScroll(lyrics, flick) { drag.hasLyrics && state.settled } })
@@ -287,12 +291,12 @@ private fun PanelContents(
         .windowInsetsPadding(playerInsets(sheet))
     // There's no button for the lyrics. TalkBack, which can't swipe, finds them in the actions of the buttons at the top.
     val action = if (!drag.hasLyrics) Modifier
-    else Modifier.semantics { customActions = listOf(CustomAccessibilityAction("Show lyrics") { scope.launch { lyrics.go(true) }; true }) }
-    val minimize = @Composable { IconButton(onMinimize, action.leavesForLyrics(flight)) { Icon(Icons.Rounded.KeyboardArrowDown, "Minimize player") } }
+    else Modifier.semantics { customActions = listOf(CustomAccessibilityAction(showLyrics) { scope.launch { lyrics.go(true) }; true }) }
+    val minimize = @Composable { IconButton(onMinimize, action.leavesForLyrics(flight)) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.minimize_player)) } }
     // The page with the lyrics has its own two in the same places.
     val stays = Modifier.graphicsLayer { alpha = if (flight.onLyrics) 0f else 1f }
-    val sound = @Composable { IconButton(onEqualizer, stays) { Icon(Icons.Rounded.Equalizer, "Equalizer") } }
-    val more = @Composable { IconButton(onMenu, action.then(stays)) { Icon(Icons.Rounded.MoreVert, "Song menu") } }
+    val sound = @Composable { IconButton(onEqualizer, stays) { Icon(Icons.Rounded.Equalizer, stringResource(R.string.page_equalizer)) } }
+    val more = @Composable { IconButton(onMenu, action.then(stays)) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.song_menu)) } }
     // On its side, the height is what's short.
     if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) Row(modifier) {
         Box(Modifier.fillMaxHeight().padding(4.dp)) { minimize() }

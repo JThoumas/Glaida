@@ -1,5 +1,6 @@
 package app.glaida.ui.player
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.player.eq.EqCurve
 import app.glaida.player.eq.EqProfile
 import app.glaida.player.eq.SimpleEq
@@ -83,11 +86,15 @@ internal fun typedNumber(text: String, range: ClosedFloatingPointRange<Double>):
     text.trim().replace(',', '.').replace('\u2212', '-').toDoubleOrNull()?.takeIf { it in range }
 
 /** A number of a filter that a slider sets: how the way along the slider becomes a value, and how fine the steps are. */
-internal enum class EqNumber(val label: String, val unit: String, val slider: ClosedFloatingPointRange<Double>, val typed: ClosedFloatingPointRange<Double>) {
-    Frequency("Frequency", " Hz", 20.0..20_000.0, EqProfile.MIN_HZ..EqProfile.MAX_HZ),
-    Gain("Gain", " dB", -24.0..24.0, -EqProfile.MAX_DB..EqProfile.MAX_DB),
-    Q("Q (higher is narrower)", "", 0.1..10.0, EqProfile.MIN_Q..EqProfile.MAX_Q),
-    Preamp("Preamp", " dB", -24.0..24.0, -EqProfile.MAX_DB..EqProfile.MAX_DB);
+internal enum class EqNumber(
+    @StringRes val label: Int, val unit: String, val slider: ClosedFloatingPointRange<Double>, val typed: ClosedFloatingPointRange<Double>,
+    /** The [label], with more about it if there's room. */
+    @StringRes val title: Int = label,
+) {
+    Frequency(R.string.eq_frequency, " Hz", 20.0..20_000.0, EqProfile.MIN_HZ..EqProfile.MAX_HZ),
+    Gain(R.string.eq_gain, " dB", -24.0..24.0, -EqProfile.MAX_DB..EqProfile.MAX_DB),
+    Q(R.string.eq_q, "", 0.1..10.0, EqProfile.MIN_Q..EqProfile.MAX_Q, R.string.eq_q_title),
+    Preamp(R.string.eq_preamp, " dB", -24.0..24.0, -EqProfile.MAX_DB..EqProfile.MAX_DB);
 
     val signed get() = slider.start < 0
     fun text(value: Double) = (if (signed) signedNumber(value) else plainNumber(value)) + unit
@@ -189,6 +196,7 @@ internal fun GainBar(
     label: String, spoken: String, db: Double, limit: Double, on: Boolean, modifier: Modifier = Modifier, note: String? = null,
     color: Color = MaterialTheme.colorScheme.primary, onType: () -> Unit, onChange: (Double) -> Unit, onDone: () -> Unit,
 ) {
+    val type = stringResource(R.string.eq_type_value)
     var length by remember { mutableDoubleStateOf(1.0) }
     var finger by remember { mutableDoubleStateOf(0.0) }
     fun snap(value: Double) = (value.coerceIn(-limit, limit) * 2).roundToInt() / 2.0
@@ -211,7 +219,7 @@ internal fun GainBar(
                     val new = snap(target.toDouble())
                     if (new == db) false else { onChange(new); onDone(); true }
                 }
-                onClick("Type a value") { onType(); true }
+                onClick(type) { onType(); true }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -249,6 +257,8 @@ private const val TURN = 270f
 @Composable
 internal fun Knob(kind: EqNumber, value: Double, color: Color, on: Boolean, modifier: Modifier = Modifier, onChange: (Double) -> Unit, onDone: () -> Unit) {
     var typing by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(kind.title)
+    val type = stringResource(R.string.eq_type_value)
     val now by rememberUpdatedState(value)
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
@@ -256,14 +266,14 @@ internal fun Knob(kind: EqNumber, value: Double, color: Color, on: Boolean, modi
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     Column(
         modifier.clearAndSetSemantics {
-            contentDescription = kind.label
+            contentDescription = title
             stateDescription = kind.text(value)
             progressBarRangeInfo = ProgressBarRangeInfo(kind.place(value), 0f..1f, 29)
             setProgress { target ->
                 val new = kind.at(target.coerceIn(0f, 1f))
                 if (new == value) false else { onChange(new); onDone(); true }
             }
-            onClick("Type a value") { typing = true; true }
+            onClick(type) { typing = true; true }
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -286,7 +296,7 @@ internal fun Knob(kind: EqNumber, value: Double, color: Color, on: Boolean, modi
             drawCircle(fill, 4.dp.toPx(), center + Offset((cos(way) * far).toFloat(), (sin(way) * far).toFloat()))
         }
         Column(Modifier.clickable { typing = true }.padding(horizontal = Dimens.Inner, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(kind.label.substringBefore(" ("), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(kind.label), style = MaterialTheme.typography.labelMedium)
             Text(kind.text(value), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
@@ -307,11 +317,12 @@ internal fun Modifier.focusedFirst(): Modifier {
 /** For typing a number of a filter. With [onAutomatic] there's also a button to go back to the automatic value. */
 @Composable
 internal fun NumberDialog(
-    kind: EqNumber, value: Double, title: String = kind.label, range: ClosedFloatingPointRange<Double> = kind.typed, onAutomatic: (() -> Unit)? = null,
+    kind: EqNumber, value: Double, title: String = stringResource(kind.title), range: ClosedFloatingPointRange<Double> = kind.typed, onAutomatic: (() -> Unit)? = null,
     onDismiss: () -> Unit, onSave: (Double) -> Unit,
 ) {
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(selected(plainNumber(value))) }
     val number = typedNumber(field.text, range)
+    val changeSign = stringResource(R.string.eq_change_sign)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -319,21 +330,21 @@ internal fun NumberDialog(
             OutlinedTextField(
                 field, { if (it.text.length <= 12) field = it }, Modifier.focusedFirst(), singleLine = true, isError = number == null,
                 suffix = if (kind.unit.isEmpty()) null else ({ Text(kind.unit.trim()) }),
-                supportingText = { Text("${plainNumber(range.start)} to ${plainNumber(range.endInclusive)}") },
+                supportingText = { Text(stringResource(R.string.eq_range, plainNumber(range.start), plainNumber(range.endInclusive))) },
                 // Some keyboards for numbers have no minus.
                 trailingIcon = if (!kind.signed) null else ({
                     TextButton({
                         val new = if (field.text.startsWith("-")) field.text.drop(1) else "-${field.text}"
                         field = TextFieldValue(new, TextRange(new.length))
-                    }, Modifier.semantics { contentDescription = "Change the sign" }) { Text("+/\u2212") }
+                    }, Modifier.semantics { contentDescription = changeSign }) { Text("+/\u2212") }
                 }),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         },
-        confirmButton = { TextButton({ number?.let(onSave) }, enabled = number != null) { Text("Save") } },
+        confirmButton = { TextButton({ number?.let(onSave) }, enabled = number != null) { Text(stringResource(R.string.save)) } },
         dismissButton = {
-            if (onAutomatic != null) TextButton(onAutomatic) { Text("Automatic") }
-            TextButton(onDismiss) { Text("Cancel") }
+            if (onAutomatic != null) TextButton(onAutomatic) { Text(stringResource(R.string.eq_automatic)) }
+            TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

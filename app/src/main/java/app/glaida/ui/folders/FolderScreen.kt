@@ -43,9 +43,12 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.P
@@ -54,6 +57,7 @@ import app.glaida.data.SongSort
 import app.glaida.data.SongView
 import app.glaida.data.Storage
 import app.glaida.data.db.FolderOrder
+import app.glaida.data.string
 import app.glaida.download.Target
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
@@ -66,7 +70,6 @@ import app.glaida.ui.common.Selection
 import app.glaida.ui.common.TaskCard
 import app.glaida.ui.common.bar
 import app.glaida.ui.common.dragSelect
-import app.glaida.ui.common.count
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.common.openFile
 import app.glaida.ui.common.rememberSelection
@@ -95,6 +98,8 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
     val folder = folders?.firstOrNull { it.id == id }
     val now by player.state.collectAsState()
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
 
     var version by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
@@ -178,9 +183,9 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
             if (links.isNotEmpty()) SyncButton(links, tasks)
             // With nothing to list yet, it goes straight to linking one.
             IconButton({ if (links.isEmpty()) askLink = true else showLinks = true }, enabled = linked != null) {
-                Icon(Icons.AutoMirrored.Rounded.QueueMusic, if (links.isEmpty()) "Link playlist" else "Linked playlists")
+                Icon(Icons.AutoMirrored.Rounded.QueueMusic, if (links.isEmpty()) stringResource(R.string.link_playlist) else stringResource(R.string.linked_playlists))
             }
-            IconButton({ showView = true }) { Icon(Icons.Rounded.MoreVert, "View options") }
+            IconButton({ showView = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.view_options)) }
         },
         selection = selection.bar(
             paths, panel = { SelectionPanel(files.orEmpty().filter { it.path in selection }, now.path, onDone = selection::clear) },
@@ -209,7 +214,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
             ) {
                 item(span = wide) {
                     Text(
-                        folder?.let { Storage.display(it.path) + (list?.let { l -> "  ·  " + count(l.size, "file") } ?: "") }.orEmpty(),
+                        folder?.let { Storage.display(it.path).string() + (list?.let { l -> "  ·  " + pluralStringResource(R.plurals.files, l.size, l.size) } ?: "") }.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = gutter, vertical = Dimens.Inner),
                     )
@@ -219,7 +224,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
                 }
                 if (list != null && list.isEmpty()) item(span = wide) {
                     Column(Modifier.padding(horizontal = gutter)) {
-                        EmptyState("No audio or video files here yet.", icon = Icons.Rounded.Folder)
+                        EmptyState(stringResource(R.string.folder_empty), icon = Icons.Rounded.Folder)
                     }
                 }
                 itemsIndexed(list.orEmpty(), key = { _, f -> f.path }) { i, f ->
@@ -231,8 +236,8 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
                             lifted = dragging,
                             handle = if (custom && selecting) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
                             actions = if (!custom) emptyList() else listOfNotNull(
-                                if (i > 0) CustomAccessibilityAction("Move up") { swap(i, i - 1); saveOrder(); true } else null,
-                                if (i < list.orEmpty().lastIndex) CustomAccessibilityAction("Move down") { swap(i, i + 1); saveOrder(); true } else null,
+                                if (i > 0) CustomAccessibilityAction(moveUp) { swap(i, i - 1); saveOrder(); true } else null,
+                                if (i < list.orEmpty().lastIndex) CustomAccessibilityAction(moveDown) { swap(i, i + 1); saveOrder(); true } else null,
                             ),
                         )
                     }
@@ -273,9 +278,9 @@ private fun Song(
     val info by produceState(MediaInfo.peek(f), f, MediaInfo.version(f.path)) { value = MediaInfo.load(ctx, f) }
     val video = MediaFiles.isVideo(f.name)
     val title = info?.title ?: MediaFiles.baseName(f.name)
-    val parts = listOfNotNull(info?.artist, info?.durationMs?.takeIf { it > 0 }?.let { formatDuration(it / 1000) }, "Video".takeIf { video })
+    val parts = listOfNotNull(info?.artist, info?.durationMs?.takeIf { it > 0 }?.let { formatDuration(it / 1000) }, stringResource(R.string.video).takeIf { video })
     val line = if (titleOnly) null else parts.joinToString("  ·  ").ifEmpty { null }
-    val open = @Composable { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open in video player") }
+    val open = @Composable { Icon(Icons.AutoMirrored.Rounded.OpenInNew, stringResource(R.string.open_in_video_player)) }
     // A button, because it keeps the press to itself. TalkBack has the song's "Move up" and "Move down" instead.
     val grip = handle?.clearAndSetSemantics {}
     val gripIcon = @Composable { Icon(Icons.Rounded.DragHandle, null) }

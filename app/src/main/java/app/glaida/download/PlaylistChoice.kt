@@ -38,9 +38,9 @@ internal object PlaylistChoice {
         return out.joinToString(",") { if (it.first == it.last) "${it.first}" else "${it.first}-${it.last}" }
     }
 
-    /** The [entries] with all the words of [query] in their title or uploader. */
-    fun search(entries: List<PlaylistEntry>, query: String): List<PlaylistEntry> {
+    /** The [entries] with all the words of [query] in their uploader or their title, which [title] gives as it's shown. */
+    fun search(entries: List<PlaylistEntry>, query: String, title: (PlaylistEntry) -> String = { it.title }): List<PlaylistEntry> {
         val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        return entries.filter { e -> words.all { w -> e.title.contains(w, ignoreCase = true) || e.uploader?.contains(w, ignoreCase = true) == true } }
+        return entries.filter { e -> words.all { w -> title(e).contains(w, ignoreCase = true) || e.uploader?.contains(w, ignoreCase = true) == true } }
     }
 }

@@ -38,9 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import app.glaida.R
 import app.glaida.data.MediaInfo
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.data.deleteSongs
+import app.glaida.data.string
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
@@ -103,16 +108,16 @@ fun HistoryScreen() {
     val entries = remember(all, folders, query, filter, today, titles) {
         fun tag(e: HistoryEntry) = e.path?.let { MediaInfo.peek(File(it))?.title }
         val list = HistoryList.filter(all ?: return@remember null, filter, folders ?: return@remember null, today, ZoneId.systemDefault())
-        HistoryList.sort(HistoryList.search(list, query) { listOf(directory(it), tag(it)) }, filter.sort, filter.reverse) { tag(it) ?: it.title }
+        HistoryList.sort(HistoryList.search(list, query) { listOf(directory(it).text(ctx), tag(it)) }, filter.sort, filter.reverse) { tag(it) ?: it.title }
     }
     val keys = remember(entries) { entries?.map { it.key } }
     fun selected() = entries.orEmpty().filter { it.key in selection }
 
     PageFrame(
-        "History", onBack = null,
+        stringResource(R.string.tab_history), onBack = null,
         selection = selection.bar(keys) {
-            IconButton({ scope.launch { shareFiles(ctx, selected().mapNotNull { it.path?.let(::File) }) } }) { Icon(Icons.Rounded.Share, "Share") }
-            IconButton({ deleting = selected() }) { Icon(Icons.Rounded.Delete, "Delete") }
+            IconButton({ scope.launch { shareFiles(ctx, selected().mapNotNull { it.path?.let(::File) }) } }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
+            IconButton({ deleting = selected() }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
         },
     ) { pad ->
         val list = rememberLazyListState()
@@ -121,15 +126,15 @@ fun HistoryScreen() {
                 Column(Modifier.padding(horizontal = Dimens.Gutter), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                     OutlinedTextField(
                         query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.extraLarge,
-                        placeholder = { Text("Search history") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                        placeholder = { Text(stringResource(R.string.history_search)) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ChipChoice(
-                            listOf(Source.Downloaded to "Downloaded", Source.Played to "Played", null to "All"), source, { source = it },
+                            listOf(Source.Downloaded to stringResource(R.string.history_downloaded), Source.Played to stringResource(R.string.history_played), null to stringResource(R.string.history_all)), source, { source = it },
                             Modifier.weight(1f),
                         )
                         IconButton({ filtering = true }) {
-                            BadgedBox({ if (filter.on) Badge() }) { Icon(Icons.Rounded.FilterList, if (filter.on) "Filter, on" else "Filter") }
+                            BadgedBox({ if (filter.on) Badge() }) { Icon(Icons.Rounded.FilterList, if (filter.on) stringResource(R.string.filter_on) else stringResource(R.string.filter)) }
                         }
                     }
                 }
@@ -137,10 +142,10 @@ fun HistoryScreen() {
             if (entries != null && entries.isEmpty()) item("empty") {
                 EmptyState(
                     when {
-                        !all.isNullOrEmpty() -> "No matches."
-                        source == Source.Played -> "Nothing here yet. Songs you play show up in this list."
-                        source == Source.Downloaded -> "Nothing here yet. Finished downloads show up in this list."
-                        else -> "Nothing here yet. What you download or play shows up in this list."
+                        !all.isNullOrEmpty() -> stringResource(R.string.no_matches)
+                        source == Source.Played -> stringResource(R.string.history_empty_played)
+                        source == Source.Downloaded -> stringResource(R.string.history_empty_downloaded)
+                        else -> stringResource(R.string.history_empty)
                     },
                     Modifier.padding(horizontal = Dimens.Gutter),
                 )
@@ -174,15 +179,15 @@ private fun HistoryRow(e: HistoryEntry, playing: Boolean, selection: Selection<S
     val info = rememberFileInfo(e.path)
     MediaRow(
         e.path, info?.title ?: e.title,
-        "${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(e.at))}  ·  ${directory(e)}", e.video, playing, selection, e.key,
+        "${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(e.at))}  ·  ${directory(e).string()}", e.video, playing, selection, e.key,
         onClick = { if (e.video && file != null && exists) openFile(ctx, file) else play(e.path, false) },
         onCover = { play(e.path, true) },
-        coverUrl = e.downloads.firstOrNull()?.thumbnail, problem = if (exists) null else "File moved or deleted",
+        coverUrl = e.downloads.firstOrNull()?.thumbnail, problem = if (exists) null else stringResource(R.string.file_gone),
     )
 }
 
-private fun directory(e: HistoryEntry): String =
-    e.path?.let { File(it).parent }?.let(Storage::display) ?: e.downloads.firstOrNull()?.destinationName.orEmpty()
+private fun directory(e: HistoryEntry): UiText =
+    e.path?.let { File(it).parent }?.let(Storage::display) ?: UiText.Plain(e.downloads.firstOrNull()?.destinationName.orEmpty())
 
 /** Asks whether to forget [count] entries or delete their files too. [title] is that of the first one. */
 @Composable
@@ -190,18 +195,18 @@ fun DeleteDialog(count: Int, title: String, onDismiss: () -> Unit, onForget: () 
     val one = count == 1
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (one) "Delete “$title”?" else "Delete $count files?") },
+        title = { Text(if (one) stringResource(R.string.delete_file, title) else pluralStringResource(R.plurals.delete_files, count, count)) },
         text = {
             Text(
-                if (one) "Remove it from history only, or delete the file from your device too?"
-                else "Remove them from history only, or delete the files from your device too?",
+                if (one) stringResource(R.string.history_delete_file_text)
+                else stringResource(R.string.history_delete_files_text),
             )
         },
-        confirmButton = { TextButton({ onDelete(); onDismiss() }) { Text(if (one) "Delete file" else "Delete files") } },
+        confirmButton = { TextButton({ onDelete(); onDismiss() }) { Text(if (one) stringResource(R.string.delete_file_button) else stringResource(R.string.delete_files_button)) } },
         dismissButton = {
             Row {
-                TextButton({ onForget(); onDismiss() }) { Text("History only") }
-                TextButton(onDismiss) { Text("Cancel") }
+                TextButton({ onForget(); onDismiss() }) { Text(stringResource(R.string.history_only)) }
+                TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
             }
         },
     )

@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,8 +74,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.glaida.R
 import app.glaida.data.P
+import app.glaida.data.UiText
 import app.glaida.data.db.EqPreset
+import app.glaida.data.string
 import app.glaida.player.eq.EqBand
 import app.glaida.player.eq.EqBandType
 import app.glaida.player.eq.EqCurve
@@ -85,12 +89,11 @@ import app.glaida.player.eq.SimpleEq
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
-import app.glaida.ui.common.count
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val bandTypes = listOf(EqBandType.PEAK to "Peak", EqBandType.LOW_SHELF to "Low shelf", EqBandType.HIGH_SHELF to "High shelf")
+private val bandTypes = listOf(EqBandType.PEAK to R.string.eq_peak, EqBandType.LOW_SHELF to R.string.eq_low_shelf, EqBandType.HIGH_SHELF to R.string.eq_high_shelf)
 
 /**
  * The equalizer. A dialog as large as the screen, because it also opens over the player. A change is heard and saved when the
@@ -120,34 +123,38 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
     }
 
     /** For changing everything on a tab at once. Can be undone if that would lose something that isn't saved. */
-    fun replace(new: EqSetup, message: String? = null) {
+    fun replace(new: EqSetup, message: UiText? = null) {
         val old = setup
         val before = old.copy(advanced = new.advanced)
         val lost = before.profile != new.profile && before.presetName(saved.orEmpty()) == null
         save(new)
-        if (lost) scope.launch { if (snackbar.showSnackbar(message ?: "Your settings were replaced", "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) save(old) }
-        else if (message != null) scope.launch { snackbar.showSnackbar(message) }
+        if (lost) scope.launch { if (snackbar.showSnackbar((message ?: UiText(R.string.eq_replaced)).text(ctx), UiText(R.string.undo).text(ctx), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) save(old) }
+        else if (message != null) scope.launch { snackbar.showSnackbar(message.text(ctx)) }
     }
 
     val picker = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val result = read(ctx, uri)
-            if (result == null) snackbar.showSnackbar("No filters found in this file")
+            if (result == null) snackbar.showSnackbar(UiText(R.string.eq_no_filters).text(ctx))
             else replace(
                 setup.copy(advanced = true, own = result.profile),
-                "${count(result.profile.bands.size, "filter")} imported" + if (result.skipped > 0) ", ${result.skipped} not supported" else "",
+                UiText.joined(
+                    UiText.count(R.plurals.eq_imported, result.profile.bands.size),
+                    if (result.skipped > 0) UiText.count(R.plurals.eq_not_supported, result.skipped) else null, separator = ", ",
+                ),
             )
         }
     }
 
+    val title = stringResource(R.string.page_equalizer)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    { Text("Equalizer") },
-                    navigationIcon = { IconButton(onDismiss) { Icon(Icons.Rounded.Close, "Close") } },
-                    actions = { Switch(on, { st.set(P.eqOn, it) }, Modifier.padding(end = Dimens.Gutter).semantics { contentDescription = "Equalizer" }) },
+                    { Text(title) },
+                    navigationIcon = { IconButton(onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } },
+                    actions = { Switch(on, { st.set(P.eqOn, it) }, Modifier.padding(end = Dimens.Gutter).semantics { contentDescription = title }) },
                 )
             },
             // Above the button for presets.
@@ -155,9 +162,9 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
         ) { pad ->
             val tabs = @Composable {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf("Graphic", "Parametric").forEachIndexed { i, name ->
+                    listOf(R.string.eq_graphic, R.string.eq_parametric).forEachIndexed { i, name ->
                         val advanced = i == 1
-                        SegmentedButton(setup.advanced == advanced, { save(setup.copy(advanced = advanced), turnOn = false) }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
+                        SegmentedButton(setup.advanced == advanced, { save(setup.copy(advanced = advanced), turnOn = false) }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(name)) }
                     }
                 }
             }
@@ -169,7 +176,7 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
                         onRemove = { i ->
                             val old = setup
                             save(setup.copy(own = setup.own.copy(bands = setup.own.bands.filterIndexed { n, _ -> n != i })))
-                            scope.launch { if (snackbar.showSnackbar("Filter removed", "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) save(old) }
+                            scope.launch { if (snackbar.showSnackbar(UiText(R.string.eq_filter_removed).text(ctx), UiText(R.string.undo).text(ctx), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) save(old) }
                         },
                     ) else Sliders(setup.simple, on, onShow = { setup = setup.copy(simple = it) }, onDone = { save(setup) })
                 }
@@ -222,7 +229,7 @@ private suspend fun read(ctx: Context, uri: Uri): ParametricEqFile.Result? = wit
 private fun PresetLine(setup: EqSetup, saved: List<EqPreset>?, onChoose: () -> Unit, onSave: () -> Unit, onReset: () -> Unit, onCopy: () -> Unit, onImport: () -> Unit) {
     val heard = setup.heardHeadphone
     // Empty for the moment until the saved ones are read, instead of a wrong name.
-    val name = if (saved == null) "" else setup.presetName(saved) ?: "Custom"
+    val name = if (saved == null) "" else (setup.presetName(saved) ?: UiText(R.string.preset_custom)).string()
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(vertical = Dimens.Gap), verticalAlignment = Alignment.CenterVertically) {
         Surface(onChoose, Modifier.weight(1f), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -232,7 +239,7 @@ private fun PresetLine(setup: EqSetup, saved: List<EqPreset>?, onChoose: () -> U
                     Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                     Text(
                         // The sliders only come close to a preset for headphones.
-                        if (heard == null) "Presets and headphones" else (if (setup.advanced) "By " else "Based on ") + "${heard.author} · ${heard.details}",
+                        if (heard == null) stringResource(R.string.presets_and_headphones) else stringResource(if (setup.advanced) R.string.preset_by else R.string.preset_based_on, "${heard.author} · ${heard.details}"),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -240,13 +247,13 @@ private fun PresetLine(setup: EqSetup, saved: List<EqPreset>?, onChoose: () -> U
             }
         }
         val unsaved = saved != null && (setup.presetName(saved) == null || heard != null && heard == setup.unsavedHeadphone(saved))
-        IconButton(onSave, enabled = unsaved) { Icon(Icons.Rounded.Save, "Save as preset") }
+        IconButton(onSave, enabled = unsaved) { Icon(Icons.Rounded.Save, stringResource(R.string.save_as_preset)) }
         Box {
-            IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
+            IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem({ Text("Reset") }, { menu = false; onReset() })
-                if (!setup.advanced) DropdownMenuItem({ Text("Copy to Parametric") }, { menu = false; onCopy() }, enabled = setup.simple != SimpleEq.FLAT)
-                DropdownMenuItem({ Text("Import ParametricEQ.txt") }, { menu = false; onImport() })
+                DropdownMenuItem({ Text(stringResource(R.string.reset)) }, { menu = false; onReset() })
+                if (!setup.advanced) DropdownMenuItem({ Text(stringResource(R.string.eq_copy_to_parametric)) }, { menu = false; onCopy() }, enabled = setup.simple != SimpleEq.FLAT)
+                DropdownMenuItem({ Text(stringResource(R.string.eq_import)) }, { menu = false; onImport() })
             }
         }
     }
@@ -260,7 +267,7 @@ private fun PreampBar(profile: EqProfile, on: Boolean, onShow: (EqProfile) -> Un
     // Without a minus in front of zero.
     val value = remember(profile) { Math.round(EqCurve(profile).preamp * 10) / 10.0 + 0.0 }
     GainBar(
-        "Preamp", "Preamp", value, 24.0, on, Modifier.width(56.dp).fillMaxHeight(), note = if (automatic) "Auto" else null,
+        stringResource(R.string.eq_preamp), stringResource(R.string.eq_preamp), value, 24.0, on, Modifier.width(56.dp).fillMaxHeight(), note = if (automatic) stringResource(R.string.eq_auto) else null,
         color = MaterialTheme.colorScheme.tertiary, onType = { typing = true }, onChange = { onShow(profile.copy(preamp = it)) }, onDone = onDone,
     )
     if (typing) NumberDialog(
@@ -280,14 +287,14 @@ private fun Sliders(profile: EqProfile, on: Boolean, onShow: (EqProfile) -> Unit
             profile.bands.forEachIndexed { i, band ->
                 val label = SimpleEq.LABELS[i]
                 GainBar(
-                    label, if (label.endsWith("k")) "${label.dropLast(1)} kilohertz" else "$label hertz", band.db, SimpleEq.MAX_DB, on, Modifier.width(wide).fillMaxHeight(),
+                    label, if (label.endsWith("k")) stringResource(R.string.eq_kilohertz, label.dropLast(1)) else stringResource(R.string.eq_hertz, label), band.db, SimpleEq.MAX_DB, on, Modifier.width(wide).fillMaxHeight(),
                     onType = { typing = i }, onChange = { onShow(with(i, it)) }, onDone = onDone,
                 )
             }
         }
     }
     if (typing >= 0) NumberDialog(
-        EqNumber.Gain, profile.bands[typing].db, "Gain at ${SimpleEq.LABELS[typing]} Hz", -SimpleEq.MAX_DB..SimpleEq.MAX_DB, onDismiss = { typing = -1 },
+        EqNumber.Gain, profile.bands[typing].db, stringResource(R.string.eq_gain_at, SimpleEq.LABELS[typing]), -SimpleEq.MAX_DB..SimpleEq.MAX_DB, onDismiss = { typing = -1 },
     ) { onShow(with(typing, SimpleEq.snap(it))); typing = -1; onDone() }
 }
 
@@ -312,7 +319,7 @@ private fun Filters(profile: EqProfile, on: Boolean, onShow: (EqProfile) -> Unit
             ) {
                 Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Add filter", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.eq_add_filter), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -333,22 +340,22 @@ private fun FilterCard(band: EqBand, color: Color, on: Boolean, onRemove: () -> 
                 Box(Modifier.weight(1f)) {
                     TextButton({ kinds = true }) {
                         SmallCurve(shape(band.type), Modifier.size(32.dp, 20.dp), color)
-                        Text(bandTypes.first { it.first == band.type }.second, Modifier.padding(start = Dimens.Inner), maxLines = 1)
+                        Text(stringResource(bandTypes.first { it.first == band.type }.second), Modifier.padding(start = Dimens.Inner), maxLines = 1)
                     }
                     DropdownMenu(kinds, { kinds = false }) {
                         bandTypes.forEach { (type, name) ->
                             DropdownMenuItem(
-                                { Text(name) }, { kinds = false; onShow(band.copy(type = type)); onDone() },
+                                { Text(stringResource(name)) }, { kinds = false; onShow(band.copy(type = type)); onDone() },
                                 leadingIcon = { SmallCurve(shape(type), Modifier.size(32.dp, 20.dp), color) },
                             )
                         }
                     }
                 }
-                IconButton(onRemove) { Icon(Icons.Rounded.Close, "Remove filter", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onRemove) { Icon(Icons.Rounded.Close, stringResource(R.string.eq_remove_filter), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Row(Modifier.weight(1f)) {
                 GainBar(
-                    "Gain", "Gain", band.db, 24.0, on, Modifier.width(56.dp).fillMaxHeight(), color = color,
+                    stringResource(R.string.eq_gain), stringResource(R.string.eq_gain), band.db, 24.0, on, Modifier.width(56.dp).fillMaxHeight(), color = color,
                     onType = { typing = true }, onChange = { onShow(band.copy(db = it)) }, onDone = onDone,
                 )
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) {

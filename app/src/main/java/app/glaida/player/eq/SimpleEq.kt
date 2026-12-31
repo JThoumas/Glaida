@@ -1,5 +1,6 @@
 package app.glaida.player.eq
 
+import app.glaida.R
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -14,12 +15,13 @@ object SimpleEq {
 
     val FLAT = profile(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
+    /** With the ids of their names. */
     val PRESETS = listOf(
-        "Flat" to FLAT,
-        "Bass" to profile(6.0, 5.5, 4.0, 2.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0),
-        "Treble" to profile(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 2.0, 4.0, 5.5, 6.0),
-        "Vocal" to profile(-3.0, -2.5, -1.5, 0.5, 2.5, 3.5, 3.5, 2.5, 0.5, -1.0),
-        "Loudness" to profile(5.5, 4.5, 2.5, 0.0, -1.0, -1.0, 0.0, 2.0, 4.0, 5.0),
+        R.string.preset_flat to FLAT,
+        R.string.preset_bass to profile(6.0, 5.5, 4.0, 2.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0),
+        R.string.preset_treble to profile(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 2.0, 4.0, 5.5, 6.0),
+        R.string.preset_vocal to profile(-3.0, -2.5, -1.5, 0.5, 2.5, 3.5, 3.5, 2.5, 0.5, -1.0),
+        R.string.preset_loudness to profile(5.5, 4.5, 2.5, 0.0, -1.0, -1.0, 0.0, 2.0, 4.0, 5.0),
     )
 
     fun profile(vararg db: Double) = EqProfile(HZ.mapIndexed { i, hz -> EqBand(EqBandType.PEAK, hz, db[i], Q) })

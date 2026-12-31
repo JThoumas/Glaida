@@ -19,16 +19,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.glaida.GlaidaApp
+import app.glaida.R
 import app.glaida.data.Folders
 import app.glaida.data.MediaDelete
 import app.glaida.data.MediaFiles
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.data.db.Destination
 import app.glaida.data.deleteSongs
+import app.glaida.data.string
 import app.glaida.ui.common.Dimens
-import app.glaida.ui.common.count
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,21 +44,21 @@ fun RenameFoldersDialog(folders: List<Destination>, others: List<String>, onDism
     val names = Folders.numbered(name.trim(), folders.map { it.id }, others)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename ${folders.size} folders") },
+        title = { Text(stringResource(R.string.rename_folders, folders.size)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                 OutlinedTextField(
-                    name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    name, { name = it }, label = { Text(stringResource(R.string.folder_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     supportingText = {
                         val shown = names.values.take(3).joinToString(", ") + if (names.size > 3) "…" else ""
-                        Text(if (name.isBlank()) "Each folder gets this name and a number." else shown)
+                        Text(if (name.isBlank()) stringResource(R.string.rename_folders_hint) else shown)
                     },
                 )
-                Text("Only the names in Glaida change, not the folders on your device.")
+                Text(stringResource(R.string.rename_folders_text))
             }
         },
-        confirmButton = { TextButton({ onRename(names) }, enabled = name.isNotBlank()) { Text("Rename") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton({ onRename(names) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.rename)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -72,13 +75,14 @@ fun RemoveFoldersDialog(folders: List<Destination>, onDismiss: () -> Unit, onRem
     val one = folders.singleOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (one != null) "Remove “${one.name}”?" else "Remove ${folders.size} folders?") },
+        title = { Text(if (one != null) stringResource(R.string.remove_folder, one.name) else stringResource(R.string.remove_folders, folders.size)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                 Text(
-                    (if (one != null) "The folder is removed from Glaida, and playlists linked to it stop syncing. "
-                    else "The folders are removed from Glaida, and playlists linked to them stop syncing. ") +
-                        if (files) "Other files and the folders inside stay on your device." else "The files stay on your device.",
+                    stringResource(
+                        if (files) { if (one != null) R.string.remove_folder_files_text else R.string.remove_folders_files_text }
+                        else if (one != null) R.string.remove_folder_text else R.string.remove_folders_text,
+                    ),
                 )
                 val s = size
                 if (s == null || s.media > 0) Row(
@@ -87,24 +91,26 @@ fun RemoveFoldersDialog(folders: List<Destination>, onDismiss: () -> Unit, onRem
                 ) {
                     Checkbox(files, null, enabled = s != null)
                     Column {
-                        Text("Delete the files too", style = MaterialTheme.typography.titleMedium)
-                        Text(if (s == null) "Counting files…" else filesText(s), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.delete_files_too), style = MaterialTheme.typography.titleMedium)
+                        Text(if (s == null) stringResource(R.string.counting_files) else filesText(s).string(), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         },
         confirmButton = {
             TextButton({ onRemove(files) }) {
-                if (files) Text("Remove and delete files", color = MaterialTheme.colorScheme.error) else Text("Remove")
+                if (files) Text(stringResource(R.string.remove_and_delete), color = MaterialTheme.colorScheme.error) else Text(stringResource(R.string.remove))
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
-internal fun filesText(s: MediaDelete.Size): String {
-    val extras = if (s.extras > 0) " with ${count(s.extras, "cover or subtitle file")}" else ""
-    return "${if (s.media == 1) "1 song or video" else "${s.media} songs and videos"}$extras, ${Storage.humanSize(s.bytes)}"
+internal fun filesText(s: MediaDelete.Size): UiText {
+    val media = UiText.count(R.plurals.songs_and_videos, s.media)
+    val size = Storage.humanSize(s.bytes)
+    return if (s.extras == 0) UiText(R.string.files_and_size, media, size)
+    else UiText(R.string.files_extras_and_size, media, UiText.count(R.plurals.cover_or_subtitle_files, s.extras), size)
 }
 
 /** Removes [folders] from Glaida and, with [files], deletes the songs and videos directly in them. */

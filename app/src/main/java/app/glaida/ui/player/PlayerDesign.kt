@@ -38,10 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.Waveform
 import app.glaida.player.NowPlaying
 import app.glaida.ui.common.Dimens
@@ -95,14 +98,14 @@ private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayS
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             val big = if (compact) 64.dp else 88.dp
             val playIcon = if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-            val playLabel = if (np.isPlaying) "Pause" else "Play"
-            Transport(if (classic) Icons.Rounded.SkipPrevious else Icons.Rounded.FastRewind, "Previous", big - 16.dp, onClick = player::previous)
+            val playLabel = if (np.isPlaying) stringResource(R.string.player_pause) else stringResource(R.string.player_play)
+            Transport(if (classic) Icons.Rounded.SkipPrevious else Icons.Rounded.FastRewind, stringResource(R.string.player_previous), big - 16.dp, onClick = player::previous)
             if (classic) FilledIconButton(
                 player::togglePlay, Modifier.size(big),
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.accent, contentColor = colors.onAccent),
             ) { Icon(playIcon, playLabel, Modifier.size(big / 2)) }
             else Transport(playIcon, playLabel, big, onClick = player::togglePlay)
-            Transport(if (classic) Icons.Rounded.SkipNext else Icons.Rounded.FastForward, "Next", big - 16.dp, enabled = np.nextPath != null, onClick = player::next)
+            Transport(if (classic) Icons.Rounded.SkipNext else Icons.Rounded.FastForward, stringResource(R.string.player_next), big - 16.dp, enabled = np.nextPath != null, onClick = player::next)
         }
         Volume(colors, Modifier.padding(top = gap))
     }
@@ -134,6 +137,7 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState
 @Composable
 private fun Wave(np: NowPlaying, at: SongPosition, colors: PlayerColors, state: PlayerOverlayState, modifier: Modifier) {
     val ctx = LocalContext.current
+    val res = LocalResources.current
     // Belongs to the song, so the last one's waveform never shows for this one.
     var wave by remember(np.path) { mutableStateOf<FloatArray?>(null) }
     LaunchedEffect(np.path) {
@@ -142,7 +146,7 @@ private fun Wave(np: NowPlaying, at: SongPosition, colors: PlayerColors, state: 
         wave = np.path?.let { Waveform.load(ctx, File(it)) }
     }
     WaveformBar(
-        wave, position = { at.part }, color = colors.accent, enabled = at.known, valueText = { at.spoken },
+        wave, position = { at.part }, color = colors.accent, enabled = at.known, valueText = { at.spoken.resolve(res) },
         onScrub = { at.finger = it }, onSeek = { at.finger = it; at.letGo() }, onCancel = { at.finger = null }, modifier = modifier,
     )
 }

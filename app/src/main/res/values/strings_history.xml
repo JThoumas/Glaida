@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab: what was downloaded and what was played -->
+    <string name="history_search">Search history</string>
+    <string name="history_downloaded">Downloaded</string>
+    <string name="history_played">Played</string>
+    <string name="history_all">All</string>
+    <string name="no_matches">No matches.</string>
+    <string name="history_empty">Nothing here yet. What you download or play shows up in this list.</string>
+    <string name="history_empty_downloaded">Nothing here yet. Finished downloads show up in this list.</string>
+    <string name="history_empty_played">Nothing here yet. Songs you play show up in this list.</string>
+    <!-- The button that opens the filters. The second one is read aloud while a filter is on -->
+    <string name="filter">Filter</string>
+    <string name="filter_on">Filter, on</string>
+    <string name="filter_and_sort">Filter and sort</string>
+    <string name="reset">Reset</string>
+    <!-- Audio or video -->
+    <string name="filter_type">Type</string>
+    <string name="filter_any_type">Any</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_title">Title</string>
+    <string name="reverse_order">Reverse order</string>
+    <string name="filter_time">Time</string>
+    <string name="filter_any_time">Any time</string>
+    <string name="filter_today">Today</string>
+    <string name="filter_week">Last 7 days</string>
+    <string name="filter_month">Last 30 days</string>
+    <string name="filter_folder">Folder</string>
+    <string name="filter_any_folder">Any</string>
+    <!-- Deleting from the history, or the files too -->
+    <string name="history_delete_file_text">Remove it from history only, or delete the file from your device too?</string>
+    <string name="history_delete_files_text">Remove them from history only, or delete the files from your device too?</string>
+    <string name="history_only">History only</string>
+    <string name="delete_file_button">Delete file</string>
+    <string name="delete_files_button">Delete files</string>
+</resources>

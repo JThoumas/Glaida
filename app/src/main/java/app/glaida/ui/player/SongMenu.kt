@@ -39,9 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.Lyrics
 import app.glaida.data.MediaFiles
 import app.glaida.data.P
@@ -88,21 +90,21 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
                 Header(path)
                 Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.Inner, vertical = Dimens.Inner)) {
                     val cell = Modifier.weight(1f)
-                    ActionButton("Move to folder", Icons.AutoMirrored.Rounded.DriveFileMove, cell) { leave { step = Step.Move } }
-                    ActionButton("Copy to folder", Icons.Rounded.ContentCopy, cell) { leave { step = Step.Copy } }
-                    ActionButton("Share", Icons.Rounded.Share, cell) { leave { scope.launch { shareFiles(ctx, listOf(file)); onDismiss() } } }
+                    ActionButton(stringResource(R.string.move_to_folder), Icons.AutoMirrored.Rounded.DriveFileMove, cell) { leave { step = Step.Move } }
+                    ActionButton(stringResource(R.string.copy_to_folder), Icons.Rounded.ContentCopy, cell) { leave { step = Step.Copy } }
+                    ActionButton(stringResource(R.string.share), Icons.Rounded.Share, cell) { leave { scope.launch { shareFiles(ctx, listOf(file)); onDismiss() } } }
                 }
                 HorizontalDivider()
-                if (folder != null) MenuRow("Go to folder", Icons.Rounded.FolderOpen) { leave { onDismiss(); onFolder(folder.id) } }
-                MenuRow("Song info", Icons.Rounded.Info) { leave { step = Step.Info } }
+                if (folder != null) MenuRow(stringResource(R.string.go_to_folder), Icons.Rounded.FolderOpen) { leave { onDismiss(); onFolder(folder.id) } }
+                MenuRow(stringResource(R.string.song_info), Icons.Rounded.Info) { leave { step = Step.Info } }
                 val canEdit = remember(file) { TagWriter.canEdit(file.name) }
-                MenuRow("Edit tags", Icons.Rounded.Edit, whyOff = CANT_EDIT.takeIf { !canEdit }) { leave { step = Step.Edit } }
+                MenuRow(stringResource(R.string.edit_tags), Icons.Rounded.Edit, whyOff = if (canEdit) null else stringResource(CANT_EDIT)) { leave { step = Step.Edit } }
                 if (LocalSettingsState.current[P.playerLyrics]) {
                     val has by produceState(true, file) { value = Lyrics.source(file) != null }
-                    MenuRow(if (has) "Edit lyrics" else "Add lyrics", Icons.Rounded.Lyrics) { leave { step = Step.Lyrics } }
+                    MenuRow(if (has) stringResource(R.string.edit_lyrics) else stringResource(R.string.add_lyrics), Icons.Rounded.Lyrics) { leave { step = Step.Lyrics } }
                 }
-                MenuRow("Delete", Icons.Rounded.Delete) { leave { step = Step.Delete } }
-                MenuRow("Close player", Icons.Rounded.Close) { leave { onDismiss(); player.close() } }
+                MenuRow(stringResource(R.string.delete), Icons.Rounded.Delete) { leave { step = Step.Delete } }
+                MenuRow(stringResource(R.string.close_player), Icons.Rounded.Close) { leave { onDismiss(); player.close() } }
             }
         }
         Step.Move, Step.Copy -> TransferSheet(remember { Transfer(listOf(file), copy = step == Step.Copy) }, onDismiss)

@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -61,7 +62,6 @@ import app.glaida.data.db.Play
 import app.glaida.data.string
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
-import app.glaida.ui.common.count
 import app.glaida.ui.common.enabledIf
 import app.glaida.ui.common.formatDuration
 import app.glaida.ui.player.Artwork
@@ -99,27 +99,27 @@ internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () ->
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         file.parent?.let {
                             Text(
-                                Storage.display(it), style = MaterialTheme.typography.bodyMedium,
+                                Storage.display(it).string(), style = MaterialTheme.typography.bodyMedium,
                                 color = if (onFolder != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = if (onFolder == null) Modifier else Modifier.clickable(onClickLabel = "Go to folder", role = Role.Button) {
+                                modifier = if (onFolder == null) Modifier else Modifier.clickable(onClickLabel = stringResource(R.string.go_to_folder), role = Role.Button) {
                                     scope.launch { sheet.hide() }.invokeOnCompletion { e -> if (e == null) onFolder() }
                                 },
                             )
                         }
                         Text(file.name, style = MaterialTheme.typography.titleMedium)
                     }
-                    IconButton({ if (canEdit) editing = true else Toast.makeText(ctx, CANT_EDIT, Toast.LENGTH_LONG).show() }) {
-                        Icon(Icons.Rounded.Edit, "Edit tags", tint = LocalContentColor.current.enabledIf(canEdit))
+                    IconButton({ if (canEdit) editing = true else Toast.makeText(ctx, UiText(CANT_EDIT).text(ctx), Toast.LENGTH_LONG).show() }) {
+                        Icon(Icons.Rounded.Edit, stringResource(R.string.edit_tags), tint = LocalContentColor.current.enabledIf(canEdit))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                     info?.quality?.let { FormatBadge(it) }
-                    Text(unbroken(formatLine(info, details, bytes)), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(unbroken(formatLine(info, details, bytes).map { it.string() }), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 }
-                play?.let { Field("Played", playedText(it)) }
+                play?.let { Field(stringResource(R.string.played), playedText(it).string()) }
                 val fields = details?.let(::infoFields).orEmpty()
                 if (fields.isNotEmpty()) HorizontalDivider()
-                fields.forEach { (label, value) -> Field(label.string(), value) }
+                fields.forEach { (label, value) -> Field(label.string(), value.string()) }
             }
         }
     }
@@ -154,7 +154,7 @@ private fun Field(label: String, value: String) {
             overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) long = true },
         )
         if (long) Text(
-            if (open) "Show less" else "Show more", style = MaterialTheme.typography.labelLarge, color = primary,
+            if (open) stringResource(R.string.show_less) else stringResource(R.string.show_more), style = MaterialTheme.typography.labelLarge, color = primary,
             modifier = Modifier.clickable(role = Role.Button) { open = !open }.padding(vertical = Dimens.Inner),
         )
     }
@@ -163,19 +163,26 @@ private fun Field(label: String, value: String) {
 private const val FOLDED_LINES = 5
 
 /** Codec, length, quality and size, without what isn't known. */
-internal fun formatLine(info: MediaInfo.Info?, d: SongDetails?, bytes: Long): List<String> {
+internal fun formatLine(info: MediaInfo.Info?, d: SongDetails?, bytes: Long): List<UiText> {
     val q = info?.quality
     val video = q?.height != null
     return listOfNotNull(
-        q?.codec?.takeIf { video },
-        q?.height?.let { "${it}p" },
-        d?.codec ?: q?.codec?.takeIf { !video },
-        info?.durationMs?.takeIf { it >= 1000 }?.let { formatDuration(it / 1000) },
-        q?.sampleRateHz?.let(MediaQuality::kHz),
-        d?.bitDepth?.let { "$it bit" },
-        when (val n = d?.channels) { null -> null; 1 -> "Mono"; 2 -> "Stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> "$n channels" },
-        q?.kbps?.let { "$it kbps" },
-        "Gapless".takeIf { d?.gapless == true },
+        q?.codec?.takeIf { video }?.let(UiText::Plain),
+        q?.height?.let { UiText.Plain("${it}p") },
+        (d?.codec ?: q?.codec?.takeIf { !video })?.let(UiText::Plain),
+        info?.durationMs?.takeIf { it >= 1000 }?.let { UiText.Plain(formatDuration(it / 1000)) },
+        q?.sampleRateHz?.let { UiText.Plain(MediaQuality.kHz(it)) },
+        d?.bitDepth?.let { UiText(R.string.bit_depth, it) },
+        when (val n = d?.channels) {
+            null -> null
+            1 -> UiText(R.string.mono)
+            2 -> UiText(R.string.stereo)
+            6 -> UiText.Plain("5.1")
+            8 -> UiText.Plain("7.1")
+            else -> UiText.count(R.plurals.channels, n)
+        },
+        q?.kbps?.let { UiText.Plain("$it kbps") },
+        if (d?.gapless == true) UiText(R.string.gapless) else null,
         bytes.takeIf { it > 0 }?.let(Storage::humanSize),
     )
 }
@@ -184,17 +191,23 @@ internal fun formatLine(info: MediaInfo.Info?, d: SongDetails?, bytes: Long): Li
 internal fun unbroken(parts: List<String>): String = parts.joinToString("\u00a0\u00a0·  ") { it.replace(' ', '\u00a0') }
 
 /** The labels and values of the tags, with the cover before the long ones. */
-internal fun infoFields(d: SongDetails): List<Pair<UiText, String>> {
+internal fun infoFields(d: SongDetails): List<Pair<UiText, UiText>> {
     val (short, long) = d.tags.toList().partition { (tag) -> tag < SongDetails.Tag.Comment }
     val cover = d.cover?.let { c ->
-        val size = listOfNotNull("${c.width} × ${c.height}", c.type.ifEmpty { null }, Storage.humanSize(c.bytes)).joinToString("  ·  ")
-        UiText(R.string.cover) to size + "\n" + (c.file ?: "In the file")
+        val size = UiText.Joined(
+            listOfNotNull(UiText.Plain("${c.width} × ${c.height}"), c.type.ifEmpty { null }?.let(UiText::Plain), Storage.humanSize(c.bytes)), "  ·  ",
+        )
+        UiText(R.string.cover) to UiText.Joined(listOf(size, c.file?.let(UiText::Plain) ?: UiText(R.string.in_the_file)), "\n")
     }
-    return short.map { (tag, text) -> UiText(tag.label) to text } + listOfNotNull(cover) + long.map { (tag, text) -> UiText(tag.label) to text }
+    fun field(tag: SongDetails.Tag, text: String): Pair<UiText, UiText> {
+        val (n, total) = text.split('/').takeIf { TagForm.isNumber(tag) && it.size == 2 } ?: return UiText(tag.label) to UiText.Plain(text)
+        return UiText(tag.label) to UiText(R.string.place_of, n, total)
+    }
+    return short.map { (tag, text) -> field(tag, text) } + listOfNotNull(cover) + long.map { (tag, text) -> field(tag, text) }
 }
 
-internal fun playedText(play: Play): String =
-    count(play.count, "time") + ", last on " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(play.playedAt))
+internal fun playedText(play: Play): UiText =
+    UiText.count(R.plurals.played_times, play.count, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(play.playedAt)))
 
 /** The web addresses in [text], without the punctuation after them. */
 internal fun links(text: String): List<IntRange> = Regex("""https?://[^\s<>"“”]+""", RegexOption.IGNORE_CASE).findAll(text).map { m ->

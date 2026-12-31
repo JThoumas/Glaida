@@ -12,47 +12,56 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.glaida.R
+import app.glaida.data.UiText
+import app.glaida.data.string
 import app.glaida.ui.common.ChipChoice
 
 // The options that the download sheet and the sync options of a linked playlist have in common.
 
-internal val RESOLUTIONS = listOf(
-    "best" to "Best", "2160" to "4K", "1440" to "1440p", "1080" to "1080p", "720" to "720p", "480" to "480p", "360" to "360p", "worst" to "Lowest",
-)
+private val RESOLUTIONS = listOf("best", "2160", "1440", "1080", "720", "480", "360", "worst")
+
+internal fun resolutionName(resolution: String): UiText = when (resolution) {
+    "best" -> UiText(R.string.quality_best)
+    "worst" -> UiText(R.string.resolution_lowest)
+    "2160" -> UiText.Plain("4K")
+    else -> UiText.Plain("${resolution}p")
+}
 
 /** In kbps, for songs that are converted. Blank is the best that the encoder can do. */
-internal val AUDIO_QUALITIES = listOf("" to "Original") + listOf("320", "256", "192", "128", "96", "64", "32").map { it to it }
+internal val AUDIO_QUALITIES = listOf("", "320", "256", "192", "128", "96", "64", "32")
 
 @Composable
 internal fun FileToggles(
     saveCover: Boolean, onSaveCover: (Boolean) -> Unit, embedCover: Boolean, onEmbedCover: (Boolean) -> Unit,
     sponsors: Boolean, onSponsors: (Boolean) -> Unit,
 ) {
-    ToggleLine("Save cover as image file", saveCover, onSaveCover)
-    ToggleLine("Add cover to file", embedCover, onEmbedCover)
-    ToggleLine("Cut out sponsors (SponsorBlock)", sponsors, onSponsors)
+    ToggleLine(stringResource(R.string.save_cover_file), saveCover, onSaveCover)
+    ToggleLine(stringResource(R.string.add_cover), embedCover, onEmbedCover)
+    ToggleLine(stringResource(R.string.cut_out_sponsors), sponsors, onSponsors)
 }
 
 @Composable
-internal fun SubtitlesToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleLine("Download subtitles", on, onChange)
+internal fun SubtitlesToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleLine(stringResource(R.string.download_subtitles), on, onChange)
 
 @Composable
-internal fun LyricsToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleLine("Get lyrics (LRCLIB)", on, onChange)
+internal fun LyricsToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleLine(stringResource(R.string.get_lyrics_lrclib), on, onChange)
 
 /** A bitrate can't make a song better than its source, so there's only a choice when it's converted. Null as [format] leaves that out. */
 @Composable
 internal fun AudioChoices(
     format: String?, onFormat: (String) -> Unit, convert: String, onConvert: (String) -> Unit, quality: String, onQuality: (String) -> Unit,
 ) {
-    if (format != null) Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus", "best" to "Best available"), format, onFormat) }
-    Labeled("Convert to") { ChipChoice(listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"), convert, onConvert) }
-    if (convert != "none") Labeled("Quality (kbps)") { ChipChoice(AUDIO_QUALITIES, quality, onQuality) }
+    if (format != null) Labeled(stringResource(R.string.preferred_format)) { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus", "best" to stringResource(R.string.format_best)), format, onFormat) }
+    Labeled(stringResource(R.string.convert_to)) { ChipChoice(listOf("none" to stringResource(R.string.off), "mp3" to "MP3", "m4a" to "M4A"), convert, onConvert) }
+    if (convert != "none") Labeled(stringResource(R.string.quality_kbps)) { ChipChoice(AUDIO_QUALITIES.map { it to it.ifBlank { stringResource(R.string.quality_original) } }, quality, onQuality) }
 }
 
 @Composable
 internal fun VideoChoices(resolution: String, onResolution: (String) -> Unit) =
-    Labeled("Maximum resolution") { ChipChoice(RESOLUTIONS, resolution, onResolution) }
+    Labeled(stringResource(R.string.maximum_resolution)) { ChipChoice(RESOLUTIONS.map { it to resolutionName(it).string() }, resolution, onResolution) }
 
 @Composable
 internal fun ToggleLine(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {

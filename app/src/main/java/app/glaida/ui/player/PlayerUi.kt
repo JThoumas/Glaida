@@ -47,12 +47,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.MediaQuality
@@ -144,24 +146,25 @@ internal fun PlayerBar(np: NowPlaying, state: PlayerOverlayState, flight: CoverF
     val player = LocalPlayer.current
     val pos = rememberPosition(player, np, smooth = false, active = !state.settled)
     val swipe = rememberSongSwipe(np.path)
+    val close = stringResource(R.string.close_player)
     Column(
         Modifier.graphicsLayer { alpha = 1f - part(state.progress, 0f, CoverFlight.BAR_GONE); compositingStrategy = CompositingStrategy.ModulateAlpha }
             // In landscape, the phone's navigation buttons can be at the side.
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
     ) {
         Row(
-            Modifier.fillMaxWidth().swipesSongs(swipe, np).clickable(onClickLabel = "Open player") { onOpen() }
-                .semantics { customActions = listOf(CustomAccessibilityAction("Close player") { player.close(); true }) }
+            Modifier.fillMaxWidth().swipesSongs(swipe, np).clickable(onClickLabel = stringResource(R.string.open_player)) { onOpen() }
+                .semantics { customActions = listOf(CustomAccessibilityAction(close) { player.close(); true }) }
                 .padding(end = Dimens.Gutter).padding(vertical = Dimens.Inner),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
         ) {
             SongRow(np, swipe, Modifier.weight(1f)) { path, current -> BarSong(path, np.takeIf { current }, flight) }
             Row {
-                IconButton(player::previous) { Icon(Icons.Rounded.SkipPrevious, "Previous") }
+                IconButton(player::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.player_previous)) }
                 IconButton(player::togglePlay) {
-                    Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) "Pause" else "Play")
+                    Icon(if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.isPlaying) stringResource(R.string.player_pause) else stringResource(R.string.player_play))
                 }
-                IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, "Next") }
+                IconButton(player::next, enabled = np.nextPath != null) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.player_next)) }
             }
         }
         LinearProgressIndicator(

@@ -1,5 +1,6 @@
 package app.glaida.ui.sheet
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +68,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.glaida.R
@@ -280,7 +283,9 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
 
     val several = type != "command"
     val dests = chosenFolders(destIds, folders, type)
-    val where = dests.singleOrNull()?.name ?: "${dests.size} folders"
+    /** The text [one] with the name of the chosen folder, or [more] with how many there are. */
+    @Composable
+    fun where(@StringRes one: Int, @StringRes more: Int) = dests.singleOrNull()?.let { stringResource(one, it.name) } ?: stringResource(more, dests.size)
     val visibleFolders = folders.filter { Folders.fits(it.kind, type) }
     val isPlaylist = info?.isPlaylist == true
     val choosable = isPlaylist && type != "command" && PlaylistChoice.canChoose(info!!)
@@ -300,10 +305,10 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     val part = clipStart.isNotBlank() || clipEnd.isNotBlank()
     fun about(pick: Streams.Pick?) = when {
         pick != null -> saved(pick, wish, aq, part)
-        wish.custom -> "By your custom format or sorting"
-        else -> "The best there is"
+        wish.custom -> UiText(R.string.quality_custom)
+        else -> UiText(R.string.quality_suggested)
     }
-    val quality = remember(formats, wish, video, sound, aq, part) { about(Streams.choose(formats, wish, video, sound)) }
+    val quality = remember(formats, wish, video, sound, aq, part) { about(Streams.choose(formats, wish, video, sound)) }.string()
     // It has its place already while a link that can't be a playlist is looked up.
     val showQuality = formats.isNotEmpty() || (loading && type != "command" && isSingleVideo(url))
 
@@ -340,27 +345,27 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
 
     val download = DownloadAction(
         when {
-            dests.isEmpty() -> "Choose a folder first"
-            choosable && chosen.isEmpty() -> if (type == "video") "Choose videos first" else "Choose songs first"
-            checking -> "Checking $where…"
-            else -> "Download to $where"
+            dests.isEmpty() -> stringResource(R.string.choose_folder_first)
+            choosable && chosen.isEmpty() -> if (type == "video") stringResource(R.string.choose_videos_first) else stringResource(R.string.choose_songs_first)
+            checking -> where(R.string.checking_folder, R.string.checking_folders)
+            else -> where(R.string.download_to, R.string.download_to_folders)
         },
         enabled = dests.isNotEmpty() && (type != "command" || command.isNotBlank()) && !(choosable && chosen.isEmpty()),
         busy = checking, ready = !loading && !checkingLyrics && (aboutLyrics == null || foundLyrics != null), onClick = ::start,
     )
-    val noun = if (type == "video") "videos" else "songs"
-    val songStatus = listOfNotNull(
-        "${chosen.size} of ${info?.entries?.size}", if (canCheckLyrics) lyricsStatus(chosenSongs, lyricsCheck) else null,
-    ).joinToString(" · ")
+    val videos = type == "video"
+    val songStatus = UiText.joined(
+        UiText(R.string.place_of, chosen.size, info?.entries?.size ?: 0), if (canCheckLyrics) lyricsStatus(chosenSongs, lyricsCheck) else null,
+    )!!.string()
     // What's above the button, unless that's the row that opens the songs of a playlist.
     val line = when {
-        loading -> "Looking up link…"
+        loading -> stringResource(R.string.looking_up_link)
         choosable -> null
         aboutLyrics != null -> when (foundLyrics) {
-            null -> "Looking for lyrics…"
-            LyricsResult.Saved -> "LRCLIB has lyrics for this song"
-            LyricsResult.None -> "No lyrics found for this song"
-            LyricsResult.Failed -> "Couldn't check for lyrics"
+            null -> stringResource(R.string.looking_for_lyrics)
+            LyricsResult.Saved -> stringResource(R.string.lrclib_has_lyrics)
+            LyricsResult.None -> stringResource(R.string.no_lyrics_for_song)
+            LyricsResult.Failed -> stringResource(R.string.could_not_check_for_lyrics)
         }
         else -> null
     }
@@ -368,7 +373,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     val songsRow: @Composable (Modifier) -> Unit = { modifier ->
         val quiet = MaterialTheme.colorScheme.onSurfaceVariant
         FooterRow(
-            noun.replaceFirstChar(Char::uppercase), songStatus, modifier,
+            stringResource(if (videos) R.string.videos else R.string.songs), songStatus, modifier,
             start = { Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, null, tint = quiet) }, end = { Icon(Icons.Rounded.ExpandLess, null, tint = quiet) },
         )
     }
@@ -399,7 +404,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
 
             // --- type
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("audio" to "Audio", "video" to "Video", "command" to "Command").forEachIndexed { i, (v, label) ->
+                listOf("audio" to stringResource(R.string.audio), "video" to stringResource(R.string.video), "command" to stringResource(R.string.command)).forEachIndexed { i, (v, label) ->
                     SegmentedButton(
                         selected = type == v, onClick = { type = v },
                         shape = SegmentedButtonDefaults.itemShape(i, 3),
@@ -409,7 +414,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
 
             // --- destination: the headline feature
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                Text("Save to", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.save_to), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     visibleFolders.forEach { d ->
                         FilterChip(
@@ -421,10 +426,10 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                             },
                         )
                     }
-                    AssistChip(onClick = { addFolder = true }, label = { Text("New folder") }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
+                    AssistChip(onClick = { addFolder = true }, label = { Text(stringResource(R.string.new_folder)) }, leadingIcon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 }
                 // Without a folder, the button below says to choose one.
-                if (dests.isNotEmpty()) Hint(dests.joinToString("\n") { Storage.display(it.path) })
+                if (dests.isNotEmpty()) Hint(dests.map { Storage.display(it.path).string() }.joinToString("\n"))
             }
 
             // --- quick options
@@ -437,18 +442,18 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     }
                 }
                 if (linkable && dests.isNotEmpty()) {
-                    ToggleLine("Keep linked to $where", keepLinked) { keepLinked = it }
-                    if (keepLinked) Hint("Sync downloads songs added later")
+                    ToggleLine(where(R.string.keep_linked_to, R.string.keep_linked_to_folders), keepLinked) { keepLinked = it }
+                    if (keepLinked) Hint(stringResource(R.string.keep_linked_text))
                 }
-                if (unlinked) Hint("Only a whole playlist can be linked")
+                if (unlinked) Hint(stringResource(R.string.link_whole_playlist))
                 // Opened to link a playlist, so say why this one can't be.
                 else if (folder != null && !linkable) info?.let { i ->
                     when {
-                        !i.isPlaylist -> Hint("Not a playlist, so it can't be linked")
-                        PlaylistSync.isMix(i.url) -> Hint("YouTube Mixes can't be linked")
-                        st[P.privateMode] -> Hint("Can't be linked in private mode")
-                        wantsAll -> Hint("This playlist can't be linked")
-                        !allChosen && chosen.isNotEmpty() -> Hint("Only a whole playlist can be linked")
+                        !i.isPlaylist -> Hint(stringResource(R.string.link_no_playlist))
+                        PlaylistSync.isMix(i.url) -> Hint(stringResource(R.string.link_mix))
+                        st[P.privateMode] -> Hint(stringResource(R.string.link_private_mode))
+                        wantsAll -> Hint(stringResource(R.string.link_impossible))
+                        !allChosen && chosen.isNotEmpty() -> Hint(stringResource(R.string.link_whole_playlist))
                     }
                 }
             }
@@ -456,22 +461,22 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
             if (type == "command") {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                     if (templates.isNotEmpty()) {
-                        Text("Saved commands", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.saved_commands), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                             templates.forEach { t -> AssistChip(onClick = { command = t.template }, label = { Text(t.name) }) }
                         }
                     }
                     OutlinedTextField(
-                        command, { command = it }, label = { Text("yt-dlp arguments") },
+                        command, { command = it }, label = { Text(stringResource(R.string.command_arguments)) },
                         placeholder = { Text("-f bestaudio -x --audio-format flac") }, modifier = Modifier.fillMaxWidth(), minLines = 2,
                     )
                 }
             }
 
             if (showQuality) QualityRow(
-                if (formats.isEmpty()) "Looking up…" else quality,
+                if (formats.isEmpty()) stringResource(R.string.looking_up) else quality,
                 Modifier.onGloballyPositioned(qualityGrowth::lineIsAt)
-                    .clickable(enabled = formats.isNotEmpty(), onClickLabel = "Choose") { behind.clearFocus(); choosingQuality = true },
+                    .clickable(enabled = formats.isNotEmpty(), onClickLabel = stringResource(R.string.choose)) { behind.clearFocus(); choosingQuality = true },
             )
 
             // --- advanced
@@ -480,7 +485,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { advanced = !advanced; st.set(P.sheetAdvanced, advanced) }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Advanced", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.group_advanced), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     Icon(if (advanced) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
                 }
                 AnimatedVisibility(advanced) {
@@ -488,10 +493,10 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
                         // The list of streams takes the place of the preferred format.
                         if (type == "audio") AudioChoices(af.takeUnless { showQuality }, { af = it }, ac, { ac = it }, aq, { aq = it })
                         else VideoChoices(vq) { vq = it; vFormat = null }
-                        Labeled("Download only a part") {
+                        Labeled(stringResource(R.string.download_part)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
-                                OutlinedTextField(clipStart, { clipStart = it }, label = { Text("From") }, placeholder = { Text("0:30") }, singleLine = true, modifier = Modifier.weight(1f))
-                                OutlinedTextField(clipEnd, { clipEnd = it }, label = { Text("To") }, placeholder = { Text("2:00") }, singleLine = true, modifier = Modifier.weight(1f))
+                                OutlinedTextField(clipStart, { clipStart = it }, label = { Text(stringResource(R.string.part_from)) }, placeholder = { Text("0:30") }, singleLine = true, modifier = Modifier.weight(1f))
+                                OutlinedTextField(clipEnd, { clipEnd = it }, label = { Text(stringResource(R.string.part_to)) }, placeholder = { Text("2:00") }, singleLine = true, modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -501,7 +506,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         if (keyboardFillsWindow()) Spacer(Modifier.windowInsetsBottomHeight(bottom))
         else SheetFooter(bottom) {
-            if (choosable) songsRow(Modifier.onGloballyPositioned(growth::lineIsAt).clickable(onClickLabel = "Choose") { before = chosen; choosing = true })
+            if (choosable) songsRow(Modifier.onGloballyPositioned(growth::lineIsAt).clickable(onClickLabel = stringResource(R.string.choose)) { before = chosen; choosing = true })
             else line?.let { FooterText(it) }
             DownloadButton(download, if (choosable || line != null) Modifier else Modifier.padding(top = Dimens.Gutter))
         }
@@ -519,7 +524,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     if (choosing && choosable) {
         GrowingPage(growth, BottomSheetDefaults.ContainerColor, onClosed = { choosing = false }, line = { songsRow(Modifier.background(FooterColor)) }) { close ->
             ChooseSongsPage(
-                info!!, chosen, before ?: chosen, noun, songStatus, if (canCheckLyrics) lyricsCheck.results else null, download,
+                info!!, chosen, before ?: chosen, videos, songStatus, if (canCheckLyrics) lyricsCheck.results else null, download,
                 onChoose = { picked = it }, onClose = close,
             )
         }
@@ -529,7 +534,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         val color = BottomSheetDefaults.ContainerColor
         GrowingPage(qualityGrowth, color, onClosed = { choosingQuality = false }, line = { QualityRow(quality, Modifier.background(color)) }) { close ->
             QualityPage(
-                formats, type == "audio", video, sound, remember(formats, wish, aq, part) { about(Streams.suggest(formats, wish)) }, quality,
+                formats, type == "audio", video, sound, remember(formats, wish, aq, part) { about(Streams.suggest(formats, wish)) }.string(), quality,
                 moreSurround = ShortRoute.isYouTube(url), download,
                 onChoose = { v, s -> if (type == "video") { vFormat = v; vSound = s } else aFormat = s }, onClose = close,
             )
@@ -568,7 +573,7 @@ private fun MediaHeader(info: MediaInfo) {
             val meta = listOfNotNull(
                 info.uploader.takeIf { it.isNotBlank() },
                 formatDuration(info.durationSec).takeIf { it.isNotBlank() },
-                if (info.isPlaylist) "${info.entries.size} items" else null,
+                if (info.isPlaylist) pluralStringResource(R.plurals.items, info.entries.size, info.entries.size) else null,
             ).joinToString(" · ")
             if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

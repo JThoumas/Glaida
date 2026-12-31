@@ -18,9 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.glaida.R
 import app.glaida.data.Folders
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
+import app.glaida.data.string
 import app.glaida.data.transferSongs
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
@@ -51,16 +54,16 @@ internal fun TransferSheet(transfer: Transfer, onDismiss: () -> Unit, onDone: ()
 
     ModalBottomSheet(onDismiss, sheetState = sheet) {
         Text(
-            if (transfer.copy) "Copy to folder" else "Move to folder", style = MaterialTheme.typography.titleLarge,
+            if (transfer.copy) stringResource(R.string.copy_to_folder) else stringResource(R.string.move_to_folder), style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner),
         )
         LazyColumn(Modifier.weight(1f, fill = false)) {
             items(folders, key = { it.id }) { f ->
                 val here = f.path == source
-                RowScaffold(f.name, if (here) "Already here" else Storage.display(f.path), onClick = { send(f) }, enabled = !here)
+                RowScaffold(f.name, if (here) stringResource(R.string.already_here) else Storage.display(f.path).string(), onClick = { send(f) }, enabled = !here)
             }
         }
-        NavRow("New folder", null, Icons.Rounded.Add) { adding = true }
+        NavRow(stringResource(R.string.new_folder), null, Icons.Rounded.Add) { adding = true }
     }
     if (adding) FolderDialog(
         null, folders.associate { it.path to it.name }, onDismiss = { adding = false },

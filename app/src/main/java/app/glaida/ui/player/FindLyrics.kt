@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -40,16 +41,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
+import app.glaida.data.UiText
 import app.glaida.data.string
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.formatDuration
 import java.io.File
 
 /** "Timed · 3:45". */
-internal fun LrcLib.Found.about(): String =
-    listOf(if (lyrics.timed) "Timed" else "Plain", formatDuration(durationMs / 1000)).filter { it.isNotEmpty() }.joinToString("  ·  ")
+internal fun LrcLib.Found.about(): UiText = UiText.joined(
+    UiText(if (lyrics.timed) R.string.lyrics_timed else R.string.lyrics_plain), formatDuration(durationMs / 1000).ifEmpty { null }?.let(UiText::Plain), separator = "  ·  ",
+)!!
 
 /**
  * All that LRCLIB has for [song], or for what the user searches for instead. It starts with the best matches, or with [failed]
@@ -80,7 +84,7 @@ internal fun ColumnScope.FindLyrics(song: File, short: Boolean, failed: Answer.F
 
     OutlinedTextField(
         text, { text = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset), singleLine = true, shape = MaterialTheme.shapes.extraLarge,
-        placeholder = { Text("Title and artist") }, trailingIcon = { IconButton(::search, enabled = text.isNotBlank()) { Icon(Icons.Rounded.Search, "Search") } },
+        placeholder = { Text(stringResource(R.string.title_and_artist)) }, trailingIcon = { IconButton(::search, enabled = text.isNotBlank()) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) } },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { search() },
     )
     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -88,25 +92,25 @@ internal fun ColumnScope.FindLyrics(song: File, short: Boolean, failed: Answer.F
         val list = (now as? Answer.Results)?.list.orEmpty()
         if (now == null) CircularProgressIndicator()
         else if (list.isEmpty()) Text(
-            (now as? Answer.Failed)?.message?.string() ?: "Nothing found on LRCLIB. Try fewer or other words.",
+            (now as? Answer.Failed)?.message?.string() ?: stringResource(R.string.lrclib_nothing),
             Modifier.padding(horizontal = Dimens.Gutter * 2).semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         else LazyColumn(Modifier.fillMaxSize().padding(top = Dimens.Inner)) { items(list) { FoundRow(it) { onPick(it) } } }
     }
-    if (!short) TextButton(onBack, Modifier.padding(horizontal = Dimens.RowInset)) { Text("Back") }
+    if (!short) TextButton(onBack, Modifier.padding(horizontal = Dimens.RowInset)) { Text(stringResource(R.string.back)) }
 }
 
 /** With the first line of the lyrics, because LRCLIB doesn't know which language they're in. */
 @Composable
 private fun FoundRow(f: LrcLib.Found, onClick: () -> Unit) = Column(
-    Modifier.fillMaxWidth().clickable(onClickLabel = "Use these lyrics", onClick = onClick).heightIn(min = 48.dp)
+    Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.use_lyrics), onClick = onClick).heightIn(min = 48.dp)
         .padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner),
 ) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Text(f.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
     Text(
-        listOf(f.about(), f.artist).filter { it.isNotEmpty() }.joinToString("  ·  "),
+        listOf(f.about().string(), f.artist).filter { it.isNotEmpty() }.joinToString("  ·  "),
         style = MaterialTheme.typography.bodyMedium, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
     val first = remember(f) { f.lyrics.lines.firstOrNull { it.text.isNotBlank() }?.text?.replace('\n', ' ').orEmpty() }

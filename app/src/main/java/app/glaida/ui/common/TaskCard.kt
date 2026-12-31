@@ -215,7 +215,7 @@ private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsRes
         }
         Column(Modifier.weight(1f)) {
             Text(
-                item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                item.shownTitle.string(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
                 color = if (item.status == ItemStatus.Skipped || item.status == ItemStatus.Unavailable) quiet else MaterialTheme.colorScheme.onSurface,
             )
             item.reason?.let {

@@ -57,6 +57,14 @@ class PlaylistChoiceTest {
         assertEquals(emptyList<Int>(), found("nothing"))
     }
 
+    @Test fun `search looks at the titles as they're shown`() {
+        val list = listOf(entry(1, "Paper Boats"), entry(2, PlaylistEntry.untitled(2)))
+        fun found(q: String) = PlaylistChoice.search(list, q) { if (it.isUntitled) "Titel ${it.index}" else it.title }.map { it.index }
+        assertEquals(listOf(2), found("titel 2"))
+        assertEquals(emptyList<Int>(), found("item"))
+        assertEquals(listOf(1), found("paper"))
+    }
+
     @Test fun `reads the picture and the uploader of each song`() {
         val json = """{"_type":"playlist","title":"P","entries":[
             {"id":"a","ie_key":"Youtube","title":"A","channel":"The Lamps","thumbnails":[{"url":"s","width":168},{"url":"m","width":336},{"url":"l","width":1280}]},
