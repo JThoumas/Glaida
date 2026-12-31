@@ -1,5 +1,7 @@
 package app.glaida.ui.settings
 
+import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,6 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.glaida.BuildConfig
 import app.glaida.R
+import app.glaida.data.AppLanguage
 import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.Pref
@@ -122,7 +125,7 @@ private val pages = listOf(
     Page("updates", R.string.page_app_updates, Icons.Rounded.SystemUpdate) { nameOf(appUpdateModes, it[P.appUpdateMode]) },
     Page("equalizer", R.string.page_equalizer, Icons.Rounded.Equalizer) { onOff(it[P.eqOn]) },
     Page("player", R.string.page_player, Icons.Rounded.MusicNote) { "${nameOf(playerStyles, it[P.playerStyle])} · ${nameOf(playerSizes, it[P.playerSize])}" },
-    Page("appearance", R.string.page_appearance, Icons.Rounded.Palette),
+    Page("appearance", R.string.page_appearance, Icons.Rounded.Palette) { stringResource(R.string.page_appearance_text) },
     Page("about", R.string.page_about, Icons.Rounded.Info) { stringResource(R.string.version_number, BuildConfig.VERSION_NAME) },
 )
 
@@ -580,7 +583,7 @@ private fun PlayerPage() {
 @Composable
 private fun AppearancePage() {
     val st = LocalSettingsState.current
-    val canUseWallpaper = android.os.Build.VERSION.SDK_INT >= 31
+    val canUseWallpaper = Build.VERSION.SDK_INT >= 31
     // With the wallpaper's colors, Android makes the whole color scheme and these have no effect.
     val unused = stringResource(R.string.unused_with_wallpaper).takeIf { st[P.dynamicColor] && canUseWallpaper }
     GroupCard(stringResource(R.string.theme)) {
@@ -614,6 +617,27 @@ private fun AppearancePage() {
             }
         }
     }
+    GroupCard(stringResource(R.string.language)) { LanguageRow() }
+}
+
+@Composable
+private fun LanguageRow() {
+    val app = LocalApp.current
+    val activity = LocalActivity.current
+    var language by remember { mutableStateOf(AppLanguage.current(app)) }
+    ChoiceRow(
+        stringResource(R.string.app_language), language,
+        onChoose = {
+            if (it != language) {
+                language = it
+                AppLanguage.choose(app, it)
+                // Android 13 and later do both themselves.
+                if (Build.VERSION.SDK_INT < 33) { app.languageChanged(); activity?.recreate() }
+            }
+        },
+        // The languages have their own names, so anyone finds theirs.
+        options = listOf(AppLanguage.SYSTEM to stringResource(R.string.same_as_system)) + AppLanguage.all,
+    )
 }
 
 private val appUpdateModes = listOf(

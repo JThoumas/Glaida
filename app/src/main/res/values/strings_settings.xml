@@ -48,6 +48,7 @@
     <string name="page_equalizer">Equalizer</string>
     <string name="page_player">Player</string>
     <string name="page_appearance">Appearance</string>
+    <string name="page_appearance_text">Theme · Language</string>
     <string name="page_about">About</string>
     <string name="page_licenses">Licenses</string>
 
@@ -303,6 +304,8 @@
     <string name="color_neutral">Neutral</string>
     <string name="color_monochrome">Monochrome</string>
     <string name="accent_color">Accent color</string>
+    <string name="language">Language</string>
+    <string name="app_language">App language</string>
 
     <!-- About. The first text is followed by names of programs -->
     <string name="about_uses">Uses</string>

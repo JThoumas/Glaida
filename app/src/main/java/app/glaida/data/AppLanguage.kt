@@ -16,6 +16,9 @@ object AppLanguage {
     /** Follows the phone. */
     const val SYSTEM = ""
 
+    /** Every language that has a folder with texts, with its own name. Android builds its list from the folders, but only since Android 13. */
+    val all = listOf("de" to "Deutsch", "en" to "English", "es" to "Español", "fr" to "Français", "pt-BR" to "Português (Brasil)")
+
     /** The phone's first language, whatever the app is set to. */
     @Volatile var phone: Locale = Locale.getDefault()
         private set
@@ -24,6 +27,12 @@ object AppLanguage {
     fun chosen(ctx: Context): String =
         if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()
         else saved(ctx)
+
+    /** The one of [all] that is chosen, or [SYSTEM]. Android's settings can add a country, such as "de-AT". */
+    fun current(ctx: Context): String {
+        val language = Locale.forLanguageTag(chosen(ctx).substringBefore(',')).language
+        return all.firstOrNull { (tag) -> Locale.forLanguageTag(tag).language == language }?.first ?: SYSTEM
+    }
 
     /** Saves the choice. Android 13 and later then restart the screen. Before that the caller has to do it. */
     fun choose(ctx: Context, tag: String) {

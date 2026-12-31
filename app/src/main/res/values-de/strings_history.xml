@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_search">Verlauf durchsuchen</string>
+    <string name="history_downloaded">Heruntergeladen</string>
+    <string name="history_played">Gespielt</string>
+    <string name="history_all">Alle</string>
+    <string name="no_matches">Keine Treffer.</string>
+    <string name="history_empty">Noch nichts hier. Was du herunterlädst oder abspielst, erscheint in dieser Liste.</string>
+    <string name="history_empty_downloaded">Noch nichts hier. Fertige Downloads erscheinen in dieser Liste.</string>
+    <string name="history_empty_played">Noch nichts hier. Songs, die du abspielst, erscheinen in dieser Liste.</string>
+    <string name="filter">Filter</string>
+    <string name="filter_on">Filter, an</string>
+    <string name="filter_and_sort">Filtern und sortieren</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="filter_type">Art</string>
+    <string name="filter_any_type">Alle</string>
+    <string name="sort_by">Sortieren nach</string>
+    <string name="sort_date">Datum</string>
+    <string name="sort_title">Titel</string>
+    <string name="reverse_order">Reihenfolge umkehren</string>
+    <string name="filter_time">Zeitraum</string>
+    <string name="filter_any_time">Jederzeit</string>
+    <string name="filter_today">Heute</string>
+    <string name="filter_week">Letzte 7 Tage</string>
+    <string name="filter_month">Letzte 30 Tage</string>
+    <string name="filter_folder">Ordner</string>
+    <string name="filter_any_folder">Alle</string>
+    <string name="history_delete_file_text">Nur aus dem Verlauf entfernen oder auch die Datei vom Gerät löschen?</string>
+    <string name="history_delete_files_text">Nur aus dem Verlauf entfernen oder auch die Dateien vom Gerät löschen?</string>
+    <string name="history_only">Nur Verlauf</string>
+    <string name="delete_file_button">Datei löschen</string>
+    <string name="delete_files_button">Dateien löschen</string>
+</resources>

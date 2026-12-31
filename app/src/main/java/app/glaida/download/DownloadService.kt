@@ -1,6 +1,5 @@
 package app.glaida.download
 
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -59,8 +58,7 @@ class DownloadService : Service() {
                         // An update would bring it back after it was swiped away. Right after the start it may not be listed yet.
                         if (now - shownAt > 1000 && !Notifications.isRunningShown(this@DownloadService)) return@collect
                         lastPost = now; lastQueue = queue
-                        val nm = getSystemService(NotificationManager::class.java)
-                        nm.notify(Notifications.FOREGROUND_ID, Notifications.progress(this@DownloadService, manager.current(), manager.notify.value))
+                        Notifications.updateProgress(this@DownloadService, manager)
                     }
                 }
             }

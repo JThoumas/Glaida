@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- German, with "du". Always the same words: Warteschlange (queue), Ordner (folder), Song, Songtext (lyrics), Cover, Playlist, verknüpft (linked), synchronisieren (sync), Download and herunterladen, Voreinstellung (preset), Verlauf (history) -->
+    <string name="language_tag">de</string>
+
+    <string name="tab_home">Start</string>
+    <string name="tab_folders">Ordner</string>
+    <string name="tab_history">Verlauf</string>
+    <string name="tab_settings">Einstellungen</string>
+
+    <string name="save">Speichern</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete">Löschen</string>
+    <string name="remove">Entfernen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="clear">Leeren</string>
+    <string name="done">Fertig</string>
+    <string name="close">Schließen</string>
+    <string name="share">Teilen</string>
+    <string name="ok">OK</string>
+    <string name="discard">Verwerfen</string>
+    <string name="back">Zurück</string>
+    <string name="paste">Einfügen</string>
+    <string name="download">Herunterladen</string>
+    <string name="retry">Wiederholen</string>
+    <string name="try_again">Erneut versuchen</string>
+    <string name="dismiss">Ausblenden</string>
+    <string name="options">Optionen</string>
+    <string name="on">An</string>
+    <string name="off">Aus</string>
+    <string name="not_set">Nicht festgelegt</string>
+    <string name="no_limit">Keine Grenze</string>
+    <string name="audio">Audio</string>
+    <string name="video">Video</string>
+    <string name="command">Befehl</string>
+    <string name="your_folders">Deine Ordner</string>
+
+    <plurals name="selected">
+        <item quantity="one">%1$s ausgewählt</item>
+        <item quantity="other">%1$s ausgewählt</item>
+    </plurals>
+    <string name="select">Auswählen</string>
+    <string name="deselect">Abwählen</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="stop_selecting">Auswahl beenden</string>
+
+    <string name="good_morning">Guten Morgen</string>
+    <string name="good_afternoon">Guten Tag</string>
+    <string name="good_evening">Guten Abend</string>
+    <string name="home_question">Was laden wir heute?</string>
+    <string name="link_field">Link zu Video oder Playlist</string>
+    <string name="add_first_folder">Füge deinen ersten Ordner hinzu</string>
+    <string name="add_first_folder_text">Gespeicherte Ordner stehen beim Herunterladen zur Auswahl.</string>
+    <string name="set_up_folders">Ordner einrichten</string>
+    <string name="linked_playlists">Verknüpfte Playlists</string>
+    <string name="sync_all">Alle synchronisieren</string>
+    <string name="downloads">Downloads</string>
+    <string name="clear_finished">Fertige ausblenden</string>
+    <string name="recently_downloaded">Zuletzt heruntergeladen</string>
+    <string name="open_folder">Ordner öffnen</string>
+
+    <string name="percent">%1$s %%</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">Abgebrochen</string>
+    <string name="cancel_all">Alle abbrechen</string>
+    <string name="no_internet">Keine Internetverbindung.</string>
+    <string name="unknown_error">unbekannter Fehler</string>
+
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s von %2$s B</string>
+    <string name="sizes_kb">%1$s von %2$s KB</string>
+    <string name="sizes_mb">%1$s von %2$s MB</string>
+    <string name="sizes_gb">%1$s von %2$s GB</string>
+
+    <string name="updated_to">Auf %1$s aktualisiert.</string>
+    <string name="already_up_to_date">Schon aktuell (%1$s).</string>
+    <string name="engine_not_ready">Die Download-Engine ist noch nicht bereit.</string>
+    <string name="engine_getting_ready">Download-Engine wird vorbereitet…</string>
+    <string name="engine_failed">Die Download-Engine konnte nicht gestartet werden</string>
+    <string name="engine_failed_because">Die Download-Engine konnte nicht gestartet werden: %1$s</string>
+    <string name="update_failed">Update fehlgeschlagen: %1$s</string>
+    <string name="cannot_install_apks">Dieses Gerät kann keine APKs installieren</string>
+    <string name="github_busy">GitHub bekommt zu viele Anfragen. Versuche es später erneut.</string>
+    <string name="github_error">GitHub hat mit Fehler %1$s geantwortet</string>
+    <string name="error_unknown_version">Unbekannte Version %1$s</string>
+    <string name="error_update_gone">Das heruntergeladene Update ist nicht mehr da. Lade es erneut herunter.</string>
+    <string name="error_save_update">Das Update konnte nicht gespeichert werden</string>
+    <string name="error_save_version">Die neue Version konnte nicht gespeichert werden</string>
+    <string name="error_no_apk">Version %1$s hat keine APK für dieses Gerät</string>
+    <string name="error_no_checksum">GitHub hat keine Prüfsumme für dieses Update angegeben</string>
+    <string name="error_download_larger">Der Download ist größer als erwartet</string>
+    <string name="error_download_incomplete">Der Download ist unvollständig</string>
+    <string name="error_download_checksum">Der Download passt nicht zu seiner Prüfsumme</string>
+
+    <string name="discard_changes">Änderungen verwerfen?</string>
+    <string name="select_none">Nichts auswählen</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="place_of">%1$s von %2$s</string>
+    <string name="internal_storage">Interner Speicher</string>
+    <string name="just_now">gerade eben</string>
+    <string name="untitled_item">Eintrag %1$s</string>
+</resources>

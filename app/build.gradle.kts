@@ -76,6 +76,13 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // Android's settings list the languages of the values folders.
+        generateLocaleConfig = true
+        // Without this, libraries would bring texts in languages that the app doesn't have.
+        localeFilters += listOf("en", "de", "es", "fr", "pt-rBR")
+    }
+
     // The language can be another one than the phone's, so a bundle has to contain them all.
     bundle.language.enableSplit = false
 

@@ -100,18 +100,16 @@ class SettingsState(
 val LocalSettingsState = staticCompositionLocalOf<SettingsState> { error("SettingsState not provided") }
 val LocalApp = staticCompositionLocalOf<GlaidaApp> { error("App not provided") }
 
-/** A small coloured label above a group, lined up with the text inside the card below it. */
+/** A small coloured label above a group, lined up with the text inside the card below it. The action moves below a long label. */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier, action: @Composable (() -> Unit)? = null) {
-    Row(
+    FlowRow(
         modifier.fillMaxWidth().heightIn(min = 32.dp).padding(start = Dimens.RowInset),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
-        action?.invoke()
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        if (action != null) Row(verticalAlignment = Alignment.CenterVertically) { action() }
     }
 }
 
@@ -200,14 +198,23 @@ fun ChoiceRow(
     enabled: Boolean = true, description: String? = null,
 ) {
     val st = LocalSettingsState.current
+    ChoiceRow(title, st[pref], { st.set(pref, it) }, options, summary, enabled, description)
+}
+
+/** The same for a choice that isn't one of the app's own settings. */
+@Composable
+fun ChoiceRow(
+    title: String, value: String, onChoose: (String) -> Unit, options: List<Pair<String, String>>, summary: String? = null,
+    enabled: Boolean = true, description: String? = null,
+) {
     var open by remember { mutableStateOf(false) }
-    val current = options.firstOrNull { it.first == st[pref] }?.second ?: st[pref]
+    val current = options.firstOrNull { it.first == value }?.second ?: value
     RowScaffold(title, listOfNotNull(summary ?: current, description).joinToString("\n"), onClick = { open = true }, enabled = enabled) {
         androidx.compose.foundation.layout.Box {
             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.enabledIf(enabled))
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                options.forEach { (value, label) ->
-                    DropdownMenuItem(text = { Text(label) }, onClick = { st.set(pref, value); open = false })
+                options.forEach { (choice, label) ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onChoose(choice) })
                 }
             }
         }

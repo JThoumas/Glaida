@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Portuguese (Brazil), with "você". Always the same words: fila (queue), pasta (folder), música (song), letra (lyrics), capa (cover), playlist, vinculada (linked), sincronizar (sync), download and baixar, predefinição (preset), histórico (history) -->
+    <string name="language_tag">pt-BR</string>
+
+    <string name="tab_home">Início</string>
+    <string name="tab_folders">Pastas</string>
+    <string name="tab_history">Histórico</string>
+    <string name="tab_settings">Configurações</string>
+
+    <string name="save">Salvar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Excluir</string>
+    <string name="remove">Remover</string>
+    <string name="edit">Editar</string>
+    <string name="clear">Limpar</string>
+    <string name="done">Concluir</string>
+    <string name="close">Fechar</string>
+    <string name="share">Compartilhar</string>
+    <string name="ok">OK</string>
+    <string name="discard">Descartar</string>
+    <string name="back">Voltar</string>
+    <string name="paste">Colar</string>
+    <string name="download">Baixar</string>
+    <string name="retry">Tentar de novo</string>
+    <string name="try_again">Tentar de novo</string>
+    <string name="dismiss">Dispensar</string>
+    <string name="options">Opções</string>
+    <string name="on">Ativado</string>
+    <string name="off">Desativado</string>
+    <string name="not_set">Não definido</string>
+    <string name="no_limit">Sem limite</string>
+    <string name="audio">Áudio</string>
+    <string name="video">Vídeo</string>
+    <string name="command">Comando</string>
+    <string name="your_folders">Suas pastas</string>
+
+    <plurals name="selected">
+        <item quantity="one">%1$s selecionado</item>
+        <item quantity="many">%1$s selecionados</item>
+        <item quantity="other">%1$s selecionados</item>
+    </plurals>
+    <string name="select">Selecionar</string>
+    <string name="deselect">Desmarcar</string>
+    <string name="select_all">Selecionar tudo</string>
+    <string name="stop_selecting">Sair da seleção</string>
+
+    <string name="good_morning">Bom dia</string>
+    <string name="good_afternoon">Boa tarde</string>
+    <string name="good_evening">Boa noite</string>
+    <string name="home_question">O que vamos baixar?</string>
+    <string name="link_field">Link de vídeo ou playlist</string>
+    <string name="add_first_folder">Adicione sua primeira pasta</string>
+    <string name="add_first_folder_text">As pastas que você salvar aparecem como opções na hora de baixar.</string>
+    <string name="set_up_folders">Configurar pastas</string>
+    <string name="linked_playlists">Playlists vinculadas</string>
+    <string name="sync_all">Sincronizar todas</string>
+    <string name="downloads">Downloads</string>
+    <string name="clear_finished">Limpar concluídos</string>
+    <string name="recently_downloaded">Baixados recentemente</string>
+    <string name="open_folder">Abrir pasta</string>
+
+    <string name="percent">%1$s%%</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">Cancelado</string>
+    <string name="cancel_all">Cancelar tudo</string>
+    <string name="no_internet">Sem conexão com a Internet.</string>
+    <string name="unknown_error">erro desconhecido</string>
+
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s de %2$s B</string>
+    <string name="sizes_kb">%1$s de %2$s KB</string>
+    <string name="sizes_mb">%1$s de %2$s MB</string>
+    <string name="sizes_gb">%1$s de %2$s GB</string>
+
+    <string name="updated_to">Atualizado para %1$s.</string>
+    <string name="already_up_to_date">Já está atualizado (%1$s).</string>
+    <string name="engine_not_ready">O mecanismo de download ainda não está pronto.</string>
+    <string name="engine_getting_ready">Preparando o mecanismo de download…</string>
+    <string name="engine_failed">Não foi possível iniciar o mecanismo de download</string>
+    <string name="engine_failed_because">Não foi possível iniciar o mecanismo de download: %1$s</string>
+    <string name="update_failed">Falha na atualização: %1$s</string>
+    <string name="cannot_install_apks">Este dispositivo não pode instalar APKs</string>
+    <string name="github_busy">O GitHub está recebendo solicitações demais. Tente de novo mais tarde.</string>
+    <string name="github_error">O GitHub respondeu com o erro %1$s</string>
+    <string name="error_unknown_version">Versão desconhecida: %1$s</string>
+    <string name="error_update_gone">A atualização baixada não está mais aqui. Baixe de novo.</string>
+    <string name="error_save_update">Não foi possível salvar a atualização</string>
+    <string name="error_save_version">Não foi possível salvar a nova versão</string>
+    <string name="error_no_apk">A versão %1$s não tem um APK para este celular</string>
+    <string name="error_no_checksum">O GitHub não informou uma soma de verificação para esta atualização</string>
+    <string name="error_download_larger">O download é maior que o esperado</string>
+    <string name="error_download_incomplete">O download está incompleto</string>
+    <string name="error_download_checksum">O download não corresponde à soma de verificação</string>
+
+    <string name="discard_changes">Descartar as alterações?</string>
+    <string name="select_none">Não selecionar nada</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="place_of">%1$s de %2$s</string>
+    <string name="internal_storage">Armazenamento interno</string>
+    <string name="just_now">agora mesmo</string>
+    <string name="untitled_item">Item %1$s</string>
+</resources>

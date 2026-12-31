@@ -33,4 +33,13 @@ class AppLanguageTest {
         assertEquals(listOf(before.orientation, before.uiMode, before.fontScale), listOf(now.orientation, now.uiMode, now.fontScale))
         assertEquals("de", AppLanguage.phone.language)
     }
+
+    @Test fun `a language with a country is still one of the list`() {
+        // Android's own settings can choose these.
+        val tags = mapOf("de-AT" to "de", "pt-BR" to "pt-BR", "en-GB,de" to "en", "it" to AppLanguage.SYSTEM, "" to AppLanguage.SYSTEM)
+        tags.forEach { (chosen, shown) ->
+            AppLanguage.choose(ctx, chosen)
+            assertEquals(shown, AppLanguage.current(ctx))
+        }
+    }
 }
