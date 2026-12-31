@@ -21,7 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -141,7 +145,9 @@ fun HomeScreen(onOpenFolders: () -> Unit, onOpenFolder: (Long) -> Unit) {
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
+                // In landscape the phone's buttons can be at the side.
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner),
             verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
         ) {
             // Same height as the other tabs' title bars, so switching tabs doesn't make the content jump.
