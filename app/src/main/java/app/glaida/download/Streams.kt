@@ -36,7 +36,7 @@ internal object Streams {
         w.custom -> null
         w.audio -> {
             val sound = formats.filter { it.onlyAudio }
-            val wanted = sound.lastOrNull { w.convert == "none" && if (w.format == "opus") it.acodec == "opus" else it.ext == "m4a" }
+            val wanted = if (w.convert != "none" || w.format == "best") null else sound.lastOrNull { if (w.format == "opus") it.acodec == "opus" else it.ext == "m4a" }
             (wanted ?: sound.lastOrNull() ?: whole(formats).lastOrNull())?.let { Pick(null, listOf(it)) }
         }
         else -> {

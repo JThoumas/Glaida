@@ -156,7 +156,7 @@ object RequestBuilder {
         when {
             !o.formatId.isNullOrBlank() -> r.addOption("-f", o.formatId)
             custom -> r.addOption("-f", s[P.customFormatValue].trim())
-            o.audioConvert != "none" -> r.addOption("-f", "ba/b")
+            o.audioConvert != "none" || o.audioFormat == "best" -> r.addOption("-f", "ba/b")
             o.audioFormat == "opus" -> r.addOption("-f", "ba[acodec=opus]/ba/b")
             else -> r.addOption("-f", "ba[ext=m4a]/ba/b")
         }

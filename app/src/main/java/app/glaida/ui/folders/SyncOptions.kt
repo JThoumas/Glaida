@@ -49,7 +49,7 @@ internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): String {
     val format = when {
         converted -> o.audioConvert.uppercase()
         customFormat -> null
-        o.isAudio -> if (o.audioFormat == "opus") "Opus" else "M4A"
+        o.isAudio -> when (o.audioFormat) { "opus" -> "Opus"; "best" -> "Best available"; else -> "M4A" }
         o.videoQuality == "best" -> "Best quality"
         o.videoQuality == "worst" -> "Lowest quality"
         else -> "Up to ${RESOLUTIONS.toMap()[o.videoQuality] ?: o.videoQuality}"

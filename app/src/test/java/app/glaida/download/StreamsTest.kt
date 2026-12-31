@@ -49,6 +49,14 @@ class StreamsTest {
     @Test fun `it takes what yt-dlp takes from a site with only sound`() = check("onlysound")
     @Test fun `it takes what yt-dlp takes of a video without sound`() = check("nosound")
 
+    @Test fun `the best available sound is what yt-dlp takes without a format`() {
+        for (name in listOf("song", "hdr", "mixed", "only18", "portrait", "archive", "onlysound", "nosound")) {
+            // The same request as for a song that is converted.
+            assertEquals(name, file(name)["expected"]!!.jsonObject["audio convert"]!!.jsonPrimitive.contentOrNull, ids(Streams.suggest(formats(name), audio("best"))))
+        }
+        assertEquals("251", ids(Streams.suggest(formats("song"), audio("best"))))
+    }
+
     @Test fun `a format of the user's own can't be told`() {
         assertNull(Streams.suggest(formats("song"), audio(custom = true)))
         assertNull(Streams.request(formats("song"), audio(custom = true), null, null))

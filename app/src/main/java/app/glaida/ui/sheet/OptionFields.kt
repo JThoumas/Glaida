@@ -45,7 +45,7 @@ internal fun LyricsToggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleLine
 internal fun AudioChoices(
     format: String?, onFormat: (String) -> Unit, convert: String, onConvert: (String) -> Unit, quality: String, onQuality: (String) -> Unit,
 ) {
-    if (format != null) Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus"), format, onFormat) }
+    if (format != null) Labeled("Preferred format") { ChipChoice(listOf("m4a" to "M4A", "opus" to "Opus", "best" to "Best available"), format, onFormat) }
     Labeled("Convert to") { ChipChoice(listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"), convert, onConvert) }
     if (convert != "none") Labeled("Quality (kbps)") { ChipChoice(AUDIO_QUALITIES, quality, onQuality) }
 }

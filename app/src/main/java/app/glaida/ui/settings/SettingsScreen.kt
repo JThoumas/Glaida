@@ -234,7 +234,7 @@ private fun FormatPage() {
         SwitchRow("Keep all audio tracks", P.mergeMultiAudio, "Makes files larger")
     }
     GroupCard("Audio") {
-        ChoiceRow("Preferred format", P.audioFormat, listOf("m4a" to "M4A (AAC)", "opus" to "Opus"))
+        ChoiceRow("Preferred format", P.audioFormat, listOf("m4a" to "M4A (AAC)", "opus" to "Opus", "best" to "Best available"))
         ChoiceRow("Convert to", P.audioConvert, listOf("none" to "Off", "mp3" to "MP3", "m4a" to "M4A"))
         if (st[P.audioConvert] != "none") ChoiceRow("Quality", P.audioQuality, AUDIO_QUALITIES.map { (value, label) -> value to if (value.isBlank()) label else "$label kbps" })
     }
