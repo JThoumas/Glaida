@@ -1,5 +1,6 @@
 package app.glaida.download
 
+import app.glaida.R
 import app.glaida.data.LrcLib
 import app.glaida.data.UiText
 import app.glaida.data.db.Destination
@@ -119,8 +120,14 @@ data class PlaylistEntry(
     /** The playlist didn't give a title, so [title] is made up. */
     val isUntitled get() = title == untitled(index)
 
+    /** [title] for the screen, where a made-up one is in the user's language. */
+    val shownTitle get() = shownTitle(title, index)
+
     companion object {
         fun untitled(index: Int) = "Item $index"
+
+        fun shownTitle(title: String, index: Int) =
+            if (title == untitled(index)) UiText(R.string.untitled_item, index) else UiText.Plain(title)
     }
 }
 
@@ -176,6 +183,8 @@ data class TaskItem(
     val index: Int, val title: String, val key: String?, val status: ItemStatus = ItemStatus.Waiting, val reason: UiText? = null,
     val file: String? = null,
 ) {
+    val shownTitle get() = PlaylistEntry.shownTitle(title, index)
+
     fun reset() = copy(status = ItemStatus.Waiting, reason = null, file = null)
 }
 

@@ -23,7 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.TagWriter
 import app.glaida.data.deleteSongs
 import app.glaida.ui.common.ActionButton
@@ -58,17 +60,17 @@ internal fun SelectionPanel(files: List<File>, playing: String?, onDone: () -> U
         Column(Modifier.padding(horizontal = Dimens.Inner, vertical = 4.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 val cell = Modifier.weight(1f)
-                ActionButton("Play next", Icons.AutoMirrored.Rounded.PlaylistPlay, cell, queueable.isNotEmpty()) { player.playNext(queueable); onDone() }
-                ActionButton("Add to queue", Icons.AutoMirrored.Rounded.PlaylistAdd, cell, queueable.isNotEmpty()) { player.addToQueue(queueable); onDone() }
-                ActionButton("Move", Icons.AutoMirrored.Rounded.DriveFileMove, cell) { transfer = Transfer(files, copy = false) }
-                ActionButton("Copy", Icons.Rounded.ContentCopy, cell) { transfer = Transfer(files, copy = true) }
+                ActionButton(stringResource(R.string.play_next), Icons.AutoMirrored.Rounded.PlaylistPlay, cell, queueable.isNotEmpty()) { player.playNext(queueable); onDone() }
+                ActionButton(stringResource(R.string.add_to_queue), Icons.AutoMirrored.Rounded.PlaylistAdd, cell, queueable.isNotEmpty()) { player.addToQueue(queueable); onDone() }
+                ActionButton(stringResource(R.string.move), Icons.AutoMirrored.Rounded.DriveFileMove, cell) { transfer = Transfer(files, copy = false) }
+                ActionButton(stringResource(R.string.copy), Icons.Rounded.ContentCopy, cell) { transfer = Transfer(files, copy = true) }
             }
             Row(Modifier.fillMaxWidth()) {
                 val cell = Modifier.weight(1f)
-                ActionButton("Share", Icons.Rounded.Share, cell) { scope.launch { shareFiles(ctx, files) } }
-                ActionButton("Song info", Icons.Rounded.Info, cell, files.size == 1) { info = files.singleOrNull()?.path }
-                ActionButton("Delete", Icons.Rounded.Delete, cell) { deleting = files }
-                ActionButton("Edit tags", Icons.Rounded.Edit, cell, files.any { TagWriter.canEdit(it.name) }, whyOff = CANT_EDIT) { editing = files.map { it.path } }
+                ActionButton(stringResource(R.string.share), Icons.Rounded.Share, cell) { scope.launch { shareFiles(ctx, files) } }
+                ActionButton(stringResource(R.string.song_info), Icons.Rounded.Info, cell, files.size == 1) { info = files.singleOrNull()?.path }
+                ActionButton(stringResource(R.string.delete), Icons.Rounded.Delete, cell) { deleting = files }
+                ActionButton(stringResource(R.string.edit_tags), Icons.Rounded.Edit, cell, files.any { TagWriter.canEdit(it.name) }, whyOff = stringResource(CANT_EDIT)) { editing = files.map { it.path } }
             }
         }
     }

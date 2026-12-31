@@ -1,5 +1,7 @@
 package app.glaida.player.eq
 
+import app.glaida.R
+import app.glaida.data.UiText
 import app.glaida.data.db.EqPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -90,7 +92,7 @@ class HeadphoneListTest {
     }
 
     @Test fun `sliders are found again, and always fit`() {
-        for ((name, profile) in SimpleEq.PRESETS) assertEquals(name, profile, SimpleEq.closest(profile))
+        for ((_, profile) in SimpleEq.PRESETS) assertEquals(profile, SimpleEq.closest(profile))
         val loud = SimpleEq.closest(EqProfile(listOf(EqBand(EqBandType.LOW_SHELF, 200.0, 30.0, 0.7))))
         assertEquals(loud, SimpleEq.fit(loud))
     }
@@ -98,14 +100,14 @@ class HeadphoneListTest {
     @Test fun `a chosen headphone is named until something changes, on its own tab`() {
         val headphone = list.all[0]
         val simple = EqSetup().with(headphone, headphone.presets[0])
-        assertEquals("AKG K371", simple.presetName(emptyList()))
+        assertEquals(UiText.Plain("AKG K371"), simple.presetName(emptyList()))
         assertEquals(simple, EqSetup.decode(simple.encode()))
-        assertEquals("Flat", simple.copy(advanced = true).presetName(emptyList()))
+        assertEquals(UiText(R.string.preset_flat), simple.copy(advanced = true).presetName(emptyList()))
         val advanced = EqSetup(advanced = true).with(headphone, headphone.presets[0])
         assertEquals(headphone.presets[0].profile, advanced.own)
         assertNotNull(EqSetup.decode(advanced.encode()).heardHeadphone)
         val saved = listOf(EqPreset(1, "Mine", advanced = true, profile = advanced.own))
-        assertEquals("the own name", "Mine", advanced.presetName(saved))
+        assertEquals("the own name", UiText.Plain("Mine"), advanced.presetName(saved))
         assertNull(advanced.unsavedHeadphone(saved))
         assertNotNull("the other tab", simple.unsavedHeadphone(saved))
         val changed = advanced.with(EqProfile())

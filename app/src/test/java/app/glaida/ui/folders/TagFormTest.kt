@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TagFormTest {
-    private val one = mapOf(Tag.Title to "One", Tag.Artist to "A", Tag.Album to "X", Tag.Track to "3 of 12", Tag.Disc to "1", Tag.Link to "https://a.b")
+    private val one = mapOf(Tag.Title to "One", Tag.Artist to "A", Tag.Album to "X", Tag.Track to "3/12", Tag.Disc to "1", Tag.Link to "https://a.b")
     private val two = mapOf(Tag.Title to "Two", Tag.Artist to "A", Tag.Album to "Y", Tag.Disc to "1")
 
     @Test fun `one song has every field, with what's in it`() {

@@ -51,7 +51,7 @@ class TagWriterTest {
         assertEquals(TagWriter.EDITABLE.toSet(), new.keys)
         for (name in names) {
             val tags = edit(song(name), *new.toList().toTypedArray())
-            assertEquals(name, new + mapOf(Tag.Track to "7 of 9", Tag.Disc to "2 of 3"), tags.filterKeys { it in new })
+            assertEquals(name, new + mapOf(Tag.Track to "7/9", Tag.Disc to "2/3"), tags.filterKeys { it in new })
         }
     }
 

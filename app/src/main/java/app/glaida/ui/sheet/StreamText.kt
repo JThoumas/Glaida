@@ -1,9 +1,10 @@
 package app.glaida.ui.sheet
 
+import app.glaida.R
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.download.FormatInfo
 import app.glaida.download.Streams
-import java.util.Locale
 
 // How the streams of a song or video are called in the download options.
 
@@ -43,45 +44,49 @@ internal fun videoName(f: FormatInfo): String {
 
 private fun kbps(f: FormatInfo) = if (f.kbps > 0) "${f.kbps} kbps" else null
 
-private fun size(all: List<FormatInfo>): String? =
-    if (all.any { it.sizeBytes <= 0 }) null else (if (all.any { it.sizeGuessed }) "about " else "") + Storage.humanSize(all.sumOf { it.sizeBytes })
+private fun size(all: List<FormatInfo>): UiText? {
+    if (all.any { it.sizeBytes <= 0 }) return null
+    val size = Storage.humanSize(all.sumOf { it.sizeBytes })
+    return if (all.any { it.sizeGuessed }) UiText(R.string.size_about, size) else size
+}
 
 /** What the download will save, in one line. [kbps] is only for a song that is converted, and a [part] has another size. */
-internal fun saved(pick: Streams.Pick, w: Streams.Wish, kbps: String, part: Boolean): String {
+internal fun saved(pick: Streams.Pick, w: Streams.Wish, kbps: String, part: Boolean): UiText {
     val video = pick.video
     if (!w.audio && video != null) {
+        // Which one the user's own format takes can't be told.
+        val unknown = pick.audio.isEmpty() && !video.hasAudio && w.custom
         val sound = when {
-            pick.audio.size > 1 -> "${pick.audio.size} audio tracks"
-            pick.audio.size == 1 -> audioName(pick.audio.single())
-            // Which one the user's own format takes can't be told.
-            !video.hasAudio && w.custom -> "sound"
+            pick.audio.size > 1 -> UiText.count(R.plurals.audio_tracks, pick.audio.size)
+            pick.audio.size == 1 -> UiText.Plain(audioName(pick.audio.single()))
+            unknown -> UiText(R.string.video_sound)
             else -> null
         }
-        return listOfNotNull(videoName(video) + sound?.let { " + $it" }.orEmpty(), if (part || sound == "sound") null else size(pick.all)).joinToString(" · ")
+        return UiText.joined(UiText.joined(UiText.Plain(videoName(video)), sound, separator = " + "), if (part || unknown) null else size(pick.all))!!
     }
     val song = pick.audio.first()
     val name = audioName(song)
     // One that has the format already isn't converted.
     if (w.audio && w.convert != "none" && !name.equals(w.convert, ignoreCase = true))
-        return listOfNotNull(w.convert.uppercase(), if (kbps.isBlank()) null else "$kbps kbps", "from $name").joinToString(" · ")
+        return UiText.joined(UiText.Plain(w.convert.uppercase()), if (kbps.isBlank()) null else UiText.Plain("$kbps kbps"), UiText(R.string.converted_from, name))!!
     // Of a stream with a picture, only the sound is kept, and how large that is isn't known.
-    return listOfNotNull(name, if (song.hasVideo) null else kbps(song), if (part || song.hasVideo) null else size(listOf(song))).joinToString(" · ")
+    return UiText.joined(UiText.Plain(name), if (song.hasVideo) null else kbps(song)?.let(UiText::Plain), if (part || song.hasVideo) null else size(listOf(song)))!!
 }
 
 internal fun streamTitle(f: FormatInfo): String = if (f.hasVideo) videoName(f) else listOfNotNull(audioName(f), kbps(f)).joinToString(" · ")
 
 /** The rest of what's known about a stream. The language only matters if there are [several]. */
-internal fun streamDetails(f: FormatInfo, several: Boolean): String = listOfNotNull(
+internal fun streamDetails(f: FormatInfo, several: Boolean): UiText = UiText.joined(
     size(listOf(f)),
-    if (f.hasVideo) kbps(f) else null,
-    if (f.hasVideo && f.hasAudio && f.acodec != null) "with sound" else null,
-    if (f.sampleRate > 0 && !f.hasVideo) "${(f.sampleRate / 100 / 10.0).toString().removeSuffix(".0")} kHz" else null,
-    when (f.channels) { 0 -> null; 1 -> "Mono"; 2 -> "Stereo"; else -> "Surround" }.takeIf { !f.hasVideo },
-    f.language?.takeIf { several && it.isNotBlank() }?.let { Locale.forLanguageTag(it).getDisplayName(Locale.ENGLISH).ifBlank { it } },
+    if (f.hasVideo) kbps(f)?.let(UiText::Plain) else null,
+    if (f.hasVideo && f.hasAudio && f.acodec != null) UiText(R.string.with_sound) else null,
+    if (f.sampleRate > 0 && !f.hasVideo) UiText.Plain("${(f.sampleRate / 100 / 10.0).toString().removeSuffix(".0")} kHz") else null,
+    when (f.channels) { 0 -> null; 1 -> R.string.mono; 2 -> R.string.stereo; else -> R.string.surround }?.takeIf { !f.hasVideo }?.let { UiText(it) },
+    f.language?.takeIf { several && it.isNotBlank() }?.let(UiText::Language),
     // YouTube evens out the volume of these.
-    if (f.id.endsWith("-drc")) "Stable volume" else null,
-    "ID ${f.id}",
-).joinToString(" · ")
+    if (f.id.endsWith("-drc")) UiText(R.string.stable_volume) else null,
+    UiText.Plain("ID ${f.id}"),
+)!!
 
 /** The streams worth choosing from, best first. The same one in many small parts, or one that nothing is known about, only shows if there's no other. */
 internal fun listed(formats: List<FormatInfo>, video: Boolean): List<FormatInfo> {

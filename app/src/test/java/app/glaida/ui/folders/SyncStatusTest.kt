@@ -30,13 +30,15 @@ class SyncStatusTest {
         assertEquals(listOf(3L, 2L), listOf(link(2), link(3)).inOrder(dragged).map { it.id })
     }
 
+    private fun ago(at: Long) = UiText.Ago(at, now).english()
+
     @Test fun `phrases fit after Last synced`() {
-        assertEquals("just now", ago(now - 5_000, now))
-        assertEquals("5 minutes ago", ago(now - 5 * 60_000, now))
-        assertEquals("yesterday", ago(noon(20), now))
+        assertEquals("just now", ago(now - 5_000))
+        assertEquals("5 minutes ago", ago(now - 5 * 60_000))
+        assertEquals("yesterday", ago(noon(20)))
     }
 
-    @Test fun `a date keeps its capital`() = assertEquals('D', ago(noon(3), now).first())
+    @Test fun `a date keeps its capital`() = assertEquals('D', ago(noon(3)).first())
 
     private fun link(id: Long, syncedAt: Long?) =
         LinkedPlaylist(id, destinationId = 1, url = "u$id", title = "List $id", options = "{}", lastSyncedAt = syncedAt)
@@ -60,18 +62,18 @@ class SyncStatusTest {
     }
 
     @Test fun `a folder with one playlist doesn't count it`() {
-        assertEquals("Last synced 5 minutes ago", folderSyncStatus(listOf(link(1, recent)), emptyList(), now))
-        assertEquals("Not synced yet", folderSyncStatus(listOf(link(1, null)), emptyList(), now))
-        assertEquals("Couldn't be synced", folderSyncStatus(listOf(link(1, recent)), listOf(task(1, TaskStatus.Failed)), now))
+        assertEquals("Last synced 5 minutes ago", folderSyncStatus(listOf(link(1, recent)), emptyList(), now).english())
+        assertEquals("Not synced yet", folderSyncStatus(listOf(link(1, null)), emptyList(), now).english())
+        assertEquals("Couldn't be synced", folderSyncStatus(listOf(link(1, recent)), listOf(task(1, TaskStatus.Failed)), now).english())
     }
 
     @Test fun `a folder with more shows what needs attention first`() {
         val links = listOf(link(1, recent), link(2, noon(20)))
-        assertEquals("2 playlists · last synced yesterday", folderSyncStatus(links, emptyList(), now))
+        assertEquals("2 playlists · last synced yesterday", folderSyncStatus(links, emptyList(), now).english())
         val failed = task(2, TaskStatus.Failed)
-        assertEquals("2 playlists · “List 2” couldn't be synced", folderSyncStatus(links, listOf(failed), now))
-        assertEquals("2 playlists · syncing…", folderSyncStatus(links, listOf(failed, task(1, TaskStatus.Running)), now))
-        assertEquals("2 playlists · 2 couldn't be synced", folderSyncStatus(links, listOf(failed, task(1, TaskStatus.Failed)), now))
-        assertEquals("2 playlists · not all synced yet", folderSyncStatus(listOf(links[0], link(2, null)), emptyList(), now))
+        assertEquals("2 playlists · “List 2” couldn't be synced", folderSyncStatus(links, listOf(failed), now).english())
+        assertEquals("2 playlists · syncing…", folderSyncStatus(links, listOf(failed, task(1, TaskStatus.Running)), now).english())
+        assertEquals("2 playlists · 2 couldn't be synced", folderSyncStatus(links, listOf(failed, task(1, TaskStatus.Failed)), now).english())
+        assertEquals("2 playlists · not all synced yet", folderSyncStatus(listOf(links[0], link(2, null)), emptyList(), now).english())
     }
 }

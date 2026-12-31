@@ -30,6 +30,11 @@ class UiTextTest {
         assertNull(UiText.joined(null, null))
     }
 
+    @Test fun `a language has its name, or its tag if it isn't known`() {
+        assertEquals("German", UiText.Language("de").english())
+        assertEquals("Portuguese (Brazil)", UiText.Language("pt-BR").english())
+    }
+
     @Test @Config(qualifiers = "ar") fun `a phone in a language without a translation gets English with its numbers`() {
         assertEquals("1.5 MB", UiText(R.string.size_mb, UiText.Number(1.5, 1)).english())
         assertEquals("Song 3 of 12", UiText(R.string.progress_song, 3, 12).english())

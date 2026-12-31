@@ -2,12 +2,20 @@ package app.glaida.data
 
 import android.content.Context
 import android.content.res.Resources
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.util.ULocale
+import android.text.format.DateUtils
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import app.glaida.R
 import java.io.IOException
+import java.text.DateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -28,6 +36,12 @@ sealed interface UiText {
     /** A number with [digits] decimals, which some languages write with a comma. */
     data class Number(val value: Double, val digits: Int) : UiText
 
+    /** The name of the language with this [tag], such as "de". */
+    data class Language(val tag: String) : UiText
+
+    /** How long before [now] something was, such as "5 minutes ago". From a week on it's the date. */
+    data class Ago(val at: Long, val now: Long) : UiText
+
     fun resolve(res: Resources): String = when (this) {
         is Plain -> text
         // Without values it isn't formatted, so a % in the text is just that.
@@ -35,7 +49,9 @@ sealed interface UiText {
         is Count -> res.getQuantityString(id, n, *(listOf(n) + args).resolved(res))
         is Joined -> parts.joinToString(separator) { it.resolve(res) }
         // Not the phone's language: the app may not have it, and then the text around the number is in English.
-        is Number -> String.format(Locale.forLanguageTag(res.getString(R.string.language_tag)), "%.${digits}f", value)
+        is Number -> String.format(res.language, "%.${digits}f", value)
+        is Language -> Locale.forLanguageTag(tag).getDisplayName(res.language).ifBlank { tag }
+        is Ago -> ago(res)
     }
 
     /** For notifications and toasts. Screens use [string]. */
@@ -58,6 +74,30 @@ sealed interface UiText {
 /** Every value becomes a string here. The texts use %1$s also for numbers, so a phone in Arabic doesn't put its digits into an English text. */
 private fun List<Any>.resolved(res: Resources): Array<Any> =
     map { if (it is UiText) it.resolve(res) else it.toString() }.toTypedArray()
+
+private val Resources.language: Locale get() = Locale.forLanguageTag(getString(R.string.language_tag))
+
+/** Not Android's [DateUtils.getRelativeTimeSpanString], which only knows the language of the phone. */
+private fun UiText.Ago.ago(res: Resources): String {
+    // The phone's own order for a date, if its language is that of the app.
+    val locale = Locale.getDefault().takeIf { it.language == res.language.language } ?: res.language
+    val time = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale))
+    val last = RelativeDateTimeFormatter.Direction.LAST
+    val passed = now - at
+    fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
+    return when {
+        passed < DateUtils.MINUTE_IN_MILLIS -> res.getString(R.string.just_now)
+        passed < DateUtils.HOUR_IN_MILLIS ->
+            time.format((passed / DateUtils.MINUTE_IN_MILLIS).toDouble(), last, RelativeDateTimeFormatter.RelativeUnit.MINUTES)
+        passed < DateUtils.DAY_IN_MILLIS ->
+            time.format((passed / DateUtils.HOUR_IN_MILLIS).toDouble(), last, RelativeDateTimeFormatter.RelativeUnit.HOURS)
+        passed < DateUtils.WEEK_IN_MILLIS -> when (val days = ChronoUnit.DAYS.between(day(at), day(now))) {
+            0L, 1L -> time.format(last, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
+            else -> time.format(days.toDouble(), last, RelativeDateTimeFormatter.RelativeUnit.DAYS)
+        }
+        else -> DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(at))
+    }
+}
 
 @Composable
 fun UiText.string(): String = resolve(LocalResources.current)

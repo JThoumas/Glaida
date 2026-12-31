@@ -87,7 +87,6 @@ import app.glaida.ui.common.TextPrefRow
 import app.glaida.ui.common.ChoiceRow
 import app.glaida.ui.common.SettingsState
 import app.glaida.ui.common.named
-import app.glaida.ui.folders.ago
 import app.glaida.ui.player.EqualizerPage
 import app.glaida.ui.sheet.AUDIO_QUALITIES
 import app.glaida.update.UpdateResult
@@ -255,7 +254,7 @@ private fun FormatPage() {
         ChoiceRow(stringResource(R.string.convert_to), P.audioConvert, listOf("none" to stringResource(R.string.off), "mp3" to "MP3", "m4a" to "M4A"))
         if (st[P.audioConvert] != "none") ChoiceRow(
             stringResource(R.string.quality), P.audioQuality,
-            AUDIO_QUALITIES.map { (value, _) -> value to if (value.isBlank()) stringResource(R.string.quality_original) else "$value kbps" },
+            AUDIO_QUALITIES.map { value -> value to if (value.isBlank()) stringResource(R.string.quality_original) else "$value kbps" },
         )
     }
     GroupCard(stringResource(R.string.group_advanced)) {
@@ -291,7 +290,7 @@ private fun DefaultFolderRow(title: String, pref: Pref<Long>, type: String) {
     var open by remember { mutableStateOf(false) }
     RowScaffold(
         title,
-        current?.let { "${it.name} · ${Storage.display(it.path)}" } ?: stringResource(R.string.last_used_folder),
+        current?.let { "${it.name} · ${Storage.display(it.path).string()}" } ?: stringResource(R.string.last_used_folder),
         onClick = { open = true },
     ) {
         Box {
@@ -304,7 +303,7 @@ private fun DefaultFolderRow(title: String, pref: Pref<Long>, type: String) {
                 )
                 fitting.forEach { d ->
                     DropdownMenuItem(
-                        text = { Column { Text(d.name); Text(Storage.display(d.path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                        text = { Column { Text(d.name); Text(Storage.display(d.path).string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
                         trailingIcon = { if (current?.id == d.id) Icon(Icons.Rounded.Check, null) },
                         onClick = { st.set(pref, d.id); open = false },
                     )
@@ -636,7 +635,7 @@ private fun AppUpdatesPage() {
         RowScaffold(stringResource(R.string.installed_version), BuildConfig.VERSION_NAME)
         ChoiceRow(stringResource(R.string.new_versions), P.appUpdateMode, appUpdateModes.named())
         RowScaffold(
-            stringResource(R.string.check_for_updates), message?.string() ?: if (lastCheck == 0L) stringResource(R.string.never_checked) else stringResource(R.string.last_checked_ago, ago(lastCheck)),
+            stringResource(R.string.check_for_updates), message?.string() ?: if (lastCheck == 0L) stringResource(R.string.never_checked) else stringResource(R.string.last_checked_ago, UiText.Ago(lastCheck, System.currentTimeMillis()).string()),
             onClick = if (checking) null else ({
                 message = null
                 scope.launch { message = app.updater.check(manual = true)?.message }

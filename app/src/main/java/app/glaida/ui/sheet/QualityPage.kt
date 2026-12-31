@@ -34,9 +34,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import app.glaida.R
+import app.glaida.data.string
 import app.glaida.download.FormatInfo
 import app.glaida.ui.common.Dimens
 
@@ -46,7 +49,7 @@ internal fun QualityRow(status: String, modifier: Modifier = Modifier) = Row(
     modifier.fillMaxWidth().padding(vertical = Dimens.Inner), Arrangement.spacedBy(Dimens.Inner), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        Text("Quality", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.quality), style = MaterialTheme.typography.bodyLarge)
         Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -73,7 +76,7 @@ internal fun QualityPage(
         Modifier.fillMaxSize(), containerColor = color,
         topBar = {
             TopAppBar(
-                { Text("Quality") }, navigationIcon = { IconButton(onClose) { Icon(Icons.Rounded.Close, "Close") } },
+                { Text(stringResource(R.string.quality)) }, navigationIcon = { IconButton(onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = color, scrolledContainerColor = color),
             )
         },
@@ -87,16 +90,16 @@ internal fun QualityPage(
         },
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad)) {
-            item("suggested") { Choice("Suggested", suggested, video == null && sound == null) { onChoose(null, null) } }
+            item("suggested") { Choice(stringResource(R.string.suggested), suggested, video == null && sound == null) { onChoose(null, null) } }
             if (audio) streams(sounds.ifEmpty { videos.filter { it.hasAudio } }, sound, languages) { onChoose(null, it) }
             else {
-                item("videos") { Header("Video") }
+                item("videos") { Header(stringResource(R.string.video)) }
                 streams(videos, video, languages) { onChoose(it, sound) }
                 val own = formats.find { it.id == video }?.hasAudio == true
                 if (own || sounds.isNotEmpty()) item("sounds") {
-                    Header("Sound")
-                    if (own) About("The chosen video comes with its own sound")
-                    else if (moreSurround && sound == null) About("If the video has surround sound, that is saved")
+                    Header(stringResource(R.string.sound))
+                    if (own) About(stringResource(R.string.video_has_sound))
+                    else if (moreSurround && sound == null) About(stringResource(R.string.video_surround_text))
                 }
                 if (!own) streams(sounds, sound, languages) { onChoose(video, it) }
             }
@@ -106,7 +109,7 @@ internal fun QualityPage(
 
 /** A tap on the chosen one goes back to what is suggested. */
 private fun LazyListScope.streams(all: List<FormatInfo>, chosen: String?, languages: Boolean, onChoose: (String?) -> Unit) =
-    items(all, key = { "stream ${it.id}" }) { f -> Choice(streamTitle(f), streamDetails(f, languages), f.id == chosen) { onChoose(if (f.id == chosen) null else f.id) } }
+    items(all, key = { "stream ${it.id}" }) { f -> Choice(streamTitle(f), streamDetails(f, languages).string(), f.id == chosen) { onChoose(if (f.id == chosen) null else f.id) } }
 
 @Composable
 private fun Header(text: String) = Text(

@@ -112,4 +112,233 @@
         <item quantity="other">Couldn\'t change %1$s songs</item>
     </plurals>
     <string name="no_free_storage">There isn\'t enough free storage.</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">Folders you save here show up as choices when you download. Hold one to select it, and drag to select more.</string>
+    <string name="no_folders">No folders yet. Add one, or pick a quick start below.</string>
+    <string name="quick_add">Quick add</string>
+    <string name="add_folder">Add folder</string>
+    <string name="grant_access">Grant access</string>
+    <string name="show_as_list">Show as list</string>
+    <string name="show_as_grid">Show as grid</string>
+    <string name="folder_already_saved">That folder is already saved</string>
+    <!-- After the place of a folder that isn't on the phone yet -->
+    <string name="will_be_created">will be created</string>
+    <!-- Adding or changing a folder -->
+    <string name="new_folder">New folder</string>
+    <string name="edit_folder">Edit folder</string>
+    <string name="folder_name">Name</string>
+    <string name="folder_location">Location</string>
+    <string name="folder_browse">Browse</string>
+    <!-- %1$s is the name of another folder -->
+    <string name="folder_already_saved_as">Already saved as “%1$s”</string>
+    <string name="folder_use_for">Use for</string>
+    <!-- Renaming several folders. %1$s is 2 or more -->
+    <string name="rename">Rename</string>
+    <string name="rename_folders">Rename %1$s folders</string>
+    <string name="rename_folders_hint">Each folder gets this name and a number.</string>
+    <string name="rename_folders_text">Only the names in Glaida change, not the folders on your device.</string>
+    <!-- Removing folders from Glaida. %1$s is 2 or more -->
+    <string name="remove_folder">Remove “%1$s”?</string>
+    <string name="remove_folders">Remove %1$s folders?</string>
+    <string name="remove_folder_text">The folder is removed from Glaida, and playlists linked to it stop syncing. The files stay on your device.</string>
+    <string name="remove_folders_text">The folders are removed from Glaida, and playlists linked to them stop syncing. The files stay on your device.</string>
+    <string name="remove_folder_files_text">The folder is removed from Glaida, and playlists linked to it stop syncing. Other files and the folders inside stay on your device.</string>
+    <string name="remove_folders_files_text">The folders are removed from Glaida, and playlists linked to them stop syncing. Other files and the folders inside stay on your device.</string>
+    <string name="delete_files_too">Delete the files too</string>
+    <string name="counting_files">Counting files…</string>
+    <string name="remove_and_delete">Remove and delete files</string>
+    <!-- What is deleted: 12 songs and videos with 2 cover or subtitle files, 40 MB. The last value is a size -->
+    <string name="files_and_size">%1$s, %2$s</string>
+    <string name="files_extras_and_size">%1$s with %2$s, %3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="one">%1$s song or video</item>
+        <item quantity="other">%1$s songs and videos</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="one">%1$s cover or subtitle file</item>
+        <item quantity="other">%1$s cover or subtitle files</item>
+    </plurals>
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">Move files to the new folder?</string>
+    <!-- %1$s is what is moved, such as 3 files and 1 folder. The others are places -->
+    <string name="move_files_text">Move %1$s from %2$s to %3$s? If you don\'t, the folder just points at the new place and the files stay where they are.</string>
+    <plurals name="files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%1$s folder</item>
+        <item quantity="other">%1$s folders</item>
+    </plurals>
+    <string name="files_and_folders">%1$s and %2$s</string>
+    <!-- %1$s is a folder, or several with commas -->
+    <string name="folder_stays">%1$s stays where it is, because it holds a saved folder.</string>
+    <string name="folders_stay">%1$s stay where they are, because they hold a saved folder.</string>
+    <string name="move">Move</string>
+    <string name="do_not_move">Don\'t move</string>
+    <string name="moving_files">Moving files…</string>
+    <plurals name="moved_items">
+        <item quantity="one">Moved %1$s item to %2$s</item>
+        <item quantity="other">Moved %1$s items to %2$s</item>
+    </plurals>
+    <string name="moved_some_items">Moved %1$s of %2$s. The rest are still in %3$s.</string>
+    <string name="copies_left">Some originals couldn\'t be deleted, so copies are left in %1$s.</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">No audio or video files here yet.</string>
+    <string name="view_options">View options</string>
+    <string name="view_options_text">Applies to all folders</string>
+    <string name="custom_order_text">Only this folder. Hold a song, then drag its handle.</string>
+    <string name="layout">Layout</string>
+    <string name="small_title_bar">Small title bar</string>
+    <string name="hide_artist_and_length">Hide artist and length</string>
+    <!-- How the songs are shown, such as a list or a grid -->
+    <string name="view">View</string>
+    <string name="open_in_video_player">Open in video player</string>
+    <!-- What can be done with songs. Short, because these are below small icons -->
+    <string name="play_next">Play next</string>
+    <string name="add_to_queue">Add to queue</string>
+    <string name="copy">Copy</string>
+    <string name="song_info">Song info</string>
+    <string name="edit_tags">Edit tags</string>
+    <string name="copy_to_folder">Copy to folder</string>
+    <string name="move_to_folder">Move to folder</string>
+    <string name="already_here">Already here</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">Link playlist</string>
+    <string name="playlist_link">Playlist link</string>
+    <string name="next">Next</string>
+    <string name="playlists_drag">Drag to change the order of their songs</string>
+    <string name="sync">Sync</string>
+    <string name="syncing">Syncing</string>
+    <string name="cancel_sync">Cancel sync</string>
+    <string name="unlink">Unlink</string>
+    <string name="unlink_playlist">Unlink “%1$s”?</string>
+    <string name="unlink_text">The songs you downloaded are kept. Glaida only stops syncing this playlist.</string>
+    <!-- The state of the only playlist of a folder -->
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_failed">Couldn\'t be synced</string>
+    <!-- The state of several playlists, after a dot: 2 playlists · syncing… -->
+    <plurals name="playlists">
+        <item quantity="one">%1$s playlist</item>
+        <item quantity="other">%1$s playlists</item>
+    </plurals>
+    <string name="playlists_syncing">syncing…</string>
+    <plurals name="playlists_failed">
+        <item quantity="one">%1$s couldn\'t be synced</item>
+        <item quantity="other">%1$s couldn\'t be synced</item>
+    </plurals>
+    <string name="playlist_failed">“%1$s” couldn\'t be synced</string>
+    <string name="playlists_not_synced">not synced yet</string>
+    <string name="playlists_not_all_synced">not all synced yet</string>
+    <string name="playlists_last_synced">last synced %1$s</string>
+    <!-- What a sync downloads. In lower case, because they follow others after a dot: Audio · MP3 · 256 kbps · lyrics -->
+    <string name="sync_options">Sync options</string>
+    <string name="sync_quality_best">Best quality</string>
+    <string name="sync_quality_lowest">Lowest quality</string>
+    <string name="sync_quality_up_to">Up to %1$s</string>
+    <string name="sync_lyrics">lyrics</string>
+    <string name="sync_subtitles">subtitles</string>
+    <string name="sync_no_sponsors">no sponsors</string>
+    <string name="sync_options_songs">For songs downloaded from now on. The ones you have don\'t change.</string>
+    <string name="sync_options_videos">For videos downloaded from now on. The ones you have don\'t change.</string>
+    <!-- Downloading songs of a playlist again that were deleted from its folder -->
+    <string name="download_deleted_songs">Download deleted songs</string>
+    <string name="download_deleted_videos">Download deleted videos</string>
+    <string name="looking_for_deleted_songs">Looking for deleted songs…</string>
+    <string name="looking_for_deleted_videos">Looking for deleted videos…</string>
+    <string name="could_not_find_deleted_songs">Couldn\'t look for deleted songs</string>
+    <string name="could_not_find_deleted_videos">Couldn\'t look for deleted videos</string>
+    <string name="no_deleted_songs">No deleted songs</string>
+    <string name="no_deleted_videos">No deleted videos</string>
+    <string name="no_deleted_songs_text">“%1$s” has no deleted songs to choose from. Those from a canceled or failed download come with the next sync.</string>
+    <string name="no_deleted_videos_text">“%1$s” has no deleted videos to choose from. Those from a canceled or failed download come with the next sync.</string>
+    <string name="playlist_is_syncing">This playlist is syncing. Try again when it\'s done.</string>
+    <string name="download_again">Download again?</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="one">%1$s song from this playlist isn\'t in the folder any more. Files you moved or renamed can be listed too.</item>
+        <item quantity="other">%1$s songs from this playlist aren\'t in the folder any more. Files you moved or renamed can be listed too.</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="one">%1$s video from this playlist isn\'t in the folder any more. Files you moved or renamed can be listed too.</item>
+        <item quantity="other">%1$s videos from this playlist aren\'t in the folder any more. Files you moved or renamed can be listed too.</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="one">Download %1$s song</item>
+        <item quantity="other">Download %1$s songs</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="one">Download %1$s video</item>
+        <item quantity="other">Download %1$s videos</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">The tags of this format can\'t be changed</string>
+    <string name="could_not_open_picture">Couldn\'t open this picture</string>
+    <plurals name="edit_songs">
+        <item quantity="one">Edit %1$s song</item>
+        <item quantity="other">Edit %1$s songs</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="one">%1$s file can\'t be changed because of the format.</item>
+        <item quantity="other">%1$s files can\'t be changed because of the format.</item>
+    </plurals>
+    <string name="changes_not_saved">They haven\'t been saved yet.</string>
+    <string name="keep_editing">Keep editing</string>
+    <!-- Next to the number of a song that is edited on its own -->
+    <string name="separate">Separate</string>
+    <string name="edit_separately">Edit this song separately</string>
+    <string name="changes_for_separate">Changes are only for this song. Turn it off to give the song the changes for all songs again.</string>
+    <string name="changes_for_both">Changes are for both songs. Only what you change is saved.</string>
+    <!-- %1$s is 3 or more -->
+    <string name="changes_for_all">Changes are for all %1$s songs. Only what you change is saved.</string>
+    <string name="changes_for_last">Changes are only for this song, because the others are edited separately.</string>
+    <!-- %1$s is 2 or more -->
+    <string name="changes_for_others">Changes are for the %1$s songs that aren\'t edited separately. Only what you change is saved.</string>
+    <string name="revert">Revert changes</string>
+    <string name="revert_all">Revert changes for all</string>
+    <string name="revert_song">Revert this song</string>
+    <!-- Below a field if the songs don't have the same text in it -->
+    <string name="different_values">Different values</string>
+    <!-- The field for how many tracks or discs there are, after the one for the number: Track 3, Of 12 -->
+    <string name="number_of">Of</string>
+    <string name="new_cover">New cover</string>
+    <string name="change_cover">Change cover</string>
+    <string name="undo">Undo</string>
+    <string name="cover_removed">The cover is removed.</string>
+    <!-- %1$s is a file -->
+    <string name="cover_and_file_removed">The cover is removed, and the file %1$s next to the song is deleted.</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="one">The covers are removed, and %1$s picture file next to the songs is deleted.</item>
+        <item quantity="other">The covers are removed, and %1$s picture files next to the songs are deleted.</item>
+    </plurals>
+    <!-- %1$s is 2 or more -->
+    <string name="covers_removed">The covers of these %1$s songs are removed.</string>
+    <string name="songs_get_cover">These %1$s songs get this cover.</string>
+    <string name="songs_keep_cover">Each song keeps its cover.</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">Go to folder</string>
+    <string name="played">Played</string>
+    <!-- The last value is a date with the time -->
+    <plurals name="played_times">
+        <item quantity="one">%1$s time, last on %2$s</item>
+        <item quantity="other">%1$s times, last on %2$s</item>
+    </plurals>
+    <string name="show_less">Show less</string>
+    <string name="show_more">Show more</string>
+    <!-- How exact the sound is, such as 24 bit -->
+    <string name="bit_depth">%1$s bit</string>
+    <string name="mono">Mono</string>
+    <string name="stereo">Stereo</string>
+    <plurals name="channels">
+        <item quantity="one">%1$s channel</item>
+        <item quantity="other">%1$s channels</item>
+    </plurals>
+    <!-- Songs of an album that follow each other without a pause -->
+    <string name="gapless">Gapless</string>
+    <!-- Where a cover is: in the file of the song -->
+    <string name="in_the_file">In the file</string>
 </resources>

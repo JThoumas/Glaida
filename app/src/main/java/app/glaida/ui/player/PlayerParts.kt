@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -71,10 +72,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.Cover
 import app.glaida.data.Covers
 import app.glaida.data.MediaInfo
 import app.glaida.data.P
+import app.glaida.data.UiText
 import app.glaida.player.NowPlaying
 import app.glaida.player.PlayMode
 import app.glaida.player.PlayerConnection
@@ -182,7 +185,7 @@ internal class SongPosition(private val player: PlayerConnection, private val no
     private val seconds by derivedStateOf { (finger?.let { (it * duration).toLong() } ?: now.longValue).coerceIn(0L, duration) / 1000 }
     val time get() = formatDuration(seconds).ifEmpty { "0:00" }
     val total = formatDuration(durationMs / 1000).ifEmpty { "0:00" }
-    val spoken get() = "$time of $total"
+    val spoken get() = UiText(R.string.place_of, time, total)
 
     fun letGo() {
         finger?.let {
@@ -205,15 +208,19 @@ internal fun rememberSongPosition(np: NowPlaying, state: PlayerOverlayState): So
 }
 
 @Composable
-internal fun PositionSlider(at: SongPosition, colors: PlayerColors, modifier: Modifier = Modifier) = Slider(
-    value = at.slider, onValueChange = { at.finger = it }, onValueChangeFinished = at::letGo,
-    modifier = modifier.semantics { contentDescription = "Position in the song"; stateDescription = at.spoken },
-    enabled = at.known,
-    colors = SliderDefaults.colors(
-        thumbColor = colors.accent, activeTrackColor = colors.accent, inactiveTrackColor = colors.content.copy(alpha = 0.2f),
-        disabledThumbColor = colors.dim, disabledActiveTrackColor = colors.dim, disabledInactiveTrackColor = colors.content.copy(alpha = 0.12f),
-    ),
-)
+internal fun PositionSlider(at: SongPosition, colors: PlayerColors, modifier: Modifier = Modifier) {
+    val name = stringResource(R.string.song_position)
+    val res = LocalResources.current
+    Slider(
+        value = at.slider, onValueChange = { at.finger = it }, onValueChangeFinished = at::letGo,
+        modifier = modifier.semantics { contentDescription = name; stateDescription = at.spoken.resolve(res) },
+        enabled = at.known,
+        colors = SliderDefaults.colors(
+            thumbColor = colors.accent, activeTrackColor = colors.accent, inactiveTrackColor = colors.content.copy(alpha = 0.2f),
+            disabledThumbColor = colors.dim, disabledActiveTrackColor = colors.dim, disabledInactiveTrackColor = colors.content.copy(alpha = 0.12f),
+        ),
+    )
+}
 
 /** The time and the length of the song, with [middle] between them. */
 @Composable
@@ -270,8 +277,9 @@ internal fun ModeButton(name: ModeNameState, colors: PlayerColors) {
 
 @Composable
 internal fun ShuffleButton(np: NowPlaying, colors: PlayerColors) {
-    IconButton(LocalPlayer.current::toggleShuffle, Modifier.semantics { stateDescription = if (np.shuffle) "On" else "Off" }) {
-        Icon(Icons.Rounded.Shuffle, "Shuffle", tint = if (np.shuffle) colors.accent else colors.dim)
+    val state = stringResource(if (np.shuffle) R.string.on else R.string.off)
+    IconButton(LocalPlayer.current::toggleShuffle, Modifier.semantics { stateDescription = state }) {
+        Icon(Icons.Rounded.Shuffle, stringResource(R.string.player_shuffle), tint = if (np.shuffle) colors.accent else colors.dim)
     }
 }
 
@@ -285,7 +293,7 @@ private fun ModeIcon(mode: PlayMode, colors: PlayerColors) {
         else -> Icons.Rounded.Folder
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (mode.repeats) Icons.Rounded.Repeat else Icons.AutoMirrored.Rounded.KeyboardTab, "Repeat mode", Modifier.size(24.dp), tint = tint)
+        Icon(if (mode.repeats) Icons.Rounded.Repeat else Icons.AutoMirrored.Rounded.KeyboardTab, stringResource(R.string.repeat_mode), Modifier.size(24.dp), tint = tint)
         Icon(what, null, Modifier.size(14.dp), tint = tint)
     }
 }

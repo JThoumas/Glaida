@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.Waveform
 
 /** Where a horizontal drag is, as a fraction of the width, then once more when it ends. A tap only ends. */
@@ -65,6 +67,7 @@ fun WaveformBar(
     values: FloatArray?, position: () -> Float, color: Color, enabled: Boolean, valueText: () -> String,
     onScrub: (Float) -> Unit, onSeek: (Float) -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier,
 ) {
+    val name = stringResource(R.string.song_position)
     val grow = remember(values) { Animatable(0f) }
     LaunchedEffect(values) { if (values != null) grow.animateTo(1f, tween(450)) }
     val at by rememberUpdatedState(position)
@@ -74,7 +77,7 @@ fun WaveformBar(
         modifier
             .scrub(enabled, onScrub, onSeek, onCancel)
             .semantics {
-                contentDescription = "Position in the song"
+                contentDescription = name
                 stateDescription = valueText()
                 progressBarRangeInfo = ProgressBarRangeInfo(percent / 100f, 0f..1f)
                 if (enabled) setProgress { onSeek(it.coerceIn(0f, 1f)); true }
@@ -114,11 +117,12 @@ fun WaveformBar(
 /** A thin bar without a thumb, filled up to [fraction]. */
 @Composable
 fun VolumeBar(fraction: Float, color: Color, track: Color, onChange: (Float) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+    val name = stringResource(R.string.volume)
     Canvas(
         modifier
             .scrub(true, onChange, { onChange(it); onDone() }, onDone)
             .semantics {
-                contentDescription = "Volume"
+                contentDescription = name
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                 setProgress { onChange(it.coerceIn(0f, 1f)); onDone(); true }
             },

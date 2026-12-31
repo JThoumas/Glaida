@@ -21,9 +21,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.R
+import app.glaida.data.string
 import app.glaida.download.ExistingSongs
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.formatDuration
@@ -37,26 +41,26 @@ fun ExistingSongsDialog(found: ExistingSongs.Matches, folder: String, onDismiss:
     var same by remember(found) { mutableStateOf(found.near.mapNotNull { it.song.archiveKey }.toSet()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Already in $folder?") },
+        title = { Text(stringResource(R.string.already_in_folder, folder)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
                 val sure = found.sure.size
                 Text(
-                    (if (sure > 0) "$sure ${if (sure == 1) "song is" else "songs are"} already there. " else "") +
-                        "These look like songs you have. Uncheck any that are different, and they'll be downloaded.",
+                    (if (sure > 0) pluralStringResource(R.plurals.songs_already_there, sure, sure) + " " else "") + stringResource(R.string.similar_songs_text),
                 )
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(found.near, key = { it.song.index }) { n ->
                         val key = n.song.archiveKey ?: return@items
                         CheckRow(
-                            withLength(n.song.title, n.song.durationSec), "File: " + withLength(n.file.file.name, n.file.durationMs / 1000), key in same,
+                            withLength(n.song.shownTitle.string(), n.song.durationSec),
+                            stringResource(R.string.similar_file, withLength(n.file.file.name, n.file.durationMs / 1000)), key in same,
                         ) { same = if (it) same + key else same - key }
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ onContinue(same.toList()) }) { Text("Continue") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton({ onContinue(same.toList()) }) { Text(stringResource(R.string.continue_button)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

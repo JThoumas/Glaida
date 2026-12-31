@@ -1,5 +1,6 @@
 package app.glaida.ui.player
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.glaida.R
+import app.glaida.data.UiText
 import app.glaida.data.db.EqPreset
 import app.glaida.player.eq.EqProfile
 import app.glaida.player.eq.EqSetup
@@ -90,14 +93,23 @@ internal sealed interface PresetName {
     data object Taken : PresetName
 }
 
-/** Checks [name] for the open tab. [renaming] is the preset that gets it, or null for a new one. A rename never replaces another preset. */
-internal fun checkPresetName(name: String, advanced: Boolean, saved: List<EqPreset>, renaming: EqPreset? = null): PresetName {
-    if (EqSetup.builtIn(advanced).any { it.first.equals(name.trim(), ignoreCase = true) }) return PresetName.Taken
+/**
+ * Checks [name] for the open tab, which has the [builtIn] presets. [renaming] is the preset that gets it, or null for a new one.
+ * A rename never replaces another preset.
+ */
+internal fun checkPresetName(name: String, builtIn: List<String>, advanced: Boolean, saved: List<EqPreset>, renaming: EqPreset? = null): PresetName {
+    if (builtIn.any { it.equals(name.trim(), ignoreCase = true) }) return PresetName.Taken
     val old = saved.firstOrNull { it.advanced == advanced && it.id != renaming?.id && it.name.equals(name.trim(), ignoreCase = true) } ?: return PresetName.New
     return if (renaming == null) PresetName.Replaces(old) else PresetName.Taken
 }
 
-private enum class Shown(val label: String) { All("All"), Mine("Mine"), BuiltIn("Built-in"), Headphones("Headphones") }
+/** The names of the built-in presets of a tab. */
+@Composable
+private fun builtInNames(advanced: Boolean) = EqSetup.builtIn(advanced).map { stringResource(it.first) }
+
+private enum class Shown(@StringRes val label: Int) {
+    All(R.string.presets_all), Mine(R.string.presets_mine), BuiltIn(R.string.presets_built_in), Headphones(R.string.presets_headphones)
+}
 
 /** Every preset for the open tab, with a search: the user's own, the built-in ones, and those for headphones. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,45 +132,45 @@ internal fun EqPresetPage(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -
     val heard = setup.heardHeadphone
     val last = setup.unsavedHeadphone(saved)?.takeIf { shows(Shown.Headphones) && query.isBlank() }
     val mine = if (shows(Shown.Mine)) saved.filter { it.advanced == setup.advanced && fits(it.name) } else emptyList()
-    val builtIn = if (shows(Shown.BuiltIn)) EqSetup.builtIn(setup.advanced).filter { fits(it.first) } else emptyList()
+    val builtIn = if (shows(Shown.BuiltIn)) EqSetup.builtIn(setup.advanced).map { (name, profile) -> Triple(UiText(name), stringResource(name), profile) }.filter { fits(it.second) } else emptyList()
     val found = remember(list, query) { list?.search(query)?.flatMap { h -> h.presets.map { h to it } } }
     val headphones = if (shows(Shown.Headphones)) found else emptyList()
 
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val keyboard = LocalSoftwareKeyboardController.current
         Scaffold(
-            topBar = { TopAppBar({ Text("Presets") }, navigationIcon = { IconButton(onDismiss) { Icon(Icons.Rounded.Close, "Close") } }) },
+            topBar = { TopAppBar({ Text(stringResource(R.string.presets)) }, navigationIcon = { IconButton(onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } }) },
         ) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).imePadding()) {
                 OutlinedTextField(
                     query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.Gutter), singleLine = true, shape = MaterialTheme.shapes.extraLarge,
-                    placeholder = { Text("Search presets and headphones") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    placeholder = { Text(stringResource(R.string.search_presets)) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     // Autocorrect would change names such as "HD".
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
-                    trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, "Clear") } }),
+                    trailingIcon = if (query.isEmpty()) null else ({ IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, stringResource(R.string.clear)) } }),
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.Gutter, vertical = 4.dp), Arrangement.spacedBy(Dimens.Inner)) {
-                    Shown.entries.forEach { FilterChip(shown == it, { shown = it }, { Text(it.label) }) }
+                    Shown.entries.forEach { FilterChip(shown == it, { shown = it }, { Text(stringResource(it.label)) }) }
                 }
                 val state = rememberLazyListState()
                 LaunchedEffect(query, shown) { state.scrollToItem(0) }
                 LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = Dimens.Gutter)) {
                     if (last != null) {
-                        title("Your headphones")
+                        title(R.string.your_headphones)
                         item { PresetRow(last.name, "${last.author} · ${last.details}", last.profile, last == heard, { onSelect(last.profile) }) }
                     }
-                    if (mine.isNotEmpty()) title("Mine")
+                    if (mine.isNotEmpty()) title(R.string.presets_mine)
                     items(mine) { p ->
-                        PresetRow(p.name, null, p.profile, p.name == current, { onSelect(p.profile) }) {
-                            IconButton({ renaming = p }) { Icon(Icons.Rounded.Edit, "Rename ${p.name}") }
-                            IconButton({ deleting = p }) { Icon(Icons.Rounded.Delete, "Delete ${p.name}") }
+                        PresetRow(p.name, null, p.profile, UiText.Plain(p.name) == current, { onSelect(p.profile) }) {
+                            IconButton({ renaming = p }) { Icon(Icons.Rounded.Edit, stringResource(R.string.rename_named, p.name)) }
+                            IconButton({ deleting = p }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete_named, p.name)) }
                         }
                     }
-                    if (builtIn.isNotEmpty()) title("Built-in")
-                    items(builtIn) { (name, profile) -> PresetRow(name, null, profile, name == current, { onSelect(profile) }) }
+                    if (builtIn.isNotEmpty()) title(R.string.presets_built_in)
+                    items(builtIn) { (id, name, profile) -> PresetRow(name, null, profile, id == current, { onSelect(profile) }) }
                     if (headphones == null) return@LazyColumn
                     if (headphones.isNotEmpty()) {
-                        title("Headphones")
+                        title(R.string.presets_headphones)
                         // Below what was searched for, so it isn't in the way.
                         if (query.isBlank()) item { AboutOpra() }
                         items(headphones) { (headphone, preset) ->
@@ -167,7 +179,7 @@ internal fun EqPresetPage(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -
                         if (query.isNotBlank()) item { AboutOpra() }
                     } else if (mine.isEmpty() && builtIn.isEmpty()) item {
                         Text(
-                            if (shown == Shown.Mine && query.isBlank()) "Presets that you save are shown here." else "No matches.",
+                            if (shown == Shown.Mine && query.isBlank()) stringResource(R.string.no_own_presets) else stringResource(R.string.no_matches),
                             Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Gutter), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -175,7 +187,8 @@ internal fun EqPresetPage(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -
             }
         }
         renaming?.let { p ->
-            NameDialog("Rename preset", p.name, { checkPresetName(it, setup.advanced, saved, p) }, onDismiss = { renaming = null }) { name, _ ->
+            val names = builtInNames(setup.advanced)
+            NameDialog(stringResource(R.string.rename_preset), p.name, { checkPresetName(it, names, setup.advanced, saved, p) }, onDismiss = { renaming = null }) { name, _ ->
                 renaming = null
                 io.launch { dao.rename(p.id, name) }
             }
@@ -183,17 +196,17 @@ internal fun EqPresetPage(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -
         deleting?.let { p ->
             AlertDialog(
                 onDismissRequest = { deleting = null },
-                title = { Text("Delete “${p.name}”?") },
-                confirmButton = { TextButton({ deleting = null; io.launch { dao.delete(p.id) } }) { Text("Delete") } },
-                dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
+                title = { Text(stringResource(R.string.delete_file, p.name)) },
+                confirmButton = { TextButton({ deleting = null; io.launch { dao.delete(p.id) } }) { Text(stringResource(R.string.delete)) } },
+                dismissButton = { TextButton({ deleting = null }) { Text(stringResource(R.string.cancel)) } },
             )
         }
     }
 }
 
-private fun LazyListScope.title(text: String) = item {
+private fun LazyListScope.title(@StringRes text: Int) = item {
     Text(
-        text, Modifier.padding(start = Dimens.RowInset, end = Dimens.RowInset, top = Dimens.Gutter, bottom = 4.dp).semantics { heading() },
+        stringResource(text), Modifier.padding(start = Dimens.RowInset, end = Dimens.RowInset, top = Dimens.Gutter, bottom = 4.dp).semantics { heading() },
         style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
     )
 }
@@ -221,7 +234,8 @@ private fun PresetRow(name: String, source: String?, profile: EqProfile, selecte
 internal fun SavePresetDialog(setup: EqSetup, saved: List<EqPreset>, onDismiss: () -> Unit) {
     val dao = LocalApp.current.db.eqPresets()
     val io = LocalApp.current.appScope
-    NameDialog("Save preset", setup.heardHeadphone?.name.orEmpty().take(40), { checkPresetName(it, setup.advanced, saved) }, onDismiss) { name, check ->
+    val names = builtInNames(setup.advanced)
+    NameDialog(stringResource(R.string.save_preset), setup.heardHeadphone?.name.orEmpty().take(40), { checkPresetName(it, names, setup.advanced, saved) }, onDismiss) { name, check ->
         onDismiss()
         io.launch { dao.save(EqPreset((check as? PresetName.Replaces)?.old?.id ?: 0, name, setup.advanced, setup.profile)) }
     }
@@ -237,17 +251,17 @@ private fun NameDialog(title: String, start: String, check: (String) -> PresetNa
         title = { Text(title) },
         text = {
             OutlinedTextField(
-                field, { if (it.text.length <= 40) field = it }, Modifier.focusedFirst(), label = { Text("Name") }, singleLine = true, isError = result == PresetName.Taken,
-                supportingText = if (result == PresetName.Taken) ({ Text("This name is already used") }) else null,
+                field, { if (it.text.length <= 40) field = it }, Modifier.focusedFirst(), label = { Text(stringResource(R.string.preset_name)) }, singleLine = true, isError = result == PresetName.Taken,
+                supportingText = if (result == PresetName.Taken) ({ Text(stringResource(R.string.preset_name_used)) }) else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         },
         confirmButton = {
             TextButton({ onSave(name.trim(), result) }, enabled = name.isNotBlank() && result != PresetName.Taken) {
-                Text(if (result is PresetName.Replaces) "Replace" else "Save")
+                Text(if (result is PresetName.Replaces) stringResource(R.string.replace) else stringResource(R.string.save))
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -258,12 +272,14 @@ private fun link() = TextLinkStyles(SpanStyle(MaterialTheme.colorScheme.primary)
 @Composable
 private fun AboutOpra() {
     val link = link()
+    val about = stringResource(R.string.opra_text)
+    val more = stringResource(R.string.opra_more)
     Column(Modifier.fillMaxWidth().padding(horizontal = Dimens.RowInset, vertical = Dimens.Gap), verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
         Icon(painterResource(R.drawable.opra_logo), "OPRA", Modifier.height(28.dp))
         Text(
             buildAnnotatedString {
-                append("OPRA is an open directory of equalizer presets for headphones, made by its community. ")
-                withLink(LinkAnnotation.Url(OPRA, link)) { append("More about OPRA") }
+                append(about + " ")
+                withLink(LinkAnnotation.Url(OPRA, link)) { append(more) }
             },
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -25,8 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ChipChoice
 
@@ -44,7 +47,7 @@ fun FolderDialog(
 ) {
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(initial?.name ?: "") }
-    var path by remember { mutableStateOf(initial?.path?.let { Storage.display(it) } ?: "") }
+    var path by remember { mutableStateOf(initial?.path?.let { Storage.typed(it) } ?: "") }
     var kind by remember { mutableStateOf(initial?.kind ?: defaultKind) }
     var sub by remember { mutableStateOf(initial?.playlistSubfolder ?: false) }
     val clash = path.takeIf { it.isNotBlank() }?.let { taken[Storage.resolve(it)] }
@@ -53,37 +56,37 @@ fun FolderDialog(
         if (uri != null) {
             val p = Storage.treeUriToPath(uri)
             if (p != null) {
-                path = Storage.display(p)
+                path = Storage.typed(p)
                 if (name.isBlank()) name = p.substringAfterLast('/').ifBlank { "Folder" }
-            } else Toast.makeText(ctx, "Pick a folder on internal storage or an SD card", Toast.LENGTH_SHORT).show()
+            } else Toast.makeText(ctx, UiText(R.string.pick_other_folder).text(ctx), Toast.LENGTH_SHORT).show()
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "New folder" else "Edit folder") },
+        title = { Text(if (initial == null) stringResource(R.string.new_folder) else stringResource(R.string.edit_folder)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = name, onValueChange = { name = it }, label = { Text("Name") },
+                    value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.folder_name)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = path, onValueChange = { path = it }, label = { Text("Location") },
+                    value = path, onValueChange = { path = it }, label = { Text(stringResource(R.string.folder_location)) },
                     placeholder = { Text("Music/Lo-fi") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     isError = clash != null,
-                    supportingText = clash?.let { { Text("Already saved as “$it”") } },
+                    supportingText = clash?.let { { Text(stringResource(R.string.folder_already_saved_as, it)) } },
                     trailingIcon = {
-                        IconButton({ picker.launch(null) }) { Icon(Icons.Rounded.FolderOpen, "Browse") }
+                        IconButton({ picker.launch(null) }) { Icon(Icons.Rounded.FolderOpen, stringResource(R.string.folder_browse)) }
                     },
                 )
-                Text("Use for", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.folder_use_for), style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
                 ChipChoice(
-                    listOf("any" to "Anything", "audio" to "Audio", "video" to "Video"),
+                    listOf("any" to stringResource(R.string.folder_for_anything), "audio" to stringResource(R.string.audio), "video" to stringResource(R.string.video)),
                     kind, { kind = it },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Subfolder for each playlist", Modifier.weight(1f))
+                    Text(stringResource(R.string.subfolder_per_playlist), Modifier.weight(1f))
                     Switch(sub, { sub = it }, modifier = Modifier.padding(start = 8.dp))
                 }
             }
@@ -98,8 +101,8 @@ fun FolderDialog(
                         )
                     )
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

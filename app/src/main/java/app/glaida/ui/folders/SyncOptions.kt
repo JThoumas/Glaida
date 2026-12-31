@@ -26,7 +26,10 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import app.glaida.R
+import app.glaida.data.UiText
 import app.glaida.data.db.LinkedPlaylist
 import app.glaida.download.DownloadOptions
 import app.glaida.ui.common.Dimens
@@ -35,37 +38,37 @@ import app.glaida.ui.sheet.AudioChoices
 import app.glaida.ui.sheet.FileToggles
 import app.glaida.ui.sheet.Hint
 import app.glaida.ui.sheet.LyricsToggle
-import app.glaida.ui.sheet.RESOLUTIONS
 import app.glaida.ui.sheet.SubtitlesToggle
 import app.glaida.ui.sheet.VideoChoices
+import app.glaida.ui.sheet.resolutionName
 import kotlinx.coroutines.launch
 
 /**
  * What a sync downloads, such as "Audio · MP3 · 256 kbps · lyrics". A [customFormat] in the settings goes before the format of a
  * song that isn't converted (see RequestBuilder), so that isn't mentioned then. A bitrate only counts for one that is.
  */
-internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): String {
+internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): UiText {
     val converted = o.isAudio && o.audioConvert != "none"
     val format = when {
-        converted -> o.audioConvert.uppercase()
+        converted -> UiText.Plain(o.audioConvert.uppercase())
         customFormat -> null
-        o.isAudio -> when (o.audioFormat) { "opus" -> "Opus"; "best" -> "Best available"; else -> "M4A" }
-        o.videoQuality == "best" -> "Best quality"
-        o.videoQuality == "worst" -> "Lowest quality"
-        else -> "Up to ${RESOLUTIONS.toMap()[o.videoQuality] ?: o.videoQuality}"
+        o.isAudio -> if (o.audioFormat == "best") UiText(R.string.format_best) else UiText.Plain(if (o.audioFormat == "opus") "Opus" else "M4A")
+        o.videoQuality == "best" -> UiText(R.string.sync_quality_best)
+        o.videoQuality == "worst" -> UiText(R.string.sync_quality_lowest)
+        else -> UiText(R.string.sync_quality_up_to, resolutionName(o.videoQuality))
     }
-    return listOfNotNull(
-        if (o.isAudio) "Audio" else "Video",
+    return UiText.joined(
+        UiText(if (o.isAudio) R.string.audio else R.string.video),
         format,
         when {
             !converted -> null
-            o.audioQuality.isBlank() -> "Original"
-            else -> "${o.audioQuality} kbps"
+            o.audioQuality.isBlank() -> UiText(R.string.quality_original)
+            else -> UiText.Plain("${o.audioQuality} kbps")
         },
-        if (o.isAudio && o.getLyrics) "lyrics" else null,
-        if (!o.isAudio && o.subtitles) "subtitles" else null,
-        if (o.sponsorBlock) "no sponsors" else null,
-    ).joinToString(" · ")
+        if (o.isAudio && o.getLyrics) UiText(R.string.sync_lyrics) else null,
+        if (!o.isAudio && o.subtitles) UiText(R.string.sync_subtitles) else null,
+        if (o.sponsorBlock) UiText(R.string.sync_no_sponsors) else null,
+    )!!
 }
 
 private val OptionsSaver = Saver<DownloadOptions, String>(save = { it.toJson() }, restore = { DownloadOptions.fromJson(it) })
@@ -90,7 +93,7 @@ internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDi
             verticalArrangement = Arrangement.spacedBy(Dimens.Gutter),
         ) {
             Column {
-                Text("Sync options", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.sync_options), style = MaterialTheme.typography.titleLarge)
                 Text(
                     link.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -110,7 +113,7 @@ internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDi
                     o.audioQuality, { o = o.copy(audioQuality = it) },
                 ) else VideoChoices(o.videoQuality) { o = o.copy(videoQuality = it) }
             }
-            Hint(if (o.isAudio) "For songs downloaded from now on. The ones you have don't change." else "For videos downloaded from now on. The ones you have don't change.")
+            Hint(if (o.isAudio) stringResource(R.string.sync_options_songs) else stringResource(R.string.sync_options_videos))
         }
         Button(
             {
@@ -119,6 +122,6 @@ internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDi
                 scope.launch { saving.join(); sheetState.hide(); onDismiss() }
             },
             Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Gutter).fillMaxWidth().height(Dimens.ActionHeight),
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.save)) }
     }
 }

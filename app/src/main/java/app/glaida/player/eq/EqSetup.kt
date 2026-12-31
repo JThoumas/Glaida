@@ -1,5 +1,7 @@
 package app.glaida.player.eq
 
+import app.glaida.R
+import app.glaida.data.UiText
 import app.glaida.data.db.EqPreset
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -36,9 +38,8 @@ data class EqSetup(
     fun copyToAdvanced() = copy(advanced = true, own = EqProfile(simple.bands.filter { it.db != 0.0 }, simple.preamp))
 
     /** The name of the preset that sounds like this, or null when it isn't one. */
-    fun presetName(saved: List<EqPreset>): String? = builtIn(advanced).firstOrNull { it.second == profile }?.first
-        ?: saved.firstOrNull { it.advanced == advanced && it.profile == profile }?.name
-        ?: heardHeadphone?.name
+    fun presetName(saved: List<EqPreset>): UiText? = builtIn(advanced).firstOrNull { it.second == profile }?.let { UiText(it.first) }
+        ?: (saved.firstOrNull { it.advanced == advanced && it.profile == profile }?.name ?: heardHeadphone?.name)?.let(UiText::Plain)
 
     fun encode(): String = json.encodeToString(this)
 
@@ -49,6 +50,6 @@ data class EqSetup(
         fun decode(text: String): EqSetup = runCatching { json.decodeFromString<EqSetup>(text) }.getOrNull()
             ?.let { it.copy(simple = SimpleEq.fit(it.simple), own = it.own.limited()) } ?: EqSetup()
 
-        fun builtIn(advanced: Boolean): List<Pair<String, EqProfile>> = if (advanced) listOf("Flat" to EqProfile()) else SimpleEq.PRESETS
+        fun builtIn(advanced: Boolean): List<Pair<Int, EqProfile>> = if (advanced) listOf(R.string.preset_flat to EqProfile()) else SimpleEq.PRESETS
     }
 }

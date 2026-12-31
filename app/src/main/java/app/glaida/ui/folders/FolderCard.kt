@@ -22,12 +22,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.MediaFiles
 import app.glaida.data.Storage
 import app.glaida.data.db.Destination
+import app.glaida.data.string
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.SelectionMark
 import app.glaida.ui.player.Artwork
@@ -58,7 +61,7 @@ fun FolderCard(d: Destination, grid: Boolean, selected: Boolean, lifted: Boolean
             val lines = if (grid) 1 else Int.MAX_VALUE
             Text(d.name, style = MaterialTheme.typography.titleMedium, maxLines = lines, overflow = TextOverflow.Ellipsis)
             Text(
-                Storage.display(d.path) + if (!contents.exists) " · will be created" else "",
+                Storage.display(d.path).string() + if (!contents.exists) " · " + stringResource(R.string.will_be_created) else "",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = lines, overflow = TextOverflow.Ellipsis,
             )

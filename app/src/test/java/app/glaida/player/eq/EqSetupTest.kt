@@ -1,5 +1,7 @@
 package app.glaida.player.eq
 
+import app.glaida.R
+import app.glaida.data.UiText
 import app.glaida.data.db.EqPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -8,7 +10,7 @@ import org.junit.Test
 
 class EqSetupTest {
     private val filter = EqBand(EqBandType.LOW_SHELF, 105.0, 6.4, 0.7)
-    private val bass = SimpleEq.PRESETS.first { it.first == "Bass" }.second
+    private val bass = SimpleEq.PRESETS.first { it.first == R.string.preset_bass }.second
 
     @Test fun `a setup comes back as it was saved`() {
         val setup = EqSetup(advanced = true, simple = bass, own = EqProfile(listOf(filter), -6.1))
@@ -17,7 +19,7 @@ class EqSetupTest {
 
     @Test fun `text that isn't a setup gives the start values`() {
         for (text in listOf("", "{", "[]", "null")) assertEquals(text, EqSetup(), EqSetup.decode(text))
-        assertEquals("Flat", EqSetup().presetName(emptyList()))
+        assertEquals(UiText(R.string.preset_flat), EqSetup().presetName(emptyList()))
     }
 
     @Test fun `a saved profile that doesn't fit the sliders becomes flat, and others stay in range`() {
@@ -48,14 +50,14 @@ class EqSetupTest {
     @Test fun `a preset is recognized by its sound, on its own tab only`() {
         val mine = EqProfile(listOf(filter))
         val saved = listOf(EqPreset(1, "Sliders", advanced = false, profile = mine), EqPreset(2, "Mine", advanced = true, profile = mine))
-        assertEquals("Bass", EqSetup(simple = bass).presetName(saved))
-        assertEquals("Mine", EqSetup(advanced = true, own = mine).presetName(saved))
+        assertEquals(UiText(R.string.preset_bass), EqSetup(simple = bass).presetName(saved))
+        assertEquals(UiText.Plain("Mine"), EqSetup(advanced = true, own = mine).presetName(saved))
         assertNull(EqSetup(advanced = true, own = mine.copy(preamp = -3.0)).presetName(saved))
-        assertEquals("Flat", EqSetup(advanced = true).presetName(saved))
+        assertEquals(UiText(R.string.preset_flat), EqSetup(advanced = true).presetName(saved))
     }
 
     @Test fun `every built-in preset fits the sliders`() {
-        for ((name, profile) in SimpleEq.PRESETS) assertEquals(name, profile, SimpleEq.fit(profile))
+        for ((_, profile) in SimpleEq.PRESETS) assertEquals(profile, SimpleEq.fit(profile))
         assertEquals(SimpleEq.HZ.size, SimpleEq.LABELS.size)
         assertEquals(16_000.0, SimpleEq.HZ.last(), 0.0)
     }

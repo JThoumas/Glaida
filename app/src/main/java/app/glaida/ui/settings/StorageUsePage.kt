@@ -56,6 +56,7 @@ import app.glaida.data.StorageUse.Part
 import app.glaida.data.UiText
 import app.glaida.data.clearCaches
 import app.glaida.data.db.Destination
+import app.glaida.data.string
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.GroupCard
@@ -113,7 +114,8 @@ private fun color(part: Part, dark: Boolean) = Color(
     },
 )
 
-private fun sizeText(bytes: Long) = if (bytes <= 0) "0 B" else Storage.humanSize(bytes)
+@Composable
+private fun sizeText(bytes: Long) = (if (bytes <= 0) UiText(R.string.size_b, 0) else Storage.humanSize(bytes)).string()
 
 @OptIn(ExperimentalCoilApi::class)
 @Composable
@@ -201,8 +203,8 @@ private fun Chevron() = Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTh
 private fun FolderRows(folders: List<Destination>, use: StorageUse.Use?, onOpen: (Long) -> Unit) {
     if (folders.isEmpty()) RowScaffold(stringResource(R.string.no_folders_yet), stringResource(R.string.add_in_folders_tab))
     folders.sortedByDescending { use?.folders?.get(it.id) ?: 0L }.forEach { f ->
-        val size = use?.folders?.get(f.id)?.let(::sizeText) ?: "…"
-        RowScaffold(f.name, "$size · ${Storage.display(f.path)}", onClick = { onOpen(f.id) }) { Chevron() }
+        val size = use?.folders?.get(f.id)?.let { sizeText(it) } ?: "…"
+        RowScaffold(f.name, "$size · ${Storage.display(f.path).string()}", onClick = { onOpen(f.id) }) { Chevron() }
     }
 }
 
@@ -248,7 +250,7 @@ private fun UseCard(use: StorageUse.Use?) {
                         Column(Modifier.padding(start = Dimens.Gap)) {
                             Text(stringResource(name(part)), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.enabledIf(there))
                             Text(
-                                bytes?.let(::sizeText) ?: "…",
+                                bytes?.let { sizeText(it) } ?: "…",
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.enabledIf(there),
                             )
                         }

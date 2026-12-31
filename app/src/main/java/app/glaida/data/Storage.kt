@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import androidx.core.content.ContextCompat
+import app.glaida.R
 import java.io.File
 
 object Storage {
@@ -35,21 +36,23 @@ object Storage {
     fun resolve(input: String): String = Paths.resolve(input, root)
 
     /** Shows the path without the internal-storage prefix, e.g. "Music/Podcasts". */
-    fun display(path: String): String =
-        if (path == root) "Internal storage" else path.removePrefix("$root/")
+    fun display(path: String): UiText = if (path == root) UiText(R.string.internal_storage) else UiText.Plain(typed(path))
+
+    /** The same for a text field: [resolve] turns it back into [path]. */
+    fun typed(path: String): String = path.removePrefix("$root/")
 
     fun ensureDir(path: String): Boolean {
         val f = File(path)
         return f.isDirectory || f.mkdirs()
     }
 
-    fun humanSize(bytes: Long): String {
-        if (bytes <= 0) return "—"
-        val units = arrayOf("B", "KB", "MB", "GB")
+    fun humanSize(bytes: Long): UiText {
+        if (bytes <= 0) return UiText.Plain("—")
+        val units = listOf(R.string.size_b, R.string.size_kb, R.string.size_mb, R.string.size_gb)
         var v = bytes.toDouble()
         var i = 0
         while (v >= 1024 && i < units.lastIndex) { v /= 1024; i++ }
-        return if (i == 0) "${v.toInt()} ${units[i]}" else "%.1f %s".format(v, units[i])
+        return UiText(units[i], if (i == 0) v.toInt() else UiText.Number(v, 1))
     }
 }
 

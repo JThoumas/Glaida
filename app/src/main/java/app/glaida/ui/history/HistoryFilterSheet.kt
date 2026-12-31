@@ -16,6 +16,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.glaida.R
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ChipSection
 import app.glaida.ui.common.Dimens
@@ -31,18 +33,18 @@ internal fun HistoryFilterSheet(filter: HistoryFilter, folders: List<Destination
             verticalArrangement = Arrangement.spacedBy(Dimens.Gap),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("Filter and sort", style = MaterialTheme.typography.titleLarge)
-                TextButton({ onChange(HistoryFilter()) }, enabled = filter.on) { Text("Reset") }
+                Text(stringResource(R.string.filter_and_sort), style = MaterialTheme.typography.titleLarge)
+                TextButton({ onChange(HistoryFilter()) }, enabled = filter.on) { Text(stringResource(R.string.reset)) }
             }
-            ChipSection("Type", listOf(null to "Any", false to "Audio", true to "Video"), filter.video) { onChange(filter.copy(video = it)) }
+            ChipSection(stringResource(R.string.filter_type), listOf(null to stringResource(R.string.filter_any_type), false to stringResource(R.string.audio), true to stringResource(R.string.video)), filter.video) { onChange(filter.copy(video = it)) }
             Column {
-                ChipSection("Sort by", listOf(Sort.Date to "Date", Sort.Title to "Title"), filter.sort) { onChange(filter.copy(sort = it)) }
-                SwitchLine("Reverse order", filter.reverse) { onChange(filter.copy(reverse = it)) }
+                ChipSection(stringResource(R.string.sort_by), listOf(Sort.Date to stringResource(R.string.sort_date), Sort.Title to stringResource(R.string.sort_title)), filter.sort) { onChange(filter.copy(sort = it)) }
+                SwitchLine(stringResource(R.string.reverse_order), filter.reverse) { onChange(filter.copy(reverse = it)) }
             }
             ChipSection(
-                "Time", listOf(Time.Any to "Any time", Time.Today to "Today", Time.Week to "Last 7 days", Time.Month to "Last 30 days"), filter.time,
+                stringResource(R.string.filter_time), listOf(Time.Any to stringResource(R.string.filter_any_time), Time.Today to stringResource(R.string.filter_today), Time.Week to stringResource(R.string.filter_week), Time.Month to stringResource(R.string.filter_month)), filter.time,
             ) { onChange(filter.copy(time = it)) }
-            if (folders.isNotEmpty()) ChipSection("Folder", listOf(null to "Any") + folders.map { it.id to it.name }, filter.folder) {
+            if (folders.isNotEmpty()) ChipSection(stringResource(R.string.filter_folder), listOf(null to stringResource(R.string.filter_any_folder)) + folders.map { it.id to it.name }, filter.folder) {
                 onChange(filter.copy(folder = it))
             }
         }

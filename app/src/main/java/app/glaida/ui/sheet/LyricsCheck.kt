@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import app.glaida.R
 import app.glaida.data.LrcLib
+import app.glaida.data.UiText
 import app.glaida.download.LyricsResult
 import app.glaida.download.PlaylistEntry
 import app.glaida.download.RecentLyrics
@@ -47,15 +49,16 @@ internal class LyricsCheck(results: Map<Int, LyricsResult> = emptyMap()) {
 }
 
 /** What's known about the lyrics of the [chosen] songs, or null if there are none. */
-internal fun lyricsStatus(chosen: List<PlaylistEntry>, check: LyricsCheck): String? {
+internal fun lyricsStatus(chosen: List<PlaylistEntry>, check: LyricsCheck): UiText? {
     if (chosen.isEmpty()) return null
     val results = chosen.mapNotNull { check.results[it.index] }
-    if (check.next(chosen) != null) return "checking lyrics ${results.size + 1} of ${chosen.count { it.song != null }}"
+    if (check.next(chosen) != null) return UiText(R.string.checking_lyrics, results.size + 1, chosen.count { it.song != null })
     val checked = results.count { it != LyricsResult.Failed }
     val have = results.count { it == LyricsResult.Saved }
-    return when (checked) {
-        0 -> "couldn't check lyrics"
-        chosen.size -> "${if (have == 0) "none" else "$have"} with lyrics"
-        else -> "${if (have == 0) "none" else "$have"} with lyrics, ${chosen.size - checked} not checked"
-    }
+    if (checked == 0) return UiText(R.string.could_not_check_lyrics)
+    return UiText.joined(
+        if (have == 0) UiText(R.string.none_with_lyrics) else UiText.count(R.plurals.songs_with_lyrics, have),
+        if (checked == chosen.size) null else UiText.count(R.plurals.songs_not_checked, chosen.size - checked),
+        separator = ", ",
+    )
 }

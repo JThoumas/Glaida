@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -49,15 +50,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
 import app.glaida.data.Lyrics
 import app.glaida.data.TagWriter
+import app.glaida.data.UiText
 import app.glaida.data.saveLyrics
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalApp
@@ -114,17 +118,17 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
     fun save() { app.saveLyrics(song, field?.text?.toString().orEmpty(), before?.source); close() }
     fun fill(f: LrcLib.Found, others: Boolean) {
         field = TextFieldState(f.text, TextRange.Zero)
-        found = f.about()
+        found = f.about().text(ctx)
         more = others
         failed = null
         finding = Finding.No
     }
-    fun say(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
+    fun say(@StringRes text: Int) = Toast.makeText(ctx, UiText(text).text(ctx), Toast.LENGTH_LONG).show()
 
     val picker = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val text = read(ctx, uri)
-            if (text == null) say("This isn't a text file, or it's too large") else { field = TextFieldState(text, TextRange.Zero); found = null }
+            if (text == null) say(R.string.not_a_text_file) else { field = TextFieldState(text, TextRange.Zero); found = null }
         }
     }
     LaunchedEffect(finding, before) {
@@ -155,17 +159,17 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Gap),
                 ) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Searching on LRCLIB…", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.lrclib_searching), style = MaterialTheme.typography.bodyMedium)
                 } else found?.let {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Dimens.RowInset), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Found on LRCLIB  ·  $it", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (more) TextButton({ finding = Finding.List }) { Text("Other results") }
+                        Text(stringResource(R.string.lrclib_found) + "  ·  " + it, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (more) TextButton({ finding = Finding.List }) { Text(stringResource(R.string.other_results)) }
                     }
                 }
                 field?.let {
                     OutlinedTextField(
                         it, Modifier.weight(1f).fillMaxWidth().padding(horizontal = Dimens.RowInset),
-                        placeholder = { Text("Find the lyrics, paste them here, or choose a .lrc or .txt file. Lines with times, such as [01:23.45], follow the song.") },
+                        placeholder = { Text(stringResource(R.string.lyrics_hint)) },
                     )
                 }
                 FlowRow(
@@ -173,34 +177,34 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
                     horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row {
-                        TextButton({ finding = Finding.First }, enabled = field != null && finding == Finding.No) { Text("Find") }
+                        TextButton({ finding = Finding.First }, enabled = field != null && finding == Finding.No) { Text(stringResource(R.string.find)) }
                         TextButton({
                             scope.launch {
                                 val text = clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
-                                if (text.isNullOrEmpty()) say("There's no text to paste")
+                                if (text.isNullOrEmpty()) say(R.string.nothing_to_paste)
                                 else field?.edit { replace(selection.min, selection.max, text.replace("\r\n", "\n")) }
                             }
-                        }, enabled = field != null) { Text("Paste") }
+                        }, enabled = field != null) { Text(stringResource(R.string.paste)) }
                         // Not only text files, because Android doesn't know what a .lrc file is.
-                        TextButton({ picker.launch(arrayOf("*/*")) }, enabled = field != null) { Text("Choose file") }
+                        TextButton({ picker.launch(arrayOf("*/*")) }, enabled = field != null) { Text(stringResource(R.string.choose_file)) }
                     }
-                    Button({ if (field?.text.isNullOrBlank() && before?.source?.file != null) deleting = true else save() }, enabled = canSave) { Text("Save") }
+                    Button({ if (field?.text.isNullOrBlank() && before?.source?.file != null) deleting = true else save() }, enabled = canSave) { Text(stringResource(R.string.save)) }
                 }
             }
         }
         if (leaving) AlertDialog(
             onDismissRequest = { leaving = false },
-            title = { Text("Discard your changes?") },
-            text = { Text("They haven't been saved yet.") },
-            confirmButton = { TextButton({ leaving = false; close() }) { Text("Discard") } },
-            dismissButton = { TextButton({ leaving = false }) { Text("Keep editing") } },
+            title = { Text(stringResource(R.string.discard_changes)) },
+            text = { Text(stringResource(R.string.changes_not_saved)) },
+            confirmButton = { TextButton({ leaving = false; close() }) { Text(stringResource(R.string.discard)) } },
+            dismissButton = { TextButton({ leaving = false }) { Text(stringResource(R.string.keep_editing)) } },
         )
         if (deleting) AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text("Delete the lyrics?") },
-            text = { Text("This deletes the file ${before?.source?.file?.name} next to the song.") },
-            confirmButton = { TextButton({ deleting = false; save() }) { Text("Delete") } },
-            dismissButton = { TextButton({ deleting = false }) { Text("Keep editing") } },
+            title = { Text(stringResource(R.string.delete_lyrics)) },
+            text = { Text(stringResource(R.string.delete_lyrics_text, before?.source?.file?.name.orEmpty())) },
+            confirmButton = { TextButton({ deleting = false; save() }) { Text(stringResource(R.string.delete)) } },
+            dismissButton = { TextButton({ deleting = false }) { Text(stringResource(R.string.keep_editing)) } },
         )
     }
 }

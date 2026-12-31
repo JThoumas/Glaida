@@ -53,12 +53,15 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.glaida.R
 import app.glaida.data.FolderMove
 import app.glaida.data.Folders
 import app.glaida.data.P
 import app.glaida.data.Storage
+import app.glaida.data.UiText
 import app.glaida.data.db.Destination
 import app.glaida.data.fileWork
+import app.glaida.data.string
 import app.glaida.ui.common.ContentCard
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.EmptyState
@@ -69,7 +72,6 @@ import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.StorageAccess
 import app.glaida.ui.common.bar
 import app.glaida.ui.common.dragSelect
-import app.glaida.ui.common.count
 import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.common.rememberStorageAccess
 import app.glaida.ui.common.selectable
@@ -112,12 +114,14 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
     val selection = rememberSelection<Long>()
     val selected = folders.filter { it.id in selection }
     val grid = st[P.foldersGrid]
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
     LaunchedEffect(Unit) { merge<Any>(app.deletedFiles, app.movedFiles).collect { dirsVersion++ } }
 
     /** Saves [d]; false (with a toast) when another folder took the path in the meantime. */
     suspend fun save(d: Destination): Boolean {
         if (Folders.save(app.db, app.settings, d) is Folders.SaveResult.DuplicatePath) {
-            android.widget.Toast.makeText(app, "That folder is already saved", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(app, UiText(R.string.folder_already_saved).text(app), android.widget.Toast.LENGTH_SHORT).show()
             return false
         }
         if (access) { withContext(Dispatchers.IO) { Storage.ensureDir(d.path) }; dirsVersion++ }
@@ -137,17 +141,17 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
     val wide: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
     PageFrame(
-        "Folders", onBack = null,
+        stringResource(R.string.tab_folders), onBack = null,
         actions = {
             IconButton({ st.set(P.foldersGrid, !grid) }) {
-                if (grid) Icon(Icons.AutoMirrored.Rounded.ViewList, "Show as list") else Icon(Icons.Rounded.GridView, "Show as grid")
+                if (grid) Icon(Icons.AutoMirrored.Rounded.ViewList, stringResource(R.string.show_as_list)) else Icon(Icons.Rounded.GridView, stringResource(R.string.show_as_grid))
             }
         },
         selection = selection.bar(remember(saved) { saved?.map { it.id } }) {
             IconButton({ if (selected.size == 1) editing = selected[0] else renaming = true }) {
-                Icon(Icons.Rounded.Edit, if (selected.size == 1) "Edit" else "Rename")
+                Icon(Icons.Rounded.Edit, if (selected.size == 1) stringResource(R.string.edit) else stringResource(R.string.rename))
             }
-            IconButton({ removing = true }) { Icon(Icons.Rounded.Delete, "Remove") }
+            IconButton({ removing = true }) { Icon(Icons.Rounded.Delete, stringResource(R.string.remove)) }
         },
     ) { pad ->
         LazyVerticalGrid(
@@ -163,17 +167,17 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
                         Text(stringResource(StorageAccess.required), style = MaterialTheme.typography.titleMedium)
                     }
                     Text(stringResource(StorageAccess.why))
-                    Button(storage.request) { Text("Grant access") }
+                    Button(storage.request) { Text(stringResource(R.string.grant_access)) }
                 }
             }
             item("intro", wide) {
                 Text(
-                    "Folders you save here show up as choices when you download. Hold one to select it, and drag to select more.",
+                    stringResource(R.string.folders_intro),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (saved?.isEmpty() == true) item("empty", wide) {
-                EmptyState("No folders yet. Add one, or pick a quick start below.", icon = Icons.Rounded.Folder)
+                EmptyState(stringResource(R.string.no_folders), icon = Icons.Rounded.Folder)
             }
 
             itemsIndexed(folders, key = { _, d -> d.id }) { i, d ->
@@ -182,8 +186,8 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
                         d, grid, selected = d.id in selection, lifted = dragging, version = access to dirsVersion,
                         modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).selectable(selection, d.id) { onOpen(d.id) }.semantics {
                             customActions = listOfNotNull(
-                                if (i > 0) CustomAccessibilityAction("Move up") { move(d.id, -1) } else null,
-                                if (i < folders.lastIndex) CustomAccessibilityAction("Move down") { move(d.id, 1) } else null,
+                                if (i > 0) CustomAccessibilityAction(moveUp) { move(d.id, -1) } else null,
+                                if (i < folders.lastIndex) CustomAccessibilityAction(moveDown) { move(d.id, 1) } else null,
                             )
                         },
                         handle = if (selection.active) Modifier.draggableHandle(
@@ -195,7 +199,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
 
             if (saved != null && folders.size < 3) item("quick", wide) {
                 Column {
-                    SectionHeader("Quick add")
+                    SectionHeader(stringResource(R.string.quick_add))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                         starterFolders.filter { s -> folders.none { it.path == Storage.resolve(s.second) } }.forEach { (n, p, k) ->
                             AssistChip(
@@ -219,7 +223,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
                 ) {
                     Icon(Icons.Rounded.Add, null)
                     Spacer(Modifier.width(Dimens.Inner))
-                    Text("Add folder")
+                    Text(stringResource(R.string.add_folder))
                 }
             }
         }
@@ -249,16 +253,16 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
     pendingMove?.let { (d, plan) ->
         AlertDialog(
             onDismissRequest = { pendingMove = null },
-            title = { Text("Move files to the new folder?") },
-            text = { Text(moveQuestion(plan)) },
+            title = { Text(stringResource(R.string.move_files_title)) },
+            text = { Text(moveQuestion(plan).string()) },
             confirmButton = {
                 TextButton({
                     pendingMove = null
                     scope.launch { if (save(d)) moveFiles(app, plan) }
-                }) { Text("Move") }
+                }) { Text(stringResource(R.string.move)) }
             },
             dismissButton = {
-                TextButton({ pendingMove = null; scope.launch { save(d) } }) { Text("Don't move") }
+                TextButton({ pendingMove = null; scope.launch { save(d) } }) { Text(stringResource(R.string.do_not_move)) }
             },
         )
     }
@@ -272,15 +276,18 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
     )
 }
 
-private fun moveQuestion(plan: FolderMove.Plan): String {
-    val what = listOfNotNull(
-        count(plan.files, "file").takeIf { plan.files > 0 },
-        count(plan.folders, "folder").takeIf { plan.folders > 0 },
-    ).joinToString(" and ")
-    val kept = if (plan.kept.isEmpty()) "" else
-        "\n\n${plan.kept.joinToString(", ")} stay${if (plan.kept.size == 1) "s" else ""} where ${if (plan.kept.size == 1) "it is" else "they are"}, because ${if (plan.kept.size == 1) "it holds" else "they hold"} a saved folder."
-    return "Move $what from ${Storage.display(plan.from)} to ${Storage.display(plan.to)}? " +
-        "If you don't, the folder just points at the new place and the files stay where they are.$kept"
+internal fun moveQuestion(plan: FolderMove.Plan): UiText {
+    val files = UiText.count(R.plurals.files, plan.files)
+    val folders = UiText.count(R.plurals.folders, plan.folders)
+    val what = if (plan.folders == 0) files else if (plan.files == 0) folders else UiText(R.string.files_and_folders, files, folders)
+    val kept = plan.kept.joinToString(", ")
+    return UiText.Joined(
+        listOfNotNull(
+            UiText(R.string.move_files_text, what, Storage.display(plan.from), Storage.display(plan.to)),
+            if (plan.kept.isEmpty()) null else UiText(if (plan.kept.size == 1) R.string.folder_stays else R.string.folders_stay, kept),
+        ),
+        "\n\n",
+    )
 }
 
 /**
@@ -288,7 +295,7 @@ private fun moveQuestion(plan: FolderMove.Plan): String {
  * and tells the media store about the old and new places.
  */
 private fun moveFiles(app: app.glaida.GlaidaApp, plan: FolderMove.Plan) {
-    android.widget.Toast.makeText(app, "Moving files…", android.widget.Toast.LENGTH_SHORT).show()
+    android.widget.Toast.makeText(app, UiText(R.string.moving_files).text(app), android.widget.Toast.LENGTH_SHORT).show()
     app.appScope.launch {
         val result = fileWork.withLock {
             withContext(Dispatchers.IO) { FolderMove.run(plan) }.also { result ->
@@ -304,11 +311,11 @@ private fun moveFiles(app: app.glaida.GlaidaApp, plan: FolderMove.Plan) {
                 }
             }
         }
-        val msg = if (result.failed.isEmpty()) "Moved ${count(result.moved.size, "item")} to ${Storage.display(plan.to)}"
-        else "Moved ${result.moved.size} of ${result.total}. The rest are still in ${Storage.display(plan.from)}."
-        val left = if (result.leftover.isEmpty()) "" else
-            " Some originals couldn't be deleted, so copies are left in ${Storage.display(plan.from)}."
-        val text = msg + left
+        val from = Storage.display(plan.from)
+        val msg = if (result.failed.isEmpty()) UiText.count(R.plurals.moved_items, result.moved.size, Storage.display(plan.to))
+        else UiText(R.string.moved_some_items, result.moved.size, result.total, from)
+        val left = if (result.leftover.isEmpty()) null else UiText(R.string.copies_left, from)
+        val text = UiText.joined(msg, left, separator = if (result.failed.isEmpty()) ". " else " ")!!.text(app)
         withContext(Dispatchers.Main) { android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show() }
     }
 }

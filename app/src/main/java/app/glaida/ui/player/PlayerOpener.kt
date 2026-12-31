@@ -1,10 +1,13 @@
 package app.glaida.ui.player
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import app.glaida.R
 import app.glaida.player.NowPlaying
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -33,6 +36,11 @@ class PlayerOpener(private val now: StateFlow<NowPlaying>, private val scope: Co
 }
 
 /** For TalkBack, a row and its cover are one item. So what a tap on the cover does is an extra action of the row. */
-fun Modifier.coverAction(onCover: () -> Unit): Modifier = semantics { customActions = listOf(openPlayerAction(onCover)) }
+@Composable
+fun Modifier.coverAction(onCover: () -> Unit): Modifier {
+    val open = openPlayerAction(onCover)
+    return semantics { customActions = listOf(open) }
+}
 
-internal fun openPlayerAction(onCover: () -> Unit) = CustomAccessibilityAction("Open player") { onCover(); true }
+@Composable
+internal fun openPlayerAction(onCover: () -> Unit) = CustomAccessibilityAction(stringResource(R.string.open_player)) { onCover(); true }

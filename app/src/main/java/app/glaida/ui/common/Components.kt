@@ -368,6 +368,3 @@ fun formatDuration(sec: Long): String {
     val h = sec / 3600; val m = (sec % 3600) / 60; val s = sec % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
-
-/** "1 file", "2 files". */
-fun count(n: Int, one: String) = "$n $one${if (n == 1) "" else "s"}"

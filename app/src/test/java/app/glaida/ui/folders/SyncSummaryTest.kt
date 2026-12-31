@@ -1,9 +1,16 @@
 package app.glaida.ui.folders
 
+import android.app.Application
+import app.glaida.data.english
 import app.glaida.download.DownloadOptions
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class SyncSummaryTest {
     private val audio = DownloadOptions(
         type = "audio", destinationId = 1, destinationName = "Music", destinationPath = "/m", playlistSubfolder = false, saveThumbnail = false,
@@ -12,7 +19,7 @@ class SyncSummaryTest {
     )
     private val video = audio.copy(type = "video", getLyrics = true)
 
-    private fun summary(o: DownloadOptions, customFormat: Boolean = false) = syncSummary(o, customFormat)
+    private fun summary(o: DownloadOptions, customFormat: Boolean = false) = syncSummary(o, customFormat).english()
 
     @Test fun `songs have their format and lyrics, but no subtitles or bitrate`() {
         assertEquals("Audio · M4A", summary(audio))
