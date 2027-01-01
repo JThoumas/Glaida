@@ -1,5 +1,7 @@
 package app.glaida.ui.player
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
@@ -33,7 +35,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/** How long the screen takes to move to another song. */
+internal const val SONG_CHANGE_MS = 450
+
+/** Starts slowly, is fastest in the middle and stops softly. Compose's own curve starts fast, so it hardly seems to speed up. */
+internal val SongChangeEasing: Easing = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 
 /** A sideways swipe to the previous or next song. [width] is how far apart the songs are, in pixels. */
 @Stable
@@ -65,12 +74,15 @@ internal class SongSwipe(val width: MutableIntState, start: Float = 0f) {
 
     /** Brings a song that became the current one by itself or with a button to the middle. */
     suspend fun arrive() = coroutineScope {
-        if (shift != 0f) arriving = launch { animate(shift, 0f, 0f, tween(320)) { x, _ -> shift = x } }
+        if (shift != 0f) arriving = launch { animate(shift, 0f, 0f, tween(arriveMs(shift, width.intValue), easing = SongChangeEasing)) { x, _ -> shift = x } }
     }
 
     /** Waits until only the current song shows. */
     suspend fun rest() { snapshotFlow { shift }.first { it == 0f } }
 }
+
+/** Shorter when a finger already brought the song part of the way, but never hectic. */
+internal fun arriveMs(shift: Float, width: Int): Int = (SONG_CHANGE_MS * abs(shift) / width).roundToInt().coerceIn(220, SONG_CHANGE_MS)
 
 /**
  * Where the row starts when [now] becomes the current song after the one at [from], so that nothing on the screen jumps: the

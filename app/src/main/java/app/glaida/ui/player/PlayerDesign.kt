@@ -138,12 +138,15 @@ private fun Seek(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayState
 private fun Wave(np: NowPlaying, at: SongPosition, colors: PlayerColors, state: PlayerOverlayState, modifier: Modifier) {
     val ctx = LocalContext.current
     val res = LocalResources.current
-    // Belongs to the song, so the last one's waveform never shows for this one.
-    var wave by remember(np.path) { mutableStateOf<FloatArray?>(null) }
+    var wave by remember { mutableStateOf<FloatArray?>(null) }
     LaunchedEffect(np.path) {
+        val file = np.path?.let(::File)
+        // The last song's bars stay for the moment it takes to look, so they can move to this song's.
+        if (wave != null) wave = file?.let { Waveform.cached(ctx, it) }
+        if (wave != null) return@LaunchedEffect
         // Decoding waits until the player is all the way up, to keep the movement smooth. A short pull down doesn't stop it.
         snapshotFlow { state.settled }.first { it }
-        wave = np.path?.let { Waveform.load(ctx, File(it)) }
+        wave = file?.let { Waveform.load(ctx, it) }
     }
     WaveformBar(
         wave, position = { at.part }, color = colors.accent, enabled = at.known, valueText = { at.spoken.resolve(res) },

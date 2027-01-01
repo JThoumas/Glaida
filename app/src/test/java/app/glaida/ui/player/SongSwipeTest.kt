@@ -68,4 +68,11 @@ class SongSwipeTest {
         assertEquals(-400f, two.copy(wentBack = true).start(from = "a"), 0f)
         assertEquals("swiped back", 0f, two.copy(wentBack = true).start(from = "a", shift = 400f), 0f)
     }
+
+    @Test fun `it takes less time when part of the way is done`() {
+        assertEquals("all the way", 450, arriveMs(400f, width = 400))
+        assertEquals("from the other side", 450, arriveMs(-400f, width = 400))
+        assertEquals(338, arriveMs(300f, width = 400))
+        assertEquals("not hectic", 220, arriveMs(-20f, width = 400))
+    }
 }

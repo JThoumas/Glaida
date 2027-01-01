@@ -36,12 +36,19 @@ object Waveform {
     /** Files that couldn't be decoded, so opening the player again doesn't try again. Not kept on disk: it may be temporary. */
     private val failed: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** Only what an earlier [load] saved for [file], which is there almost at once. Null when there's nothing. */
+    suspend fun cached(ctx: Context, file: File): FloatArray? = withContext(Dispatchers.IO) { read(saved(ctx, MediaInfo.key(file))) }
+
+    private fun saved(ctx: Context, key: String) = File(File(ctx.cacheDir, "waveform"), key)
+
+    private fun read(saved: File): FloatArray? = runCatching { saved.readBytes() }.getOrNull()?.takeIf { it.size == POINTS }?.let(::fromBytes)
+
     /** Null when the file can't be decoded. */
     suspend fun load(ctx: Context, file: File): FloatArray? = withContext(Dispatchers.IO) {
         val key = MediaInfo.key(file)
         if (key in failed) return@withContext null
-        val cache = File(File(ctx.cacheDir, "waveform").apply { mkdirs() }, key)
-        runCatching { cache.readBytes() }.getOrNull()?.takeIf { it.size == POINTS }?.let { return@withContext fromBytes(it) }
+        val cache = saved(ctx, key)
+        read(cache)?.let { return@withContext it }
         // Skipping through songs shouldn't start a decoder for each one.
         delay(200)
         val loudness = try {
@@ -54,6 +61,7 @@ object Waveform {
         if (loudness == null) { failed += key; return@withContext null }
         val values = normalize(loudness.values())
         runCatching {
+            cache.parentFile?.mkdirs()
             val tmp = File(cache.path + ".tmp")
             tmp.writeBytes(toBytes(values))
             tmp.renameTo(cache)
@@ -210,6 +218,10 @@ object Waveform {
             sum / (to - from)
         }
     }
+
+    /** The heights [part] of the way from one waveform to another. Without [from] they grow out of a flat line. */
+    fun between(from: FloatArray?, to: FloatArray, part: Float): FloatArray =
+        FloatArray(to.size) { i -> (from?.getOrNull(i) ?: 0f).let { it + (to[i] - it) * part } }
 
     fun toBytes(values: FloatArray): ByteArray = ByteArray(values.size) { (values[it].coerceIn(0f, 1f) * 255).toInt().toByte() }
     fun fromBytes(bytes: ByteArray): FloatArray = FloatArray(bytes.size) { (bytes[it].toInt() and 0xFF) / 255f }
