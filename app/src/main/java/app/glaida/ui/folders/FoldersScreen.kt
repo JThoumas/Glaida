@@ -280,11 +280,10 @@ internal fun moveQuestion(plan: FolderMove.Plan): UiText {
     val files = UiText.count(R.plurals.files, plan.files)
     val folders = UiText.count(R.plurals.folders, plan.folders)
     val what = if (plan.folders == 0) files else if (plan.files == 0) folders else UiText(R.string.files_and_folders, files, folders)
-    val kept = plan.kept.joinToString(", ")
     return UiText.Joined(
         listOfNotNull(
             UiText(R.string.move_files_text, what, Storage.display(plan.from), Storage.display(plan.to)),
-            if (plan.kept.isEmpty()) null else UiText(if (plan.kept.size == 1) R.string.folder_stays else R.string.folders_stay, kept),
+            if (plan.kept.isEmpty()) null else UiText(if (plan.kept.size == 1) R.string.folder_stays else R.string.folders_stay, UiText.Names(plan.kept)),
         ),
         "\n\n",
     )

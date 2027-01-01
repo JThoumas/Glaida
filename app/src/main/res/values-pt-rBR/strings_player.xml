@@ -90,7 +90,7 @@
     <string name="eq_gain">Ganho</string>
     <string name="eq_q">Q</string>
     <string name="eq_q_title">Q (mais alto é mais estreito)</string>
-    <string name="eq_preamp">Pré-amplificação</string>
+    <string name="eq_preamp">Pré-amp</string>
     <string name="eq_automatic">Automático</string>
     <string name="eq_auto">Auto</string>
     <string name="eq_gain_at">Ganho em %1$s Hz</string>

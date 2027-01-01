@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Korean, 해요 style in sentences, noun forms on buttons, titles and settings rows. Always the same words: 대기열 (queue), 폴더 (folder), 곡 (song), 가사 (lyrics), 커버 (cover), 재생목록 (playlist), 연결 and 연결된 (linked), 동기화 (sync), 다운로드 and 다운로드하다 (download), 프리셋 (preset), 기록 (history) -->
+    <string name="language_tag">ko</string>
+
+    <!-- The tabs at the bottom -->
+    <string name="tab_home">홈</string>
+    <string name="tab_folders">폴더</string>
+    <string name="tab_history">기록</string>
+    <string name="tab_settings">설정</string>
+
+    <!-- Buttons and other words that many screens use -->
+    <string name="save">저장</string>
+    <string name="cancel">취소</string>
+    <string name="delete">삭제</string>
+    <string name="remove">제거</string>
+    <string name="edit">수정</string>
+    <string name="clear">지우기</string>
+    <string name="done">완료</string>
+    <string name="close">닫기</string>
+    <string name="share">공유</string>
+    <string name="ok">확인</string>
+    <string name="discard">버리기</string>
+    <string name="back">뒤로</string>
+    <string name="paste">붙여넣기</string>
+    <string name="download">다운로드</string>
+    <string name="retry">다시 시도</string>
+    <string name="try_again">다시 시도</string>
+    <string name="dismiss">닫기</string>
+    <string name="options">옵션</string>
+    <string name="on">켜짐</string>
+    <string name="off">꺼짐</string>
+    <string name="not_set">설정 안 됨</string>
+    <string name="no_limit">제한 없음</string>
+    <string name="audio">오디오</string>
+    <string name="video">동영상</string>
+    <string name="command">명령어</string>
+    <string name="your_folders">내 폴더</string>
+
+    <!-- Selecting songs or folders in a list -->
+    <plurals name="selected">
+        <item quantity="other">%1$s개 선택됨</item>
+    </plurals>
+    <string name="select">선택</string>
+    <string name="deselect">선택 해제</string>
+    <string name="select_all">모두 선택</string>
+    <string name="stop_selecting">선택 종료</string>
+
+    <!-- The Home tab -->
+    <string name="good_morning">좋은 아침이에요</string>
+    <string name="good_afternoon">좋은 오후예요</string>
+    <string name="good_evening">좋은 저녁이에요</string>
+    <string name="home_question">오늘은 뭘 받아 볼까요?</string>
+    <string name="link_field">동영상 또는 재생목록 링크</string>
+    <string name="add_first_folder">첫 폴더 추가</string>
+    <string name="add_first_folder_text">저장한 폴더는 다운로드할 때 선택할 수 있어요.</string>
+    <string name="set_up_folders">폴더 설정</string>
+    <string name="linked_playlists">연결된 재생목록</string>
+    <string name="sync_all">모두 동기화</string>
+    <string name="downloads">다운로드</string>
+    <string name="clear_finished">완료된 항목 지우기</string>
+    <string name="recently_downloaded">최근 다운로드</string>
+    <string name="open_folder">폴더 열기</string>
+
+    <string name="percent">%1$s%%</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">취소됨</string>
+    <string name="cancel_all">모두 취소</string>
+    <string name="no_internet">인터넷에 연결되어 있지 않아요.</string>
+    <string name="unknown_error">알 수 없는 오류</string>
+
+    <!-- Sizes -->
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s/%2$s B</string>
+    <string name="sizes_kb">%1$s/%2$s KB</string>
+    <string name="sizes_mb">%1$s/%2$s MB</string>
+    <string name="sizes_gb">%1$s/%2$s GB</string>
+
+    <!-- Updates of Glaida and of the download engine -->
+    <string name="updated_to">%1$s 버전으로 업데이트했어요.</string>
+    <string name="already_up_to_date">이미 최신 버전이에요(%1$s).</string>
+    <string name="engine_not_ready">다운로드 엔진이 아직 준비되지 않았어요.</string>
+    <string name="engine_getting_ready">다운로드 엔진 준비 중…</string>
+    <string name="engine_failed">다운로드 엔진을 시작할 수 없어요</string>
+    <string name="engine_failed_because">다운로드 엔진을 시작할 수 없어요: %1$s</string>
+    <string name="update_failed">업데이트 실패: %1$s</string>
+    <string name="cannot_install_apks">이 기기에는 APK를 설치할 수 없어요</string>
+    <string name="github_busy">GitHub에 요청이 너무 많아요. 나중에 다시 시도하세요.</string>
+    <string name="github_error">GitHub에서 오류가 발생했어요(%1$s)</string>
+    <string name="error_unknown_version">알 수 없는 버전: %1$s</string>
+    <string name="error_update_gone">다운로드한 업데이트가 없어졌어요. 다시 다운로드하세요.</string>
+    <string name="error_save_update">업데이트를 저장할 수 없어요</string>
+    <string name="error_save_version">새 버전을 저장할 수 없어요</string>
+    <string name="error_no_apk">%1$s 버전에는 이 휴대전화용 APK가 없어요</string>
+    <string name="error_no_checksum">GitHub에 이 업데이트의 체크섬이 없어요</string>
+    <string name="error_download_larger">다운로드한 파일이 예상보다 커요</string>
+    <string name="error_download_incomplete">다운로드가 완전하지 않아요</string>
+    <string name="error_download_checksum">다운로드한 파일이 체크섬과 일치하지 않아요</string>
+
+    <!-- Undoing what was changed in a form -->
+    <string name="discard_changes">변경사항을 버릴까요?</string>
+    <string name="select_none">모두 선택 해제</string>
+    <string name="move_up">위로 이동</string>
+    <string name="move_down">아래로 이동</string>
+    <string name="place_of">%1$s/%2$s</string>
+    <string name="internal_storage">내장 저장공간</string>
+    <string name="just_now">방금</string>
+    <string name="untitled_item">항목 %1$s</string>
+    <string name="list_separator">", "</string>
+</resources>

@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the songs in a folder are sorted by -->
+    <string name="sort_original">Asli</string>
+    <string name="sort_name">Nama</string>
+    <string name="sort_added">Tanggal ditambahkan</string>
+    <string name="sort_length">Durasi</string>
+    <string name="sort_size">Ukuran</string>
+    <string name="sort_custom">Kustom</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">Daftar</string>
+    <string name="view_compact">Daftar ringkas</string>
+    <string name="view_text">Daftar tanpa sampul</string>
+    <string name="view_grid">Petak</string>
+    <string name="view_small_grid">Petak kecil</string>
+
+    <!-- The tags of a song -->
+    <string name="tag_title">Judul</string>
+    <string name="tag_track">Trek</string>
+    <string name="tag_disc">Disk</string>
+    <string name="tag_year">Tahun</string>
+    <string name="tag_genre">Genre</string>
+    <string name="tag_artist">Artis</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Artis album</string>
+    <string name="tag_composer">Komposer</string>
+    <string name="tag_comment">Komentar</string>
+    <string name="tag_description">Deskripsi</string>
+    <string name="tag_link">Link</string>
+    <string name="tag_lyrics">Lirik</string>
+
+    <!-- Moving, copying and deleting files -->
+    <string name="could_not_open">Tidak dapat membuka %1$s</string>
+    <string name="not_enough_storage">Ruang penyimpanan tidak cukup. Diperlukan %1$s.</string>
+    <string name="moving_to">Memindahkan ke %1$s…</string>
+    <plurals name="copied_files">
+        <item quantity="other">%1$s file disalin ke %2$s</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="other">%1$s file dipindahkan ke %2$s</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="other">%2$s dari %1$s file disalin ke %3$s</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="other">%2$s dari %1$s file dipindahkan ke %3$s</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="other">Tidak dapat menyalin %1$s file</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="other">Tidak dapat memindahkan %1$s file</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="other">Tidak dapat menghapus %1$s file</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="other">%1$s file tidak dapat dihapus dari folder lama.</item>
+    </plurals>
+
+    <!-- Deleting files -->
+    <string name="delete_file">Hapus “%1$s”?</string>
+    <plurals name="delete_files">
+        <item quantity="other">Hapus %1$s file?</item>
+    </plurals>
+    <string name="delete_file_text">File akan dihapus dari perangkat Anda, beserta sampul dan subtitelnya.</string>
+    <string name="delete_files_text">Semua file ini akan dihapus dari perangkat Anda, beserta sampul dan subtitelnya.</string>
+    <string name="delete_file_from">File akan dihapus dari %1$s, beserta sampul dan subtitelnya.</string>
+    <string name="delete_files_from">Semua file ini akan dihapus dari %1$s, beserta sampul dan subtitelnya.</string>
+
+    <!-- Opening and sharing files -->
+    <string name="no_app_for_file">Tidak ada aplikasi yang dapat membuka file ini</string>
+    <string name="files_gone">File dipindahkan atau dihapus</string>
+    <string name="too_many_to_share">Terlalu banyak file untuk dibagikan sekaligus</string>
+
+    <string name="cover">Sampul</string>
+
+    <string name="synced_ago">disinkronkan %1$s</string>
+    <string name="last_synced_ago">Terakhir disinkronkan %1$s</string>
+    <string name="not_synced_yet">Belum disinkronkan</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">Tag disimpan</string>
+    <string name="could_not_save">Tidak dapat menyimpan %1$s</string>
+    <string name="lyrics_saved">Lirik disimpan</string>
+    <string name="lyrics_removed">Lirik dihapus</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="other">Lirik disimpan, juga untuk %1$s salinan</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="other">%1$s lagu diubah</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="other">%2$s dari %1$s lagu diubah</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="other">Tidak dapat mengubah %1$s lagu</item>
+    </plurals>
+    <string name="no_free_storage">Ruang penyimpanan tidak cukup.</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">Folder yang Anda simpan di sini muncul sebagai pilihan saat mendownload. Tekan lama untuk memilih folder, lalu tarik untuk memilih lebih banyak.</string>
+    <string name="no_folders">Belum ada folder. Tambahkan folder, atau pilih salah satu saran di bawah.</string>
+    <string name="quick_add">Tambah cepat</string>
+    <string name="add_folder">Tambahkan folder</string>
+    <string name="grant_access">Berikan akses</string>
+    <string name="show_as_list">Tampilkan sebagai daftar</string>
+    <string name="show_as_grid">Tampilkan sebagai petak</string>
+    <string name="folder_already_saved">Folder itu sudah disimpan</string>
+    <string name="will_be_created">akan dibuat</string>
+    <string name="new_folder">Folder baru</string>
+    <string name="edit_folder">Edit folder</string>
+    <string name="folder_name">Nama</string>
+    <string name="folder_location">Lokasi</string>
+    <string name="folder_browse">Jelajahi</string>
+    <string name="folder_already_saved_as">Sudah disimpan sebagai “%1$s”</string>
+    <string name="folder_use_for">Gunakan untuk</string>
+    <string name="rename">Ganti nama</string>
+    <string name="rename_folders">Ganti nama %1$s folder</string>
+    <string name="rename_folders_hint">Setiap folder mendapat nama ini dan sebuah nomor.</string>
+    <string name="rename_folders_text">Hanya nama di Glaida yang berubah, bukan folder di perangkat Anda.</string>
+    <!-- Removing folders from Glaida -->
+    <string name="remove_folder">Hapus “%1$s” dari Glaida?</string>
+    <string name="remove_folders">Hapus %1$s folder dari Glaida?</string>
+    <string name="remove_folder_text">Folder akan dihapus dari Glaida, dan playlist yang tertaut ke folder ini berhenti disinkronkan. File tetap ada di perangkat Anda.</string>
+    <string name="remove_folders_text">Semua folder ini akan dihapus dari Glaida, dan playlist yang tertaut berhenti disinkronkan. File tetap ada di perangkat Anda.</string>
+    <string name="remove_folder_files_text">Folder akan dihapus dari Glaida, dan playlist yang tertaut ke folder ini berhenti disinkronkan. File lain dan folder di dalamnya tetap ada di perangkat Anda.</string>
+    <string name="remove_folders_files_text">Semua folder ini akan dihapus dari Glaida, dan playlist yang tertaut berhenti disinkronkan. File lain dan folder di dalamnya tetap ada di perangkat Anda.</string>
+    <string name="delete_files_too">Hapus juga filenya</string>
+    <string name="counting_files">Menghitung file…</string>
+    <string name="remove_and_delete">Hapus beserta file</string>
+    <string name="files_and_size">%1$s, %2$s</string>
+    <string name="files_extras_and_size">%1$s dengan %2$s, %3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="other">%1$s lagu dan video</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="other">%1$s file sampul atau subtitel</item>
+    </plurals>
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">Pindahkan file ke folder baru?</string>
+    <string name="move_files_text">Pindahkan %1$s dari %2$s ke %3$s? Jika tidak, folder hanya mengarah ke lokasi baru dan file tetap di tempatnya.</string>
+    <plurals name="files">
+        <item quantity="other">%1$s file</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="other">%1$s folder</item>
+    </plurals>
+    <string name="files_and_folders">%1$s dan %2$s</string>
+    <string name="folder_stays">%1$s tetap di tempatnya karena berisi folder tersimpan.</string>
+    <string name="folders_stay">%1$s tetap di tempatnya karena berisi folder tersimpan.</string>
+    <string name="move">Pindahkan</string>
+    <string name="do_not_move">Jangan pindahkan</string>
+    <string name="moving_files">Memindahkan file…</string>
+    <plurals name="moved_items">
+        <item quantity="other">%1$s item dipindahkan ke %2$s</item>
+    </plurals>
+    <string name="moved_some_items">%1$s dari %2$s dipindahkan. Sisanya masih ada di %3$s.</string>
+    <string name="copies_left">Beberapa file asli tidak dapat dihapus, jadi salinannya masih ada di %1$s.</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">Belum ada file audio atau video di sini.</string>
+    <string name="view_options">Opsi tampilan</string>
+    <string name="view_options_text">Berlaku untuk semua folder</string>
+    <string name="custom_order_text">Hanya folder ini. Tekan lama lagu, lalu tarik handelnya.</string>
+    <string name="layout">Tata letak</string>
+    <string name="small_title_bar">Bilah judul kecil</string>
+    <string name="hide_artist_and_length">Sembunyikan artis dan durasi</string>
+    <string name="view">Tampilan</string>
+    <string name="open_in_video_player">Buka di pemutar video</string>
+    <string name="play_next">Putar berikutnya</string>
+    <string name="add_to_queue">Tambah ke antrean</string>
+    <string name="copy">Salin</string>
+    <string name="song_info">Info lagu</string>
+    <string name="edit_tags">Edit tag</string>
+    <string name="copy_to_folder">Salin ke folder</string>
+    <string name="move_to_folder">Pindahkan ke folder</string>
+    <string name="already_here">Sudah ada di sini</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">Tautkan playlist</string>
+    <string name="playlist_link">Link playlist</string>
+    <string name="next">Berikutnya</string>
+    <string name="playlists_drag">Tarik untuk mengubah urutan lagunya</string>
+    <string name="sync">Sinkronkan</string>
+    <string name="syncing">Menyinkronkan</string>
+    <string name="cancel_sync">Batalkan sinkronisasi</string>
+    <string name="unlink">Batalkan tautan</string>
+    <string name="unlink_playlist">Batalkan tautan “%1$s”?</string>
+    <string name="unlink_text">Lagu yang sudah Anda download tetap disimpan. Glaida hanya berhenti menyinkronkan playlist ini.</string>
+    <string name="sync_running">Menyinkronkan…</string>
+    <string name="sync_failed">Tidak dapat disinkronkan</string>
+    <plurals name="playlists">
+        <item quantity="other">%1$s playlist</item>
+    </plurals>
+    <string name="playlists_syncing">menyinkronkan…</string>
+    <plurals name="playlists_failed">
+        <item quantity="other">%1$s tidak dapat disinkronkan</item>
+    </plurals>
+    <string name="playlist_failed">“%1$s” tidak dapat disinkronkan</string>
+    <string name="playlists_not_synced">belum disinkronkan</string>
+    <string name="playlists_not_all_synced">belum semua disinkronkan</string>
+    <string name="playlists_last_synced">terakhir disinkronkan %1$s</string>
+    <!-- What a sync downloads -->
+    <string name="sync_options">Opsi sinkronisasi</string>
+    <string name="sync_quality_best">Kualitas terbaik</string>
+    <string name="sync_quality_lowest">Kualitas terendah</string>
+    <string name="sync_quality_up_to">Hingga %1$s</string>
+    <string name="sync_lyrics">lirik</string>
+    <string name="sync_subtitles">subtitel</string>
+    <string name="sync_no_sponsors">tanpa sponsor</string>
+    <string name="sync_options_songs">Untuk lagu yang didownload mulai sekarang. Lagu yang sudah ada tidak berubah.</string>
+    <string name="sync_options_videos">Untuk video yang didownload mulai sekarang. Video yang sudah ada tidak berubah.</string>
+    <!-- Downloading deleted songs of a playlist again -->
+    <string name="download_deleted_songs">Download lagu yang dihapus</string>
+    <string name="download_deleted_videos">Download video yang dihapus</string>
+    <string name="looking_for_deleted_songs">Mencari lagu yang dihapus…</string>
+    <string name="looking_for_deleted_videos">Mencari video yang dihapus…</string>
+    <string name="could_not_find_deleted_songs">Tidak dapat mencari lagu yang dihapus</string>
+    <string name="could_not_find_deleted_videos">Tidak dapat mencari video yang dihapus</string>
+    <string name="no_deleted_songs">Tidak ada lagu yang dihapus</string>
+    <string name="no_deleted_videos">Tidak ada video yang dihapus</string>
+    <string name="no_deleted_songs_text">“%1$s” tidak memiliki lagu terhapus yang dapat dipilih. Lagu dari download yang dibatalkan atau gagal akan ikut pada sinkronisasi berikutnya.</string>
+    <string name="no_deleted_videos_text">“%1$s” tidak memiliki video terhapus yang dapat dipilih. Video dari download yang dibatalkan atau gagal akan ikut pada sinkronisasi berikutnya.</string>
+    <string name="playlist_is_syncing">Playlist ini sedang disinkronkan. Coba lagi setelah selesai.</string>
+    <string name="download_again">Download lagi?</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="other">%1$s lagu dari playlist ini tidak ada lagi di folder. File yang Anda pindahkan atau ganti namanya mungkin juga tercantum.</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="other">%1$s video dari playlist ini tidak ada lagi di folder. File yang Anda pindahkan atau ganti namanya mungkin juga tercantum.</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="other">Download %1$s lagu</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="other">Download %1$s video</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">Tag pada format ini tidak dapat diubah</string>
+    <string name="could_not_open_picture">Tidak dapat membuka gambar ini</string>
+    <plurals name="edit_songs">
+        <item quantity="other">Edit %1$s lagu</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="other">%1$s file tidak dapat diubah karena formatnya.</item>
+    </plurals>
+    <string name="changes_not_saved">Perubahan belum disimpan.</string>
+    <string name="keep_editing">Lanjutkan mengedit</string>
+    <string name="separate">Terpisah</string>
+    <string name="edit_separately">Edit lagu ini secara terpisah</string>
+    <string name="changes_for_separate">Perubahan hanya untuk lagu ini. Nonaktifkan agar lagu ini kembali mendapat perubahan untuk semua lagu.</string>
+    <string name="changes_for_both">Perubahan berlaku untuk kedua lagu. Hanya yang Anda ubah yang disimpan.</string>
+    <string name="changes_for_all">Perubahan berlaku untuk semua %1$s lagu. Hanya yang Anda ubah yang disimpan.</string>
+    <string name="changes_for_last">Perubahan hanya untuk lagu ini, karena yang lain diedit secara terpisah.</string>
+    <string name="changes_for_others">Perubahan berlaku untuk %1$s lagu yang tidak diedit secara terpisah. Hanya yang Anda ubah yang disimpan.</string>
+    <string name="revert">Batalkan perubahan</string>
+    <string name="revert_all">Batalkan perubahan untuk semua</string>
+    <string name="revert_song">Batalkan perubahan lagu ini</string>
+    <string name="different_values">Nilai berbeda</string>
+    <string name="number_of">Dari</string>
+    <string name="new_cover">Sampul baru</string>
+    <string name="change_cover">Ubah sampul</string>
+    <string name="undo">Urungkan</string>
+    <string name="cover_removed">Sampul akan dihapus.</string>
+    <string name="cover_and_file_removed">Sampul akan dihapus, begitu juga file %1$s yang menyertai lagu.</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="other">Sampul akan dihapus, begitu juga %1$s file gambar yang menyertai lagu.</item>
+    </plurals>
+    <string name="covers_removed">Sampul %1$s lagu ini akan dihapus.</string>
+    <string name="songs_get_cover">%1$s lagu ini akan mendapat sampul ini.</string>
+    <string name="songs_keep_cover">Setiap lagu mempertahankan sampulnya.</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">Buka folder</string>
+    <string name="played">Diputar</string>
+    <plurals name="played_times">
+        <item quantity="other">%1$s kali, terakhir pada %2$s</item>
+    </plurals>
+    <string name="show_less">Tampilkan lebih sedikit</string>
+    <string name="show_more">Tampilkan lebih banyak</string>
+    <string name="bit_depth">%1$s bit</string>
+    <string name="mono">Mono</string>
+    <string name="stereo">Stereo</string>
+    <plurals name="channels">
+        <item quantity="other">%1$s saluran</item>
+    </plurals>
+    <string name="gapless">Tanpa jeda</string>
+    <string name="in_the_file">Di dalam file</string>
+</resources>

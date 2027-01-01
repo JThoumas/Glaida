@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Traditional Chinese (Taiwan), with 你, short and neutral. Always the same words: 待播清單 (queue, as YouTube says), 資料夾 (folder), 歌曲 (song), 歌詞 (lyrics), 封面 (cover), 播放清單 (playlist), 連結 (linked, to link), 網址 (a link to a page), 同步 (sync), 下載 (to download), 下載項目 (a download), 預設集 (preset), 預設 (default), 歷史記錄 (history) -->
+    <string name="language_tag">zh-Hant</string>
+
+    <!-- The tabs at the bottom -->
+    <string name="tab_home">首頁</string>
+    <string name="tab_folders">資料夾</string>
+    <string name="tab_history">歷史記錄</string>
+    <string name="tab_settings">設定</string>
+
+    <!-- Buttons and other words that many screens use -->
+    <string name="save">儲存</string>
+    <string name="cancel">取消</string>
+    <string name="delete">刪除</string>
+    <string name="remove">移除</string>
+    <string name="edit">編輯</string>
+    <string name="clear">清除</string>
+    <string name="done">完成</string>
+    <string name="close">關閉</string>
+    <string name="share">分享</string>
+    <string name="ok">確定</string>
+    <string name="discard">捨棄</string>
+    <string name="back">返回</string>
+    <string name="paste">貼上</string>
+    <string name="download">下載</string>
+    <string name="retry">重試</string>
+    <string name="try_again">再試一次</string>
+    <string name="dismiss">關閉</string>
+    <string name="options">選項</string>
+    <string name="on">開啟</string>
+    <string name="off">關閉</string>
+    <string name="not_set">未設定</string>
+    <string name="no_limit">無限制</string>
+    <string name="audio">音訊</string>
+    <string name="video">影片</string>
+    <string name="command">指令</string>
+    <string name="your_folders">你的資料夾</string>
+
+    <!-- Selecting songs or folders in a list -->
+    <plurals name="selected">
+        <item quantity="other">已選取 %1$s 個</item>
+    </plurals>
+    <string name="select">選取</string>
+    <string name="deselect">取消選取</string>
+    <string name="select_all">全選</string>
+    <string name="stop_selecting">結束選取</string>
+
+    <!-- The Home tab -->
+    <string name="good_morning">早安</string>
+    <string name="good_afternoon">午安</string>
+    <string name="good_evening">晚安</string>
+    <string name="home_question">想下載什麼？</string>
+    <string name="link_field">影片或播放清單網址</string>
+    <string name="add_first_folder">新增第一個資料夾</string>
+    <string name="add_first_folder_text">下載時可以選擇你儲存的資料夾。</string>
+    <string name="set_up_folders">設定資料夾</string>
+    <string name="linked_playlists">已連結的播放清單</string>
+    <string name="sync_all">全部同步</string>
+    <string name="downloads">下載項目</string>
+    <string name="clear_finished">清除已完成項目</string>
+    <string name="recently_downloaded">最近下載</string>
+    <string name="open_folder">開啟資料夾</string>
+
+    <string name="percent">%1$s%%</string>
+    <string name="title_and_text">%1$s：%2$s</string>
+    <string name="canceled">已取消</string>
+    <string name="cancel_all">全部取消</string>
+    <string name="no_internet">沒有網際網路連線。</string>
+    <string name="unknown_error">不明錯誤</string>
+
+    <!-- Sizes -->
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s / %2$s B</string>
+    <string name="sizes_kb">%1$s / %2$s KB</string>
+    <string name="sizes_mb">%1$s / %2$s MB</string>
+    <string name="sizes_gb">%1$s / %2$s GB</string>
+
+    <!-- Updates of Glaida and of the download engine -->
+    <string name="updated_to">已更新至 %1$s。</string>
+    <string name="already_up_to_date">已是最新版本（%1$s）。</string>
+    <string name="engine_not_ready">下載引擎尚未就緒。</string>
+    <string name="engine_getting_ready">正在準備下載引擎…</string>
+    <string name="engine_failed">無法啟動下載引擎</string>
+    <string name="engine_failed_because">無法啟動下載引擎：%1$s</string>
+    <string name="update_failed">更新失敗：%1$s</string>
+    <string name="cannot_install_apks">這部裝置無法安裝 APK</string>
+    <string name="github_busy">GitHub 收到太多要求，請稍後再試。</string>
+    <string name="github_error">GitHub 傳回錯誤 %1$s</string>
+    <string name="error_unknown_version">不明版本 %1$s</string>
+    <string name="error_update_gone">下載的更新已不存在，請重新下載。</string>
+    <string name="error_save_update">無法儲存更新</string>
+    <string name="error_save_version">無法儲存新版本</string>
+    <string name="error_no_apk">版本 %1$s 沒有適用於這支手機的 APK</string>
+    <string name="error_no_checksum">GitHub 未提供這項更新的總和檢查碼</string>
+    <string name="error_download_larger">下載的檔案比預期大</string>
+    <string name="error_download_incomplete">下載的檔案不完整</string>
+    <string name="error_download_checksum">下載的檔案與總和檢查碼不符</string>
+
+    <string name="discard_changes">要捨棄變更嗎？</string>
+    <string name="select_none">全部取消選取</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="place_of">%1$s / %2$s</string>
+    <string name="internal_storage">內部儲存空間</string>
+    <string name="just_now">剛剛</string>
+    <string name="untitled_item">項目 %1$s</string>
+    <string name="list_separator">、</string>
+</resources>

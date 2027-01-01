@@ -33,6 +33,9 @@ sealed interface UiText {
 
     data class Joined(val parts: List<UiText>, val separator: String) : UiText
 
+    /** Several [names] in one line. Chinese and Japanese have their own comma for that. */
+    data class Names(val names: List<String>) : UiText
+
     /** A number with [digits] decimals, which some languages write with a comma. */
     data class Number(val value: Double, val digits: Int) : UiText
 
@@ -48,6 +51,7 @@ sealed interface UiText {
         is Res -> if (args.isEmpty()) res.getString(id) else res.getString(id, *args.resolved(res))
         is Count -> res.getQuantityString(id, n, *(listOf(n) + args).resolved(res))
         is Joined -> parts.joinToString(separator) { it.resolve(res) }
+        is Names -> names.joinToString(res.getString(R.string.list_separator))
         // Not the phone's language: the app may not have it, and then the text around the number is in English.
         is Number -> String.format(res.language, "%.${digits}f", value)
         is Language -> Locale.forLanguageTag(tag).getDisplayName(res.language).ifBlank { tag }
@@ -80,7 +84,7 @@ private val Resources.language: Locale get() = Locale.forLanguageTag(getString(R
 /** Not Android's [DateUtils.getRelativeTimeSpanString], which only knows the language of the phone. */
 private fun UiText.Ago.ago(res: Resources): String {
     // The phone's own order for a date, if its language is that of the app.
-    val locale = Locale.getDefault().takeIf { it.language == res.language.language } ?: res.language
+    val locale = Locale.getDefault().takeIf { AppLanguage.sameTexts(it, res.language) } ?: res.language
     val time = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale))
     val last = RelativeDateTimeFormatter.Direction.LAST
     val passed = now - at

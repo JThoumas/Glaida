@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Italian, with "tu". Always the same words: coda (queue), cartella (folder), brano (song), testo (lyrics), copertina (cover), playlist, collegata (linked), sincronizzare and sincronizzazione (sync), download and scaricare, preset, cronologia (history) -->
+    <string name="language_tag">it</string>
+
+    <!-- The tabs at the bottom -->
+    <string name="tab_home">Home</string>
+    <string name="tab_folders">Cartelle</string>
+    <string name="tab_history">Cronologia</string>
+    <string name="tab_settings">Impostazioni</string>
+
+    <!-- Buttons and other words that many screens use -->
+    <string name="save">Salva</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="remove">Rimuovi</string>
+    <string name="edit">Modifica</string>
+    <string name="clear">Cancella</string>
+    <string name="done">Fine</string>
+    <string name="close">Chiudi</string>
+    <string name="share">Condividi</string>
+    <string name="ok">OK</string>
+    <string name="discard">Ignora</string>
+    <string name="back">Indietro</string>
+    <string name="paste">Incolla</string>
+    <string name="download">Scarica</string>
+    <string name="retry">Riprova</string>
+    <string name="try_again">Riprova</string>
+    <string name="dismiss">Rimuovi</string>
+    <string name="options">Opzioni</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="not_set">Non impostato</string>
+    <string name="no_limit">Nessun limite</string>
+    <string name="audio">Audio</string>
+    <string name="video">Video</string>
+    <string name="command">Comando</string>
+    <string name="your_folders">Le tue cartelle</string>
+
+    <!-- Selecting songs or folders in a list -->
+    <plurals name="selected">
+        <item quantity="one">%1$s selezionato</item>
+        <item quantity="many">%1$s selezionati</item>
+        <item quantity="other">%1$s selezionati</item>
+    </plurals>
+    <string name="select">Seleziona</string>
+    <string name="deselect">Deseleziona</string>
+    <string name="select_all">Seleziona tutto</string>
+    <string name="stop_selecting">Termina selezione</string>
+
+    <!-- The Home tab -->
+    <string name="good_morning">Buongiorno</string>
+    <string name="good_afternoon">Buon pomeriggio</string>
+    <string name="good_evening">Buonasera</string>
+    <string name="home_question">Cosa scarichiamo?</string>
+    <string name="link_field">Link di un video o una playlist</string>
+    <string name="add_first_folder">Aggiungi la tua prima cartella</string>
+    <string name="add_first_folder_text">Quando scarichi, puoi scegliere tra le cartelle che hai salvato.</string>
+    <string name="set_up_folders">Configura cartelle</string>
+    <string name="linked_playlists">Playlist collegate</string>
+    <string name="sync_all">Sincronizza tutto</string>
+    <string name="downloads">Download</string>
+    <string name="clear_finished">Rimuovi completati</string>
+    <string name="recently_downloaded">Scaricati di recente</string>
+    <string name="open_folder">Apri cartella</string>
+
+    <string name="percent">%1$s%%</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">Annullato</string>
+    <string name="cancel_all">Annulla tutto</string>
+    <string name="no_internet">Nessuna connessione a Internet.</string>
+    <string name="unknown_error">errore sconosciuto</string>
+
+    <!-- Sizes -->
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s di %2$s B</string>
+    <string name="sizes_kb">%1$s di %2$s KB</string>
+    <string name="sizes_mb">%1$s di %2$s MB</string>
+    <string name="sizes_gb">%1$s di %2$s GB</string>
+
+    <!-- Updates of Glaida and of the download engine -->
+    <string name="updated_to">Aggiornamento alla versione %1$s completato.</string>
+    <string name="already_up_to_date">Già aggiornato (%1$s).</string>
+    <string name="engine_not_ready">Il motore di download non è ancora pronto.</string>
+    <string name="engine_getting_ready">Preparazione del motore di download…</string>
+    <string name="engine_failed">Impossibile avviare il motore di download</string>
+    <string name="engine_failed_because">Impossibile avviare il motore di download: %1$s</string>
+    <string name="update_failed">Aggiornamento non riuscito: %1$s</string>
+    <string name="cannot_install_apks">Questo dispositivo non può installare APK</string>
+    <string name="github_busy">GitHub sta ricevendo troppe richieste. Riprova più tardi.</string>
+    <string name="github_error">GitHub ha risposto con l\'errore %1$s</string>
+    <string name="error_unknown_version">Versione sconosciuta: %1$s</string>
+    <string name="error_update_gone">L\'aggiornamento scaricato non c\'è più. Scaricalo di nuovo.</string>
+    <string name="error_save_update">Impossibile salvare l\'aggiornamento</string>
+    <string name="error_save_version">Impossibile salvare la nuova versione</string>
+    <string name="error_no_apk">La versione %1$s non ha un APK per questo telefono</string>
+    <string name="error_no_checksum">GitHub non ha fornito un checksum per questo aggiornamento</string>
+    <string name="error_download_larger">Il download è più grande del previsto</string>
+    <string name="error_download_incomplete">Il download è incompleto</string>
+    <string name="error_download_checksum">Il download non corrisponde al suo checksum</string>
+
+    <!-- Forms, lists and places -->
+    <string name="discard_changes">Ignorare le modifiche?</string>
+    <string name="select_none">Deseleziona tutto</string>
+    <string name="move_up">Sposta su</string>
+    <string name="move_down">Sposta giù</string>
+    <string name="place_of">%1$s di %2$s</string>
+    <string name="internal_storage">Memoria interna</string>
+    <string name="just_now">poco fa</string>
+    <string name="untitled_item">Elemento %1$s</string>
+    <string name="list_separator">", "</string>
+</resources>

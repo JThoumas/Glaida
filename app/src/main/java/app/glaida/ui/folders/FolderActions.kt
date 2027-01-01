@@ -50,7 +50,7 @@ fun RenameFoldersDialog(folders: List<Destination>, others: List<String>, onDism
                 OutlinedTextField(
                     name, { name = it }, label = { Text(stringResource(R.string.folder_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     supportingText = {
-                        val shown = names.values.take(3).joinToString(", ") + if (names.size > 3) "…" else ""
+                        val shown = names.values.take(3).joinToString(stringResource(R.string.list_separator)) + if (names.size > 3) "…" else ""
                         Text(if (name.isBlank()) stringResource(R.string.rename_folders_hint) else shown)
                     },
                 )

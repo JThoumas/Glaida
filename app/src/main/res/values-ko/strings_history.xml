@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab: what was downloaded and what was played -->
+    <string name="history_search">기록 검색</string>
+    <string name="history_downloaded">다운로드함</string>
+    <string name="history_played">재생함</string>
+    <string name="history_all">전체</string>
+    <string name="no_matches">일치하는 항목이 없어요.</string>
+    <string name="history_empty">아직 아무것도 없어요. 다운로드하거나 재생한 항목이 이 목록에 표시돼요.</string>
+    <string name="history_empty_downloaded">아직 아무것도 없어요. 완료된 다운로드가 이 목록에 표시돼요.</string>
+    <string name="history_empty_played">아직 아무것도 없어요. 재생한 곡이 이 목록에 표시돼요.</string>
+    <string name="filter">필터</string>
+    <string name="filter_on">필터, 켜짐</string>
+    <string name="filter_and_sort">필터 및 정렬</string>
+    <string name="reset">초기화</string>
+    <string name="filter_type">유형</string>
+    <string name="filter_any_type">전체</string>
+    <string name="sort_by">정렬 기준</string>
+    <string name="sort_date">날짜</string>
+    <string name="sort_title">제목</string>
+    <string name="reverse_order">역순</string>
+    <string name="filter_time">기간</string>
+    <string name="filter_any_time">전체 기간</string>
+    <string name="filter_today">오늘</string>
+    <string name="filter_week">지난 7일</string>
+    <string name="filter_month">지난 30일</string>
+    <string name="filter_folder">폴더</string>
+    <string name="filter_any_folder">전체</string>
+    <!-- Deleting from the history, or the files too -->
+    <string name="history_delete_file_text">기록에서만 제거할까요, 아니면 기기에서 파일도 삭제할까요?</string>
+    <string name="history_delete_files_text">기록에서만 제거할까요, 아니면 기기에서 파일도 모두 삭제할까요?</string>
+    <string name="history_only">기록에서만</string>
+    <string name="delete_file_button">파일 삭제</string>
+    <string name="delete_files_button">파일 삭제</string>
+</resources>

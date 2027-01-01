@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sorting -->
+    <string name="sort_original">Исходный порядок</string>
+    <string name="sort_name">Имя</string>
+    <string name="sort_added">Дата добавления</string>
+    <string name="sort_length">Длительность</string>
+    <string name="sort_size">Размер</string>
+    <string name="sort_custom">Свой порядок</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">Список</string>
+    <string name="view_compact">Компактный список</string>
+    <string name="view_text">Список без обложек</string>
+    <string name="view_grid">Сетка</string>
+    <string name="view_small_grid">Мелкая сетка</string>
+
+    <!-- Tags -->
+    <string name="tag_title">Название</string>
+    <string name="tag_track">Трек</string>
+    <string name="tag_disc">Диск</string>
+    <string name="tag_year">Год</string>
+    <string name="tag_genre">Жанр</string>
+    <string name="tag_artist">Исполнитель</string>
+    <string name="tag_album">Альбом</string>
+    <string name="tag_album_artist">Исполнитель альбома</string>
+    <string name="tag_composer">Композитор</string>
+    <string name="tag_comment">Комментарий</string>
+    <string name="tag_description">Описание</string>
+    <string name="tag_link">Ссылка</string>
+    <string name="tag_lyrics">Текст песни</string>
+
+    <!-- Moving, copying and deleting files -->
+    <string name="could_not_open">Не удалось открыть «%1$s»</string>
+    <string name="not_enough_storage">Недостаточно свободного места. Нужно %1$s.</string>
+    <string name="moving_to">Перемещение в «%1$s»…</string>
+    <plurals name="copied_files">
+        <item quantity="one">%1$s файл скопирован в «%2$s»</item>
+        <item quantity="few">%1$s файла скопированы в «%2$s»</item>
+        <item quantity="many">%1$s файлов скопировано в «%2$s»</item>
+        <item quantity="other">%1$s файла скопировано в «%2$s»</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="one">%1$s файл перемещён в «%2$s»</item>
+        <item quantity="few">%1$s файла перемещены в «%2$s»</item>
+        <item quantity="many">%1$s файлов перемещено в «%2$s»</item>
+        <item quantity="other">%1$s файла перемещено в «%2$s»</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="one">Скопировано %2$s из %1$s файла в «%3$s»</item>
+        <item quantity="few">Скопировано %2$s из %1$s файлов в «%3$s»</item>
+        <item quantity="many">Скопировано %2$s из %1$s файлов в «%3$s»</item>
+        <item quantity="other">Скопировано %2$s из %1$s файла в «%3$s»</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="one">Перемещено %2$s из %1$s файла в «%3$s»</item>
+        <item quantity="few">Перемещено %2$s из %1$s файлов в «%3$s»</item>
+        <item quantity="many">Перемещено %2$s из %1$s файлов в «%3$s»</item>
+        <item quantity="other">Перемещено %2$s из %1$s файла в «%3$s»</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="one">Не удалось скопировать %1$s файл</item>
+        <item quantity="few">Не удалось скопировать %1$s файла</item>
+        <item quantity="many">Не удалось скопировать %1$s файлов</item>
+        <item quantity="other">Не удалось скопировать %1$s файла</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="one">Не удалось переместить %1$s файл</item>
+        <item quantity="few">Не удалось переместить %1$s файла</item>
+        <item quantity="many">Не удалось переместить %1$s файлов</item>
+        <item quantity="other">Не удалось переместить %1$s файла</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="one">Не удалось удалить %1$s файл</item>
+        <item quantity="few">Не удалось удалить %1$s файла</item>
+        <item quantity="many">Не удалось удалить %1$s файлов</item>
+        <item quantity="other">Не удалось удалить %1$s файла</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="one">Не удалось удалить %1$s файл из старой папки.</item>
+        <item quantity="few">Не удалось удалить %1$s файла из старой папки.</item>
+        <item quantity="many">Не удалось удалить %1$s файлов из старой папки.</item>
+        <item quantity="other">Не удалось удалить %1$s файла из старой папки.</item>
+    </plurals>
+    <string name="delete_file">Удалить «%1$s»?</string>
+    <plurals name="delete_files">
+        <item quantity="one">Удалить %1$s файл?</item>
+        <item quantity="few">Удалить %1$s файла?</item>
+        <item quantity="many">Удалить %1$s файлов?</item>
+        <item quantity="other">Удалить %1$s файла?</item>
+    </plurals>
+    <string name="delete_file_text">Файл будет удалён с устройства вместе с обложкой и субтитрами.</string>
+    <string name="delete_files_text">Файлы будут удалены с устройства вместе с обложками и субтитрами.</string>
+    <string name="delete_file_from">Файл будет удалён вместе с обложкой и субтитрами. Где: %1$s.</string>
+    <string name="delete_files_from">Файлы будут удалены вместе с обложками и субтитрами. Где: %1$s.</string>
+
+    <!-- Opening and sharing files -->
+    <string name="no_app_for_file">Нет приложения, которое может открыть этот файл</string>
+    <string name="files_gone">Файлы перемещены или удалены</string>
+    <string name="too_many_to_share">Слишком много файлов, чтобы поделиться всеми за раз</string>
+
+    <string name="cover">Обложка</string>
+
+    <string name="synced_ago">синхронизировано %1$s</string>
+    <string name="last_synced_ago">Последняя синхронизация: %1$s</string>
+    <string name="not_synced_yet">Ещё не синхронизировано</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">Теги сохранены</string>
+    <string name="could_not_save">Не удалось сохранить %1$s</string>
+    <string name="lyrics_saved">Текст песни сохранён</string>
+    <string name="lyrics_removed">Текст песни удалён</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="one">Текст песни сохранён, в том числе для %1$s копии</item>
+        <item quantity="few">Текст песни сохранён, в том числе для %1$s копий</item>
+        <item quantity="many">Текст песни сохранён, в том числе для %1$s копий</item>
+        <item quantity="other">Текст песни сохранён, в том числе для %1$s копии</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="one">Изменена %1$s песня</item>
+        <item quantity="few">Изменены %1$s песни</item>
+        <item quantity="many">Изменено %1$s песен</item>
+        <item quantity="other">Изменено %1$s песни</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="one">Изменено %2$s из %1$s песни</item>
+        <item quantity="few">Изменено %2$s из %1$s песен</item>
+        <item quantity="many">Изменено %2$s из %1$s песен</item>
+        <item quantity="other">Изменено %2$s из %1$s песни</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="one">Не удалось изменить %1$s песню</item>
+        <item quantity="few">Не удалось изменить %1$s песни</item>
+        <item quantity="many">Не удалось изменить %1$s песен</item>
+        <item quantity="other">Не удалось изменить %1$s песни</item>
+    </plurals>
+    <string name="no_free_storage">Недостаточно свободного места.</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">Папки, сохранённые здесь, можно выбирать при скачивании. Удерживайте папку, чтобы выбрать её, и ведите палец, чтобы выбрать несколько.</string>
+    <string name="no_folders">Папок пока нет. Добавьте свою или выберите готовую ниже.</string>
+    <string name="quick_add">Быстрое добавление</string>
+    <string name="add_folder">Добавить папку</string>
+    <string name="grant_access">Дать доступ</string>
+    <string name="show_as_list">Показать списком</string>
+    <string name="show_as_grid">Показать сеткой</string>
+    <string name="folder_already_saved">Эта папка уже сохранена</string>
+    <string name="will_be_created">будет создана</string>
+    <string name="new_folder">Новая папка</string>
+    <string name="edit_folder">Изменить папку</string>
+    <string name="folder_name">Название</string>
+    <string name="folder_location">Расположение</string>
+    <string name="folder_browse">Обзор</string>
+    <string name="folder_already_saved_as">Уже сохранена как «%1$s»</string>
+    <string name="folder_use_for">Для чего</string>
+    <string name="rename">Переименовать</string>
+    <string name="rename_folders">Переименовать папки (%1$s)</string>
+    <string name="rename_folders_hint">Каждая папка получит это название и номер.</string>
+    <string name="rename_folders_text">Изменятся только названия в Glaida, а не папки на устройстве.</string>
+    <string name="remove_folder">Убрать «%1$s»?</string>
+    <string name="remove_folders">Убрать папки (%1$s)?</string>
+    <string name="remove_folder_text">Папка будет убрана из Glaida, а привязанные к ней плейлисты перестанут синхронизироваться. Файлы останутся на устройстве.</string>
+    <string name="remove_folders_text">Папки будут убраны из Glaida, а привязанные к ним плейлисты перестанут синхронизироваться. Файлы останутся на устройстве.</string>
+    <string name="remove_folder_files_text">Папка будет убрана из Glaida, а привязанные к ней плейлисты перестанут синхронизироваться. Другие файлы и вложенные папки останутся на устройстве.</string>
+    <string name="remove_folders_files_text">Папки будут убраны из Glaida, а привязанные к ним плейлисты перестанут синхронизироваться. Другие файлы и вложенные папки останутся на устройстве.</string>
+    <string name="delete_files_too">Удалить и файлы</string>
+    <string name="counting_files">Подсчёт файлов…</string>
+    <string name="remove_and_delete">Убрать и удалить файлы</string>
+    <string name="files_and_size">%1$s, %2$s</string>
+    <string name="files_extras_and_size">%1$s, %2$s, %3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="one">%1$s песня или видео</item>
+        <item quantity="few">%1$s песни и видео</item>
+        <item quantity="many">%1$s песен и видео</item>
+        <item quantity="other">%1$s песни и видео</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="one">%1$s файл обложки или субтитров</item>
+        <item quantity="few">%1$s файла обложек или субтитров</item>
+        <item quantity="many">%1$s файлов обложек или субтитров</item>
+        <item quantity="other">%1$s файла обложек или субтитров</item>
+    </plurals>
+
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">Переместить файлы в новую папку?</string>
+    <string name="move_files_text">Будет перемещено: %1$s. Откуда: %2$s. Куда: %3$s. Если не перемещать, папка просто будет указывать на новое место, а файлы останутся там, где они есть.</string>
+    <plurals name="files">
+        <item quantity="one">%1$s файл</item>
+        <item quantity="few">%1$s файла</item>
+        <item quantity="many">%1$s файлов</item>
+        <item quantity="other">%1$s файла</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%1$s папка</item>
+        <item quantity="few">%1$s папки</item>
+        <item quantity="many">%1$s папок</item>
+        <item quantity="other">%1$s папки</item>
+    </plurals>
+    <string name="files_and_folders">%1$s и %2$s</string>
+    <string name="folder_stays">Останется на месте, потому что содержит сохранённую папку: %1$s.</string>
+    <string name="folders_stay">Останутся на месте, потому что содержат сохранённую папку: %1$s.</string>
+    <string name="move">Переместить</string>
+    <string name="do_not_move">Не перемещать</string>
+    <string name="moving_files">Перемещение файлов…</string>
+    <plurals name="moved_items">
+        <item quantity="one">%1$s элемент перемещён в «%2$s»</item>
+        <item quantity="few">%1$s элемента перемещены в «%2$s»</item>
+        <item quantity="many">%1$s элементов перемещено в «%2$s»</item>
+        <item quantity="other">%1$s элемента перемещено в «%2$s»</item>
+    </plurals>
+    <string name="moved_some_items">Перемещено %1$s из %2$s. Остальное пока в «%3$s».</string>
+    <string name="copies_left">Некоторые исходные файлы не удалось удалить, поэтому в «%1$s» остались копии.</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">Здесь пока нет аудио- и видеофайлов.</string>
+    <string name="view_options">Параметры вида</string>
+    <string name="view_options_text">Для всех папок</string>
+    <string name="custom_order_text">Только для этой папки. Удерживайте песню, затем перетащите её за маркер.</string>
+    <string name="layout">Макет</string>
+    <string name="small_title_bar">Компактный заголовок</string>
+    <string name="hide_artist_and_length">Скрыть исполнителя и длительность</string>
+    <string name="view">Вид</string>
+    <string name="open_in_video_player">Открыть в видеоплеере</string>
+    <string name="play_next">Играть далее</string>
+    <string name="add_to_queue">В очередь</string>
+    <string name="copy">Копировать</string>
+    <string name="song_info">О песне</string>
+    <string name="edit_tags">Изменить теги</string>
+    <string name="copy_to_folder">Копировать в папку</string>
+    <string name="move_to_folder">Переместить в папку</string>
+    <string name="already_here">Уже здесь</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">Привязать плейлист</string>
+    <string name="playlist_link">Ссылка на плейлист</string>
+    <string name="next">Далее</string>
+    <string name="playlists_drag">Перетащите, чтобы изменить порядок их песен</string>
+    <string name="sync">Синхронизировать</string>
+    <string name="syncing">Синхронизация</string>
+    <string name="cancel_sync">Отменить синхронизацию</string>
+    <string name="unlink">Отвязать</string>
+    <string name="unlink_playlist">Отвязать «%1$s»?</string>
+    <string name="unlink_text">Скачанные песни останутся. Glaida только перестанет синхронизировать этот плейлист.</string>
+    <string name="sync_running">Синхронизация…</string>
+    <string name="sync_failed">Не удалось синхронизировать</string>
+    <plurals name="playlists">
+        <item quantity="one">%1$s плейлист</item>
+        <item quantity="few">%1$s плейлиста</item>
+        <item quantity="many">%1$s плейлистов</item>
+        <item quantity="other">%1$s плейлиста</item>
+    </plurals>
+    <string name="playlists_syncing">синхронизация…</string>
+    <plurals name="playlists_failed">
+        <item quantity="one">не удалось синхронизировать %1$s</item>
+        <item quantity="few">не удалось синхронизировать %1$s</item>
+        <item quantity="many">не удалось синхронизировать %1$s</item>
+        <item quantity="other">не удалось синхронизировать %1$s</item>
+    </plurals>
+    <string name="playlist_failed">не удалось синхронизировать «%1$s»</string>
+    <string name="playlists_not_synced">ещё не синхронизированы</string>
+    <string name="playlists_not_all_synced">ещё не все синхронизированы</string>
+    <string name="playlists_last_synced">последняя синхронизация: %1$s</string>
+
+    <!-- What a sync downloads -->
+    <string name="sync_options">Параметры синхронизации</string>
+    <string name="sync_quality_best">Лучшее качество</string>
+    <string name="sync_quality_lowest">Самое низкое качество</string>
+    <string name="sync_quality_up_to">До %1$s</string>
+    <string name="sync_lyrics">тексты песен</string>
+    <string name="sync_subtitles">субтитры</string>
+    <string name="sync_no_sponsors">без рекламы</string>
+    <string name="sync_options_songs">Для песен, которые будут скачаны с этого момента. Уже скачанные не изменятся.</string>
+    <string name="sync_options_videos">Для видео, которые будут скачаны с этого момента. Уже скачанные не изменятся.</string>
+
+    <!-- Downloading deleted songs again -->
+    <string name="download_deleted_songs">Скачать удалённые песни</string>
+    <string name="download_deleted_videos">Скачать удалённые видео</string>
+    <string name="looking_for_deleted_songs">Поиск удалённых песен…</string>
+    <string name="looking_for_deleted_videos">Поиск удалённых видео…</string>
+    <string name="could_not_find_deleted_songs">Не удалось выполнить поиск удалённых песен</string>
+    <string name="could_not_find_deleted_videos">Не удалось выполнить поиск удалённых видео</string>
+    <string name="no_deleted_songs">Нет удалённых песен</string>
+    <string name="no_deleted_videos">Нет удалённых видео</string>
+    <string name="no_deleted_songs_text">В «%1$s» нет удалённых песен для выбора. Песни из отменённой или прерванной загрузки будут скачаны при следующей синхронизации.</string>
+    <string name="no_deleted_videos_text">В «%1$s» нет удалённых видео для выбора. Видео из отменённой или прерванной загрузки будут скачаны при следующей синхронизации.</string>
+    <string name="playlist_is_syncing">Этот плейлист синхронизируется. Повторите попытку, когда синхронизация завершится.</string>
+    <string name="download_again">Скачать снова?</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="one">В папке больше нет %1$s песни из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+        <item quantity="few">В папке больше нет %1$s песен из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+        <item quantity="many">В папке больше нет %1$s песен из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+        <item quantity="other">В папке больше нет %1$s песни из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="one">В папке больше нет %1$s видео из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+        <item quantity="few">В папке больше нет %1$s видео из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+        <item quantity="many">В папке больше нет %1$s видео из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+        <item quantity="other">В папке больше нет %1$s видео из этого плейлиста. Здесь могут быть и файлы, которые вы переместили или переименовали.</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="one">Скачать %1$s песню</item>
+        <item quantity="few">Скачать %1$s песни</item>
+        <item quantity="many">Скачать %1$s песен</item>
+        <item quantity="other">Скачать %1$s песни</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="one">Скачать %1$s видео</item>
+        <item quantity="few">Скачать %1$s видео</item>
+        <item quantity="many">Скачать %1$s видео</item>
+        <item quantity="other">Скачать %1$s видео</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">Теги в этом формате изменить нельзя</string>
+    <string name="could_not_open_picture">Не удалось открыть это изображение</string>
+    <plurals name="edit_songs">
+        <item quantity="one">Изменить %1$s песню</item>
+        <item quantity="few">Изменить %1$s песни</item>
+        <item quantity="many">Изменить %1$s песен</item>
+        <item quantity="other">Изменить %1$s песни</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="one">Из-за формата нельзя изменить %1$s файл.</item>
+        <item quantity="few">Из-за формата нельзя изменить %1$s файла.</item>
+        <item quantity="many">Из-за формата нельзя изменить %1$s файлов.</item>
+        <item quantity="other">Из-за формата нельзя изменить %1$s файла.</item>
+    </plurals>
+    <string name="changes_not_saved">Они ещё не сохранены.</string>
+    <string name="keep_editing">Продолжить</string>
+    <string name="separate">Отдельно</string>
+    <string name="edit_separately">Изменить эту песню отдельно</string>
+    <string name="changes_for_separate">Изменения касаются только этой песни. Выключите, чтобы к ней снова применялись изменения для всех песен.</string>
+    <string name="changes_for_both">Изменения касаются обеих песен. Сохранится только то, что вы измените.</string>
+    <string name="changes_for_all">Изменения касаются всех песен (%1$s). Сохранится только то, что вы измените.</string>
+    <string name="changes_for_last">Изменения касаются только этой песни, потому что остальные изменяются отдельно.</string>
+    <string name="changes_for_others">Изменения касаются песен, которые не изменяются отдельно (%1$s). Сохранится только то, что вы измените.</string>
+    <string name="revert">Отменить изменения</string>
+    <string name="revert_all">Отменить изменения для всех</string>
+    <string name="revert_song">Отменить для этой песни</string>
+    <string name="different_values">Разные значения</string>
+    <string name="number_of">Из</string>
+    <string name="new_cover">Новая обложка</string>
+    <string name="change_cover">Сменить обложку</string>
+    <string name="undo">Отменить</string>
+    <string name="cover_removed">Обложка будет убрана.</string>
+    <string name="cover_and_file_removed">Обложка будет убрана, а файл %1$s рядом с песней — удалён.</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="one">Обложки будут убраны, а рядом с песнями будет удалён %1$s файл изображения.</item>
+        <item quantity="few">Обложки будут убраны, а рядом с песнями будут удалены %1$s файла изображений.</item>
+        <item quantity="many">Обложки будут убраны, а рядом с песнями будет удалено %1$s файлов изображений.</item>
+        <item quantity="other">Обложки будут убраны, а рядом с песнями будет удалено %1$s файла изображений.</item>
+    </plurals>
+    <string name="covers_removed">Обложки этих песен (%1$s) будут убраны.</string>
+    <string name="songs_get_cover">Эти песни (%1$s) получат эту обложку.</string>
+    <string name="songs_keep_cover">У каждой песни останется своя обложка.</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">Перейти к папке</string>
+    <string name="played">Воспроизведено</string>
+    <plurals name="played_times">
+        <item quantity="one">%1$s раз, последний — %2$s</item>
+        <item quantity="few">%1$s раза, последний — %2$s</item>
+        <item quantity="many">%1$s раз, последний — %2$s</item>
+        <item quantity="other">%1$s раза, последний — %2$s</item>
+    </plurals>
+    <string name="show_less">Свернуть</string>
+    <string name="show_more">Показать ещё</string>
+    <string name="bit_depth">%1$s бит</string>
+    <string name="mono">Моно</string>
+    <string name="stereo">Стерео</string>
+    <plurals name="channels">
+        <item quantity="one">%1$s канал</item>
+        <item quantity="few">%1$s канала</item>
+        <item quantity="many">%1$s каналов</item>
+        <item quantity="other">%1$s канала</item>
+    </plurals>
+    <string name="gapless">Без пауз</string>
+    <string name="in_the_file">В файле</string>
+</resources>

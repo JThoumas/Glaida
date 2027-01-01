@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels -->
+    <string name="channel_active">Активные загрузки</string>
+    <string name="channel_started">Начатые загрузки</string>
+    <string name="channel_finished">Завершённые загрузки</string>
+
+    <!-- What a download is doing -->
+    <string name="download_waiting">Ожидание…</string>
+    <string name="progress_starting">Запуск…</string>
+    <string name="progress_reading">Чтение страницы…</string>
+    <string name="progress_preparing">Подготовка загрузки…</string>
+    <string name="progress_checking">Поиск новых элементов…</string>
+    <string name="progress_downloading">Скачивание…</string>
+    <string name="progress_converting">Преобразование…</string>
+    <string name="progress_saving">Сохранение…</string>
+    <string name="progress_song">Песня %1$s из %2$s</string>
+    <string name="progress_video">Видео %1$s из %2$s</string>
+    <string name="progress_speed">%1$s/с</string>
+    <string name="progress_time_left">осталось %1$s</string>
+    <string name="progress_under_a_minute_left">осталось меньше минуты</string>
+    <string name="progress_minutes_left">осталось около %1$s мин</string>
+    <string name="progress_hours_left">осталось около %1$s ч %2$s мин</string>
+    <string name="copying_to">Копирование в «%1$s»…</string>
+    <string name="copying_to_place">Копирование в «%1$s»… %2$s из %3$s</string>
+    <string name="looking_for_lyrics">Поиск текста песни…</string>
+    <string name="looking_for_lyrics_place">Поиск текстов песен… %1$s из %2$s</string>
+    <string name="downloading_percent">Скачивание… %1$s%%</string>
+
+    <!-- The card of a download -->
+    <string name="show_list">Показать список</string>
+    <string name="hide_list">Скрыть список</string>
+    <string name="item_waiting">Ожидание</string>
+    <string name="item_downloading">Скачивание</string>
+    <string name="item_skipped">Пропущено</string>
+    <string name="item_unavailable">Недоступно</string>
+    <string name="item_failed">Ошибка</string>
+    <string name="add_lyrics">Добавить текст песни</string>
+    <string name="no_lyrics_found">Текст песни не найден</string>
+    <string name="none_found">Не найден</string>
+    <string name="could_not_get_lyrics">Не удалось получить текст песни</string>
+
+    <!-- How a download ended -->
+    <string name="saved">Сохранено</string>
+    <string name="saved_to">Сохранено в: %1$s</string>
+    <plurals name="saved_files">
+        <item quantity="one">Сохранён %1$s файл</item>
+        <item quantity="few">Сохранено %1$s файла</item>
+        <item quantity="many">Сохранено %1$s файлов</item>
+        <item quantity="other">Сохранено %1$s файла</item>
+    </plurals>
+    <string name="download_failed">Не удалось скачать</string>
+    <string name="already_downloaded">Уже скачано</string>
+    <string name="already_in_archive">Уже есть в запомненных загрузках</string>
+    <string name="already_in_this_folder">Уже есть в этой папке</string>
+    <string name="already_in">Уже есть в: %1$s</string>
+    <string name="already_in_some_failed">Уже есть в: %1$s, часть элементов скачать не удалось</string>
+    <string name="also_copied_to">скопировано в: %1$s</string>
+    <string name="could_not_copy_to">не удалось скопировать в «%1$s»</string>
+    <string name="could_not_copy_some_to">не удалось скопировать %1$s из %2$s в «%3$s»</string>
+    <string name="some_items_skipped">часть элементов пропущена</string>
+    <plurals name="songs_unavailable">
+        <item quantity="one">%1$s недоступно</item>
+        <item quantity="few">%1$s недоступно</item>
+        <item quantity="many">%1$s недоступно</item>
+        <item quantity="other">%1$s недоступно</item>
+    </plurals>
+    <plurals name="songs_failed">
+        <item quantity="one">%1$s с ошибкой</item>
+        <item quantity="few">%1$s с ошибкой</item>
+        <item quantity="many">%1$s с ошибкой</item>
+        <item quantity="other">%1$s с ошибкой</item>
+    </plurals>
+    <plurals name="songs_failed_because">
+        <item quantity="one">%1$s с ошибкой: %2$s</item>
+        <item quantity="few">%1$s с ошибкой: %2$s</item>
+        <item quantity="many">%1$s с ошибкой: %2$s</item>
+        <item quantity="other">%1$s с ошибкой: %2$s</item>
+    </plurals>
+    <plurals name="songs_skipped">
+        <item quantity="one">%1$s пропущено</item>
+        <item quantity="few">%1$s пропущено</item>
+        <item quantity="many">%1$s пропущено</item>
+        <item quantity="other">%1$s пропущено</item>
+    </plurals>
+    <plurals name="songs_deleted">
+        <item quantity="one">%1$s удалено</item>
+        <item quantity="few">%1$s удалено</item>
+        <item quantity="many">%1$s удалено</item>
+        <item quantity="other">%1$s удалено</item>
+    </plurals>
+    <plurals name="songs_already_in_folder">
+        <item quantity="one">%1$s уже в папке</item>
+        <item quantity="few">%1$s уже в папке</item>
+        <item quantity="many">%1$s уже в папке</item>
+        <item quantity="other">%1$s уже в папке</item>
+    </plurals>
+    <string name="lyrics_none">текст песни не найден</string>
+    <string name="lyrics_failed">не удалось получить текст песни</string>
+    <plurals name="songs_without_lyrics">
+        <item quantity="one">%1$s без текста</item>
+        <item quantity="few">%1$s без текста</item>
+        <item quantity="many">%1$s без текста</item>
+        <item quantity="other">%1$s без текста</item>
+    </plurals>
+    <plurals name="songs_lyrics_failed">
+        <item quantity="one">не удалось получить текст для %1$s песни</item>
+        <item quantity="few">не удалось получить тексты для %1$s песен</item>
+        <item quantity="many">не удалось получить тексты для %1$s песен</item>
+        <item quantity="other">не удалось получить тексты для %1$s песни</item>
+    </plurals>
+
+    <!-- The notification for several downloads -->
+    <plurals name="downloads_running">
+        <item quantity="one">%1$s загрузка</item>
+        <item quantity="few">%1$s загрузки</item>
+        <item quantity="many">%1$s загрузок</item>
+        <item quantity="other">%1$s загрузки</item>
+    </plurals>
+    <plurals name="downloads_saved">
+        <item quantity="one">%1$s сохранена</item>
+        <item quantity="few">%1$s сохранены</item>
+        <item quantity="many">%1$s сохранено</item>
+        <item quantity="other">%1$s сохранено</item>
+    </plurals>
+    <plurals name="downloads_up_to_date">
+        <item quantity="one">%1$s без изменений</item>
+        <item quantity="few">%1$s без изменений</item>
+        <item quantity="many">%1$s без изменений</item>
+        <item quantity="other">%1$s без изменений</item>
+    </plurals>
+    <plurals name="downloads_already_there">
+        <item quantity="one">%1$s уже скачана</item>
+        <item quantity="few">%1$s уже скачаны</item>
+        <item quantity="many">%1$s уже скачано</item>
+        <item quantity="other">%1$s уже скачано</item>
+    </plurals>
+    <plurals name="downloads_failed">
+        <item quantity="one">%1$s с ошибкой</item>
+        <item quantity="few">%1$s с ошибкой</item>
+        <item quantity="many">%1$s с ошибкой</item>
+        <item quantity="other">%1$s с ошибкой</item>
+    </plurals>
+
+    <!-- How a sync ended -->
+    <string name="up_to_date">Всё актуально</string>
+    <plurals name="sync_new_songs">
+        <item quantity="one">%1$s новая песня</item>
+        <item quantity="few">%1$s новые песни</item>
+        <item quantity="many">%1$s новых песен</item>
+        <item quantity="other">%1$s новой песни</item>
+    </plurals>
+    <plurals name="sync_new_videos">
+        <item quantity="one">%1$s новое видео</item>
+        <item quantity="few">%1$s новых видео</item>
+        <item quantity="many">%1$s новых видео</item>
+        <item quantity="other">%1$s нового видео</item>
+    </plurals>
+    <string name="sync_no_new_songs">Новых песен нет</string>
+    <string name="sync_no_new_videos">Новых видео нет</string>
+    <plurals name="sync_songs_failed">
+        <item quantity="one">Не удалось скачать %1$s песню: %2$s</item>
+        <item quantity="few">Не удалось скачать %1$s песни: %2$s</item>
+        <item quantity="many">Не удалось скачать %1$s песен: %2$s</item>
+        <item quantity="other">Не удалось скачать %1$s песни: %2$s</item>
+    </plurals>
+    <plurals name="sync_videos_failed">
+        <item quantity="one">Не удалось скачать %1$s видео: %2$s</item>
+        <item quantity="few">Не удалось скачать %1$s видео: %2$s</item>
+        <item quantity="many">Не удалось скачать %1$s видео: %2$s</item>
+        <item quantity="other">Не удалось скачать %1$s видео: %2$s</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="error_prepare_deleted">Не удалось подготовить удалённые песни к скачиванию. Проверьте, есть ли на телефоне свободное место, и повторите попытку.</string>
+    <string name="error_no_media_info">Сведения о медиафайле не получены.</string>
+    <string name="error_saved_options">Не удаётся прочитать сохранённые параметры этого плейлиста. Привяжите его заново.</string>
+    <string name="error_storage_access">Чтобы сохранять в «%1$s», Glaida нужен доступ к хранилищу. Предоставьте его на вкладке «Папки».</string>
+    <string name="error_open_path">Не удалось создать или открыть %1$s</string>
+    <string name="error_no_longer_playlist">Эта ссылка больше не ведёт на плейлист.</string>
+    <string name="error_no_longer_linked">Этот плейлист больше не привязан к папке.</string>
+    <string name="error_mobile_data">Скачивание через мобильный интернет отключено в настройках.</string>
+    <string name="preview_unavailable">Предпросмотр недоступен: %1$s</string>
+    <string name="lrclib_error">LRCLIB вернул ошибку %1$s. Повторите попытку позже.</string>
+    <string name="lrclib_no_answer">Не удалось получить ответ от LRCLIB.</string>
+    <string name="lrclib_busy">LRCLIB получает слишком много запросов. Повторите попытку через %1$s с.</string>
+
+    <!-- The sheet with the options for a download -->
+    <string name="save_to">Куда сохранить</string>
+    <string name="choose_folder_first">Сначала выберите папку</string>
+    <string name="choose_songs_first">Сначала выберите песни</string>
+    <string name="choose_videos_first">Сначала выберите видео</string>
+    <string name="download_to">Скачать в «%1$s»</string>
+    <string name="download_to_folders">Скачать в папки (%1$s)</string>
+    <string name="checking_folder">Проверка «%1$s»…</string>
+    <string name="checking_folders">Проверка папок (%1$s)…</string>
+    <string name="keep_linked_to">Привязать к «%1$s»</string>
+    <string name="keep_linked_to_folders">Привязать к папкам (%1$s)</string>
+    <string name="keep_linked_text">Синхронизация скачивает песни, добавленные позже</string>
+    <string name="link_whole_playlist">Привязать можно только плейлист целиком</string>
+    <string name="link_no_playlist">Это не плейлист, поэтому привязать его нельзя</string>
+    <string name="link_mix">Миксы YouTube нельзя привязать</string>
+    <string name="link_private_mode">В приватном режиме привязать нельзя</string>
+    <string name="link_impossible">Этот плейлист нельзя привязать</string>
+    <string name="looking_up_link">Проверка ссылки…</string>
+    <string name="looking_up">Проверка…</string>
+    <string name="lrclib_has_lyrics">На LRCLIB есть текст этой песни</string>
+    <string name="no_lyrics_for_song">Текст этой песни не найден</string>
+    <string name="could_not_check_for_lyrics">Не удалось проверить наличие текста</string>
+    <string name="saved_commands">Сохранённые команды</string>
+    <string name="choose">Выбрать</string>
+    <string name="download_part">Скачать только фрагмент</string>
+    <string name="part_from">От</string>
+    <string name="part_to">До</string>
+    <plurals name="items">
+        <item quantity="one">%1$s элемент</item>
+        <item quantity="few">%1$s элемента</item>
+        <item quantity="many">%1$s элементов</item>
+        <item quantity="other">%1$s элемента</item>
+    </plurals>
+    <string name="cut_out_sponsors">Вырезать рекламу (SponsorBlock)</string>
+    <string name="get_lyrics_lrclib">Скачать текст (LRCLIB)</string>
+    <string name="quality_kbps">Качество (kbps)</string>
+    <string name="quality_best">Лучшее</string>
+
+    <!-- Choosing the songs of a playlist -->
+    <string name="songs">Песни</string>
+    <string name="videos">Видео</string>
+    <string name="choose_songs">Выбрать песни</string>
+    <string name="choose_videos">Выбрать видео</string>
+    <string name="search_in">Поиск в «%1$s»</string>
+    <string name="songs_stay_chosen">Песни, выбранные раньше, останутся выбранными.</string>
+    <string name="videos_stay_chosen">Видео, выбранные раньше, останутся выбранными.</string>
+    <string name="keep_choosing">Продолжить выбор</string>
+    <string name="select_this">Выбрать найденное</string>
+    <string name="select_these">Выбрать найденные (%1$s)</string>
+    <string name="close_list">Закрыть список</string>
+    <string name="has_lyrics">Есть текст песни</string>
+    <string name="checking_lyrics">проверка текстов: %1$s из %2$s</string>
+    <string name="could_not_check_lyrics">не удалось проверить тексты</string>
+    <string name="none_with_lyrics">текстов нет</string>
+    <plurals name="songs_with_lyrics">
+        <item quantity="one">%1$s с текстом</item>
+        <item quantity="few">%1$s с текстом</item>
+        <item quantity="many">%1$s с текстом</item>
+        <item quantity="other">%1$s с текстом</item>
+    </plurals>
+    <plurals name="songs_not_checked">
+        <item quantity="one">%1$s не проверена</item>
+        <item quantity="few">%1$s не проверены</item>
+        <item quantity="many">%1$s не проверено</item>
+        <item quantity="other">%1$s не проверено</item>
+    </plurals>
+
+    <!-- Songs that the folder may already have -->
+    <string name="already_in_folder">Уже есть в «%1$s»?</string>
+    <plurals name="songs_already_there">
+        <item quantity="one">%1$s песня уже там.</item>
+        <item quantity="few">%1$s песни уже там.</item>
+        <item quantity="many">%1$s песен уже там.</item>
+        <item quantity="other">%1$s песни уже там.</item>
+    </plurals>
+    <string name="similar_songs_text">Похоже, эти песни у вас уже есть. Снимите отметку с тех, которые отличаются, и они будут скачаны.</string>
+    <string name="similar_file">Файл: %1$s</string>
+
+    <!-- What a download will save -->
+    <string name="size_about">около %1$s</string>
+    <plurals name="audio_tracks">
+        <item quantity="one">%1$s аудиодорожка</item>
+        <item quantity="few">%1$s аудиодорожки</item>
+        <item quantity="many">%1$s аудиодорожек</item>
+        <item quantity="other">%1$s аудиодорожки</item>
+    </plurals>
+    <string name="video_sound">звук</string>
+    <string name="with_sound">со звуком</string>
+    <string name="converted_from">из %1$s</string>
+    <string name="quality_custom">По вашему формату или сортировке</string>
+    <string name="quality_suggested">Лучшее из доступного</string>
+    <string name="suggested">Рекомендуемое</string>
+    <string name="sound">Звук</string>
+    <string name="video_has_sound">У выбранного видео есть собственный звук</string>
+    <string name="video_surround_text">Если у видео есть объёмный звук, сохранится он</string>
+    <string name="surround">Объёмный звук</string>
+    <string name="stable_volume">Стабильная громкость</string>
+</resources>

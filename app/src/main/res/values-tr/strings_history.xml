@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab -->
+    <string name="history_search">Geçmişte ara</string>
+    <string name="history_downloaded">İndirilenler</string>
+    <string name="history_played">Dinlenenler</string>
+    <string name="history_all">Tümü</string>
+    <string name="no_matches">Eşleşme yok.</string>
+    <string name="history_empty">Henüz bir şey yok. İndirdikleriniz ve dinledikleriniz bu listede görünür.</string>
+    <string name="history_empty_downloaded">Henüz bir şey yok. Biten indirmeler bu listede görünür.</string>
+    <string name="history_empty_played">Henüz bir şey yok. Dinlediğiniz şarkılar bu listede görünür.</string>
+    <!-- The filters -->
+    <string name="filter">Filtre</string>
+    <string name="filter_on">Filtre, açık</string>
+    <string name="filter_and_sort">Filtrele ve sırala</string>
+    <string name="reset">Sıfırla</string>
+    <string name="filter_type">Tür</string>
+    <string name="filter_any_type">Tümü</string>
+    <string name="sort_by">Sıralama ölçütü</string>
+    <string name="sort_date">Tarih</string>
+    <string name="sort_title">Başlık</string>
+    <string name="reverse_order">Ters sıralama</string>
+    <string name="filter_time">Zaman</string>
+    <string name="filter_any_time">Tüm zamanlar</string>
+    <string name="filter_today">Bugün</string>
+    <string name="filter_week">Son 7 gün</string>
+    <string name="filter_month">Son 30 gün</string>
+    <string name="filter_folder">Klasör</string>
+    <string name="filter_any_folder">Tümü</string>
+    <!-- Deleting from the history, or the files too -->
+    <string name="history_delete_file_text">Yalnızca geçmişten mi kaldırılsın, yoksa dosya cihazınızdan da silinsin mi?</string>
+    <string name="history_delete_files_text">Yalnızca geçmişten mi kaldırılsınlar, yoksa dosyalar cihazınızdan da silinsin mi?</string>
+    <string name="history_only">Yalnızca geçmiş</string>
+    <string name="delete_file_button">Dosyayı sil</string>
+    <string name="delete_files_button">Dosyaları sil</string>
+</resources>

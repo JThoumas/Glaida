@@ -118,4 +118,6 @@
     <string name="just_now">just now</string>
     <!-- A song or video in a playlist that doesn't give its title. %1$s is its place in the playlist -->
     <string name="untitled_item">Item %1$s</string>
+    <!-- Between names in a list, such as "Rock, Jazz, Pop". The space at the end needs the quotation marks -->
+    <string name="list_separator">", "</string>
 </resources>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What happens when a song ends -->
+    <string name="play_song_once">播完歌曲後停止</string>
+    <string name="play_folder_once">播完資料夾後停止</string>
+    <string name="play_all_once">播完所有資料夾後停止</string>
+    <string name="repeat_song">重複播放歌曲</string>
+    <string name="repeat_folder">重複播放資料夾</string>
+    <string name="repeat_all">重複播放所有資料夾</string>
+
+    <string name="now_playing">現正播放</string>
+    <string name="plays_next">將接著播放</string>
+    <string name="added_to_queue">已加入待播清單</string>
+    <plurals name="songs_play_next">
+        <item quantity="other">將接著播放 %1$s 首歌曲</item>
+    </plurals>
+    <plurals name="added_songs_to_queue">
+        <item quantity="other">已將 %1$s 首歌曲加入待播清單</item>
+    </plurals>
+    <string name="file_gone">檔案已移動或刪除</string>
+
+    <!-- Read aloud for screen readers: the buttons and bars of the player -->
+    <string name="player_play">播放</string>
+    <string name="player_pause">暫停</string>
+    <string name="player_previous">上一首</string>
+    <string name="player_next">下一首</string>
+    <string name="player_shuffle">隨機播放</string>
+    <string name="repeat_mode">重複播放模式</string>
+    <string name="song_position">歌曲播放位置</string>
+    <string name="volume">音量</string>
+    <string name="open_player">開啟播放器</string>
+    <string name="close_player">關閉播放器</string>
+    <string name="minimize_player">將播放器縮到最小</string>
+    <string name="song_menu">歌曲選單</string>
+    <string name="show_lyrics">顯示歌詞</string>
+
+    <!-- What the player says about the song, and what a tap shows next -->
+    <string name="info_queue">待播清單中的位置</string>
+    <string name="info_next">下一首歌曲</string>
+    <string name="show_quality">顯示品質</string>
+    <string name="show_folder">顯示資料夾</string>
+    <string name="show_queue_place">顯示待播清單中的位置</string>
+    <string name="show_next_song">顯示下一首歌曲</string>
+
+    <!-- Lyrics -->
+    <string name="play_from_here">從這裡播放</string>
+    <string name="find_lyrics">尋找歌詞</string>
+    <string name="edit_lyrics">編輯歌詞</string>
+    <string name="open_lyrics_app">開啟歌詞應用程式</string>
+    <string name="lyrics_timed">有時間碼</string>
+    <string name="lyrics_plain">純文字</string>
+    <string name="title_and_artist">標題和演出者</string>
+    <string name="search">搜尋</string>
+    <string name="lrclib_nothing">在 LRCLIB 上找不到結果。請減少或更換關鍵字。</string>
+    <string name="use_lyrics">使用這份歌詞</string>
+    <string name="not_a_text_file">這不是文字檔，或檔案太大</string>
+    <string name="lrclib_searching">正在 LRCLIB 上搜尋…</string>
+    <string name="lrclib_found">在 LRCLIB 上找到</string>
+    <string name="other_results">其他結果</string>
+    <string name="lyrics_hint">你可以尋找歌詞、在這裡貼上歌詞，或選擇 .lrc 或 .txt 檔案。帶有時間的歌詞行（例如 [01:23.45]）會跟著歌曲顯示。</string>
+    <string name="find">尋找</string>
+    <string name="nothing_to_paste">沒有可貼上的文字</string>
+    <string name="choose_file">選擇檔案</string>
+    <string name="delete_lyrics">要刪除歌詞嗎？</string>
+    <string name="delete_lyrics_text">這會刪除歌曲旁的檔案 %1$s。</string>
+
+    <!-- The equalizer -->
+    <string name="eq_graphic">圖形式</string>
+    <string name="eq_parametric">參數式</string>
+    <string name="eq_copy_to_parametric">複製到參數式</string>
+    <string name="eq_import">匯入 ParametricEQ.txt</string>
+    <string name="more">更多</string>
+    <string name="eq_replaced">你的設定已被取代</string>
+    <string name="eq_no_filters">在這個檔案中找不到濾波器</string>
+    <plurals name="eq_imported">
+        <item quantity="other">已匯入 %1$s 個濾波器</item>
+    </plurals>
+    <plurals name="eq_not_supported">
+        <item quantity="other">%1$s 個不支援</item>
+    </plurals>
+    <string name="eq_add_filter">新增濾波器</string>
+    <string name="eq_remove_filter">移除濾波器</string>
+    <string name="eq_filter_removed">已移除濾波器</string>
+    <string name="eq_peak">峰值</string>
+    <string name="eq_low_shelf">低頻擱架</string>
+    <string name="eq_high_shelf">高頻擱架</string>
+    <string name="eq_frequency">頻率</string>
+    <string name="eq_gain">增益</string>
+    <string name="eq_q">Q</string>
+    <string name="eq_q_title">Q（數值越高，頻帶越窄）</string>
+    <string name="eq_preamp">前級放大</string>
+    <string name="eq_automatic">自動</string>
+    <string name="eq_auto">自動</string>
+    <string name="eq_gain_at">%1$s Hz 的增益</string>
+    <string name="eq_hertz">%1$s 赫茲</string>
+    <string name="eq_kilohertz">%1$s 千赫</string>
+    <string name="eq_type_value">輸入數值</string>
+    <string name="eq_change_sign">切換正負號</string>
+    <string name="eq_range">%1$s 到 %2$s</string>
+
+    <!-- Presets of the equalizer -->
+    <string name="presets">預設集</string>
+    <string name="search_presets">搜尋預設集和耳機</string>
+    <string name="presets_and_headphones">預設集和耳機</string>
+    <string name="presets_all">全部</string>
+    <string name="presets_mine">我的</string>
+    <string name="presets_built_in">內建</string>
+    <string name="presets_headphones">耳機</string>
+    <string name="your_headphones">你的耳機</string>
+    <string name="no_own_presets">你儲存的預設集會顯示在這裡。</string>
+    <string name="save_as_preset">儲存為預設集</string>
+    <string name="save_preset">儲存預設集</string>
+    <string name="rename_preset">重新命名預設集</string>
+    <string name="preset_name">名稱</string>
+    <string name="preset_name_used">這個名稱已使用</string>
+    <string name="replace">取代</string>
+    <string name="rename_named">重新命名 %1$s</string>
+    <string name="delete_named">刪除 %1$s</string>
+    <string name="preset_by">作者：%1$s</string>
+    <string name="preset_based_on">依據：%1$s</string>
+    <string name="preset_custom">自訂</string>
+    <string name="preset_flat">平直</string>
+    <string name="preset_bass">低音</string>
+    <string name="preset_treble">高音</string>
+    <string name="preset_vocal">人聲</string>
+    <string name="preset_loudness">響度</string>
+    <string name="opra_text">OPRA 是開放的耳機等化器預設集目錄，由社群共同製作。</string>
+    <string name="opra_more">進一步瞭解 OPRA</string>
+</resources>

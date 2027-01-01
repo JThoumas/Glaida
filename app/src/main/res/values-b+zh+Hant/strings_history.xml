@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab -->
+    <string name="history_search">搜尋歷史記錄</string>
+    <string name="history_downloaded">已下載</string>
+    <string name="history_played">已播放</string>
+    <string name="history_all">全部</string>
+    <string name="no_matches">沒有相符的結果。</string>
+    <string name="history_empty">目前沒有任何內容。你下載或播放的項目會顯示在這份清單中。</string>
+    <string name="history_empty_downloaded">目前沒有任何內容。已完成的下載項目會顯示在這份清單中。</string>
+    <string name="history_empty_played">目前沒有任何內容。你播放的歌曲會顯示在這份清單中。</string>
+
+    <!-- Filters -->
+    <string name="filter">篩選</string>
+    <string name="filter_on">篩選，已開啟</string>
+    <string name="filter_and_sort">篩選與排序</string>
+    <string name="reset">重設</string>
+    <string name="filter_type">類型</string>
+    <string name="filter_any_type">不限</string>
+    <string name="sort_by">排序依據</string>
+    <string name="sort_date">日期</string>
+    <string name="sort_title">標題</string>
+    <string name="reverse_order">反向排序</string>
+    <string name="filter_time">時間</string>
+    <string name="filter_any_time">不限時間</string>
+    <string name="filter_today">今天</string>
+    <string name="filter_week">過去 7 天</string>
+    <string name="filter_month">過去 30 天</string>
+    <string name="filter_folder">資料夾</string>
+    <string name="filter_any_folder">不限</string>
+
+    <!-- Deleting from the history, or the files too -->
+    <string name="history_delete_file_text">只從歷史記錄中移除，還是也要刪除裝置上的檔案？</string>
+    <string name="history_delete_files_text">只從歷史記錄中移除這些項目，還是也要刪除裝置上的檔案？</string>
+    <string name="history_only">僅歷史記錄</string>
+    <string name="delete_file_button">刪除檔案</string>
+    <string name="delete_files_button">刪除檔案</string>
+</resources>

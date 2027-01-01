@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The names of the notification channels, in Android's settings -->
+    <string name="channel_active">進行中のダウンロード</string>
+    <string name="channel_started">開始したダウンロード</string>
+    <string name="channel_finished">完了したダウンロード</string>
+
+    <!-- What a download is doing -->
+    <string name="download_waiting">待機中…</string>
+    <string name="progress_starting">開始中…</string>
+    <string name="progress_reading">ページを読み込み中…</string>
+    <string name="progress_preparing">ダウンロードを準備中…</string>
+    <string name="progress_checking">新しいアイテムを確認中…</string>
+    <string name="progress_downloading">ダウンロード中…</string>
+    <string name="progress_converting">変換中…</string>
+    <string name="progress_saving">保存中…</string>
+    <string name="progress_song">%2$s 曲中 %1$s 曲目</string>
+    <string name="progress_video">動画 %2$s 本中 %1$s 本目</string>
+    <string name="progress_speed">%1$s/秒</string>
+    <string name="progress_time_left">残り %1$s</string>
+    <string name="progress_under_a_minute_left">残り 1 分未満</string>
+    <string name="progress_minutes_left">残り約 %1$s 分</string>
+    <string name="progress_hours_left">残り約 %1$s 時間 %2$s 分</string>
+    <string name="copying_to">「%1$s」にコピー中…</string>
+    <string name="copying_to_place">「%1$s」にコピー中… %2$s / %3$s</string>
+    <string name="looking_for_lyrics">歌詞を検索中…</string>
+    <string name="looking_for_lyrics_place">歌詞を検索中… %1$s / %2$s</string>
+
+    <string name="downloading_percent">ダウンロード中… %1$s%%</string>
+
+    <!-- The card of a download, and the songs in its list -->
+    <string name="show_list">リストを表示</string>
+    <string name="hide_list">リストを非表示</string>
+    <string name="item_waiting">待機中</string>
+    <string name="item_downloading">ダウンロード中</string>
+    <string name="item_skipped">スキップ済み</string>
+    <string name="item_unavailable">利用不可</string>
+    <string name="item_failed">失敗</string>
+    <string name="add_lyrics">歌詞を追加</string>
+    <string name="no_lyrics_found">歌詞が見つかりませんでした</string>
+    <string name="none_found">見つかりませんでした</string>
+    <string name="could_not_get_lyrics">歌詞を取得できませんでした</string>
+
+    <!-- How a download ended -->
+    <string name="saved">保存しました</string>
+    <string name="saved_to">「%1$s」に保存しました</string>
+    <plurals name="saved_files">
+        <item quantity="other">%1$s 件のファイルを保存しました</item>
+    </plurals>
+    <string name="download_failed">ダウンロードできませんでした</string>
+    <string name="already_downloaded">ダウンロード済み</string>
+    <string name="already_in_archive">すでにダウンロードの記録にあります</string>
+    <string name="already_in_this_folder">すでにこのフォルダにあります</string>
+    <string name="already_in">すでに「%1$s」にあります</string>
+    <string name="already_in_some_failed">すでに「%1$s」にあります（一部は失敗）</string>
+    <string name="also_copied_to">「%1$s」にコピーしました</string>
+    <string name="could_not_copy_to">「%1$s」にコピーできませんでした</string>
+    <string name="could_not_copy_some_to">%2$s 件中 %1$s 件を「%3$s」にコピーできませんでした</string>
+    <string name="some_items_skipped">一部をスキップしました</string>
+    <plurals name="songs_unavailable">
+        <item quantity="other">%1$s 件は利用不可</item>
+    </plurals>
+    <plurals name="songs_failed">
+        <item quantity="other">%1$s 件失敗</item>
+    </plurals>
+    <plurals name="songs_failed_because">
+        <item quantity="other">%1$s 件失敗: %2$s</item>
+    </plurals>
+    <plurals name="songs_skipped">
+        <item quantity="other">%1$s 件スキップ</item>
+    </plurals>
+    <plurals name="songs_deleted">
+        <item quantity="other">%1$s 件削除</item>
+    </plurals>
+    <plurals name="songs_already_in_folder">
+        <item quantity="other">%1$s 件はすでにフォルダにあります</item>
+    </plurals>
+    <string name="lyrics_none">歌詞が見つかりませんでした</string>
+    <string name="lyrics_failed">歌詞を取得できませんでした</string>
+    <plurals name="songs_without_lyrics">
+        <item quantity="other">%1$s 件は歌詞なし</item>
+    </plurals>
+    <plurals name="songs_lyrics_failed">
+        <item quantity="other">%1$s 件の歌詞を取得できませんでした</item>
+    </plurals>
+
+    <!-- The notification for several downloads -->
+    <plurals name="downloads_running">
+        <item quantity="other">%1$s 件のダウンロード</item>
+    </plurals>
+    <plurals name="downloads_saved">
+        <item quantity="other">%1$s 件保存</item>
+    </plurals>
+    <plurals name="downloads_up_to_date">
+        <item quantity="other">%1$s 件は最新</item>
+    </plurals>
+    <plurals name="downloads_already_there">
+        <item quantity="other">%1$s 件はダウンロード済み</item>
+    </plurals>
+    <plurals name="downloads_failed">
+        <item quantity="other">%1$s 件失敗</item>
+    </plurals>
+
+    <!-- How the sync of a linked playlist ended -->
+    <string name="up_to_date">最新の状態です</string>
+    <plurals name="sync_new_songs">
+        <item quantity="other">新しい曲 %1$s 曲</item>
+    </plurals>
+    <plurals name="sync_new_videos">
+        <item quantity="other">新しい動画 %1$s 本</item>
+    </plurals>
+    <string name="sync_no_new_songs">新しい曲はありません</string>
+    <string name="sync_no_new_videos">新しい動画はありません</string>
+    <plurals name="sync_songs_failed">
+        <item quantity="other">%1$s 曲失敗: %2$s</item>
+    </plurals>
+    <plurals name="sync_videos_failed">
+        <item quantity="other">動画 %1$s 本失敗: %2$s</item>
+    </plurals>
+
+    <string name="error_prepare_deleted">削除した曲のダウンロードを準備できませんでした。デバイスに空き容量があることを確認して、もう一度お試しください。</string>
+    <string name="error_no_media_info">メディア情報を取得できませんでした。</string>
+    <string name="error_saved_options">このプレイリストの保存済みオプションを読み取れません。もう一度連携してください。</string>
+    <string name="error_storage_access">「%1$s」に保存するには、ストレージへのアクセスが必要です。「フォルダ」タブで許可してください。</string>
+    <string name="error_open_path">「%1$s」を作成することも開くこともできませんでした</string>
+    <string name="error_no_longer_playlist">このリンクはプレイリストではなくなりました。</string>
+    <string name="error_no_longer_linked">このプレイリストは、もうフォルダと連携されていません。</string>
+    <string name="error_mobile_data">モバイルデータでのダウンロードは、設定でオフになっています。</string>
+
+    <string name="preview_unavailable">プレビューを表示できません: %1$s</string>
+
+    <string name="lrclib_error">LRCLIB からエラー %1$s が返されました。しばらくしてからもう一度お試しください。</string>
+    <string name="lrclib_no_answer">LRCLIB から応答がありませんでした。</string>
+    <string name="lrclib_busy">LRCLIB へのリクエストが多すぎます。%1$s 秒後にもう一度お試しください。</string>
+
+    <!-- The sheet with the options for a download -->
+    <string name="save_to">保存先</string>
+    <string name="choose_folder_first">先にフォルダを選択してください</string>
+    <string name="choose_songs_first">先に曲を選択してください</string>
+    <string name="choose_videos_first">先に動画を選択してください</string>
+    <string name="download_to">「%1$s」にダウンロード</string>
+    <string name="download_to_folders">%1$s 個のフォルダにダウンロード</string>
+    <string name="checking_folder">「%1$s」を確認中…</string>
+    <string name="checking_folders">%1$s 個のフォルダを確認中…</string>
+    <string name="keep_linked_to">「%1$s」と連携する</string>
+    <string name="keep_linked_to_folders">%1$s 個のフォルダと連携する</string>
+    <string name="keep_linked_text">後から追加された曲は同期でダウンロードされます</string>
+    <string name="link_whole_playlist">連携できるのはプレイリスト全体のみです</string>
+    <string name="link_no_playlist">プレイリストではないため連携できません</string>
+    <string name="link_mix">YouTube のミックスリストは連携できません</string>
+    <string name="link_private_mode">プライベートモードでは連携できません</string>
+    <string name="link_impossible">このプレイリストは連携できません</string>
+    <string name="looking_up_link">リンクを確認中…</string>
+    <string name="looking_up">確認中…</string>
+    <string name="lrclib_has_lyrics">LRCLIB にこの曲の歌詞があります</string>
+    <string name="no_lyrics_for_song">この曲の歌詞は見つかりませんでした</string>
+    <string name="could_not_check_for_lyrics">歌詞の有無を確認できませんでした</string>
+    <string name="saved_commands">保存済みのコマンド</string>
+    <string name="choose">選択</string>
+    <string name="download_part">一部だけをダウンロード</string>
+    <string name="part_from">開始</string>
+    <string name="part_to">終了</string>
+    <plurals name="items">
+        <item quantity="other">%1$s 件</item>
+    </plurals>
+    <string name="cut_out_sponsors">スポンサーをカット（SponsorBlock）</string>
+    <string name="get_lyrics_lrclib">歌詞を取得（LRCLIB）</string>
+    <string name="quality_kbps">品質（kbps）</string>
+    <string name="quality_best">最高</string>
+
+    <!-- Choosing the songs of a playlist -->
+    <string name="songs">曲</string>
+    <string name="videos">動画</string>
+    <string name="choose_songs">曲を選択</string>
+    <string name="choose_videos">動画を選択</string>
+    <string name="search_in">「%1$s」内を検索</string>
+    <string name="songs_stay_chosen">前に選択した曲は、選択されたままになります。</string>
+    <string name="videos_stay_chosen">前に選択した動画は、選択されたままになります。</string>
+    <string name="keep_choosing">選択を続ける</string>
+    <string name="select_this">この 1 件を選択</string>
+    <string name="select_these">この %1$s 件を選択</string>
+    <string name="close_list">リストを閉じる</string>
+    <string name="has_lyrics">歌詞あり</string>
+    <string name="checking_lyrics">歌詞を確認中 %1$s / %2$s</string>
+    <string name="could_not_check_lyrics">歌詞を確認できませんでした</string>
+    <string name="none_with_lyrics">歌詞のある曲なし</string>
+    <plurals name="songs_with_lyrics">
+        <item quantity="other">%1$s 曲は歌詞あり</item>
+    </plurals>
+    <plurals name="songs_not_checked">
+        <item quantity="other">%1$s 曲は未確認</item>
+    </plurals>
+
+    <!-- Songs that look like files in the folder -->
+    <string name="already_in_folder">すでに「%1$s」にありますか？</string>
+    <plurals name="songs_already_there">
+        <item quantity="other">%1$s 曲はすでにあります。</item>
+    </plurals>
+    <string name="similar_songs_text">次の曲は、すでにある曲と似ています。違う曲のチェックを外すと、その曲がダウンロードされます。</string>
+    <string name="similar_file">ファイル: %1$s</string>
+
+    <!-- What a download will save -->
+    <string name="size_about">約 %1$s</string>
+    <plurals name="audio_tracks">
+        <item quantity="other">音声トラック %1$s 件</item>
+    </plurals>
+    <string name="video_sound">音声</string>
+    <string name="with_sound">音声付き</string>
+    <string name="converted_from">%1$s から変換</string>
+    <string name="quality_custom">カスタムの形式または並べ替えに従う</string>
+    <string name="quality_suggested">利用可能な最高の品質</string>
+    <string name="suggested">おすすめ</string>
+    <string name="sound">音声</string>
+    <string name="video_has_sound">選択した動画には音声が含まれています</string>
+    <string name="video_surround_text">動画にサラウンド音声がある場合は、それが保存されます</string>
+    <string name="surround">サラウンド</string>
+    <string name="stable_volume">一定音量</string>
+</resources>

@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The permission to save files -->
+    <string name="storage_access">Accesso alla memoria</string>
+    <string name="all_files_access">Accesso a tutti i file</string>
+    <string name="storage_access_required">Accesso alla memoria necessario</string>
+    <string name="all_files_access_required">Accesso a tutti i file necessario</string>
+    <string name="storage_access_why">Glaida ha bisogno dell\'accesso alla memoria per salvare i download nelle cartelle che scegli.</string>
+    <string name="all_files_access_why">Glaida ha bisogno dell\'accesso a tutti i file per salvare i download nelle cartelle che scegli.</string>
+    <string name="storage_access_others_optional">L\'accesso alla memoria è necessario. Le altre autorizzazioni sono facoltative.</string>
+    <string name="all_files_access_others_optional">L\'accesso a tutti i file è necessario. Le altre autorizzazioni sono facoltative.</string>
+
+    <!-- The first start -->
+    <string name="welcome">Ti diamo il benvenuto in Glaida</string>
+    <string name="welcome_text">Scarica audio e video direttamente nelle cartelle lette dal tuo player. Scegli una destinazione per ogni download, senza dover cercare tra le impostazioni.</string>
+    <string name="permissions">Autorizzazioni</string>
+    <string name="permission_storage_text">Necessario per salvare i download nelle cartelle che scegli.</string>
+    <string name="permission_notifications">Notifiche</string>
+    <string name="permission_notifications_text">Mostrano l\'avanzamento dei download e quelli completati.</string>
+    <string name="permission_battery">Ottimizzazione della batteria</string>
+    <string name="permission_battery_text">I download continuano quando l\'app è in background.</string>
+    <string name="permission_allow">Consenti</string>
+    <string name="starter_folders">Cartelle per i download</string>
+    <string name="starter_folders_text">Seleziona le cartelle da creare. Potrai aggiungerne altre o modificarle in seguito nella scheda Cartelle.</string>
+    <string name="own_folders_text">Hai già brani o video da qualche parte? Aggiungi quelle cartelle per scaricare anche lì. Questo passaggio è facoltativo.</string>
+    <string name="add_a_folder">Aggiungi una cartella</string>
+    <string name="pick_other_folder">Scegli una cartella nella memoria interna o su una scheda SD</string>
+    <string name="folder_for_anything">Tutto</string>
+    <string name="continue_button">Continua</string>
+    <string name="get_started">Inizia</string>
+    <string name="skip_and_get_started">Salta e inizia</string>
+
+    <!-- The pages in Settings, and what is on them -->
+    <string name="page_general">Generali</string>
+    <string name="page_general_text">Cartelle predefinite · Dati mobili · Home</string>
+    <string name="page_format">Formato e qualità</string>
+    <string name="page_names">Nomi dei file e sottocartelle</string>
+    <string name="page_storage">Gestione dello spazio</string>
+    <string name="page_storage_text">Spazio utilizzato · Cache</string>
+    <string name="page_subtitles">Sottotitoli</string>
+    <string name="page_network">Rete</string>
+    <string name="page_network_text">Limite di velocità · Proxy · Accesso</string>
+    <string name="page_commands">Comandi personalizzati</string>
+    <string name="page_ytdlp">Aggiornamenti di yt-dlp</string>
+    <string name="page_ytdlp_text">Per continuare a scaricare quando i siti cambiano</string>
+    <string name="page_app_updates">Aggiornamenti dell\'app</string>
+    <string name="page_equalizer">Equalizzatore</string>
+    <string name="page_player">Player</string>
+    <string name="page_appearance">Aspetto</string>
+    <string name="page_appearance_text">Tema · Lingua</string>
+    <string name="page_about">Informazioni</string>
+    <string name="page_licenses">Licenze</string>
+
+    <!-- General -->
+    <string name="group_downloading">Download</string>
+    <string name="options_before_downloading">Mostra le opzioni prima di scaricare</string>
+    <string name="default_download_type">Tipo di download predefinito</string>
+    <string name="whole_playlists">Scarica playlist intere</string>
+    <string name="skip_preview">Salta l\'anteprima del link</string>
+    <string name="skip_preview_text">Più veloce, ma nasconde il titolo e le opzioni per le playlist</string>
+    <string name="over_mobile_data">Scarica con i dati mobili</string>
+    <string name="download_notifications">Notifiche dei download</string>
+    <string name="private_mode">Modalità privata</string>
+    <string name="private_mode_text">Disattiva la cronologia e il controllo dei duplicati</string>
+    <string name="default_folders">Cartelle predefinite</string>
+    <string name="default_audio_folder">Cartella audio predefinita</string>
+    <string name="default_video_folder">Cartella video predefinita</string>
+    <string name="last_used_folder">Ultima cartella usata</string>
+    <string name="no_audio_folders">Ancora nessuna cartella audio. Aggiungine una nella scheda Cartelle.</string>
+    <string name="no_video_folders">Ancora nessuna cartella video. Aggiungine una nella scheda Cartelle.</string>
+    <string name="home_and_navigation">Home e navigazione</string>
+    <string name="linked_playlists_on_home">Playlist collegate nella Home</string>
+    <string name="recent_on_home">Scaricati di recente nella Home</string>
+    <string name="navigation_bar_in_folders">Mostra la barra di navigazione nelle cartelle</string>
+    <string name="avoid_duplicates">Evita duplicati</string>
+    <string name="skip_downloaded">Salta ciò che è già stato scaricato</string>
+    <string name="skip_downloaded_text">Salta anche i file che hai eliminato</string>
+    <string name="remembered_downloads">Download memorizzati</string>
+    <string name="remembered_none">Nessuno</string>
+    <plurals name="clear_remembered">
+        <item quantity="one">Cancellare %1$s elemento? Potrà poi essere scaricato di nuovo.</item>
+        <item quantity="many">Cancellare %1$s di elementi? Potranno poi essere scaricati di nuovo.</item>
+        <item quantity="other">Cancellare %1$s elementi? Potranno poi essere scaricati di nuovo.</item>
+    </plurals>
+    <string name="covers_and_tags">Copertine e tag</string>
+    <string name="save_cover_file">Salva la copertina come immagine</string>
+    <string name="add_cover">Aggiungi la copertina al file</string>
+    <string name="square_covers">Copertine quadrate per l\'audio</string>
+    <string name="add_tags">Aggiungi titolo, artista e album al file</string>
+    <string name="get_lyrics">Scarica i testi per l\'audio</string>
+    <string name="get_lyrics_text">Cerca ogni brano su lrclib.net</string>
+
+    <!-- Format and quality -->
+    <string name="video_priority">Priorità per i video</string>
+    <string name="priority_compatibility">Compatibilità (MP4, H.264)</string>
+    <string name="priority_compatibility_text">Di solito limitata a 1080p</string>
+    <string name="priority_quality">Qualità migliore</string>
+    <string name="maximum_resolution">Risoluzione massima</string>
+    <string name="resolution_best">Migliore disponibile</string>
+    <string name="resolution_lowest">Più bassa</string>
+    <string name="allow_av1">Consenti video AV1</string>
+    <string name="allow_av1_text">I telefoni meno recenti potrebbero riprodurli a scatti</string>
+    <string name="save_as_mkv">Salva i video in MKV</string>
+    <string name="keep_audio_tracks">Mantieni tutte le tracce audio</string>
+    <string name="keep_audio_tracks_text">I file diventano più grandi</string>
+    <string name="preferred_format">Formato preferito</string>
+    <string name="format_best">Migliore disponibile</string>
+    <string name="convert_to">Converti in</string>
+    <string name="quality">Qualità</string>
+    <string name="quality_original">Originale</string>
+    <string name="group_advanced">Avanzate</string>
+    <string name="format_sorting">Ordinamento personalizzato dei formati</string>
+    <string name="format_sorting_text">Sostituisce la priorità per i video</string>
+    <string name="sorting_rule">Regola di ordinamento</string>
+    <string name="custom_format">Espressione di formato personalizzata</string>
+    <string name="custom_format_text">Sostituisce il formato e la risoluzione</string>
+    <string name="format_expression">Espressione di formato</string>
+    <string name="skip_larger_files">Salta i file più grandi di</string>
+
+    <!-- File names and subfolders -->
+    <string name="group_file_names">Nomi dei file</string>
+    <string name="file_name">Nome del file</string>
+    <string name="file_name_title">Titolo</string>
+    <string name="file_name_title_id">Titolo [ID]</string>
+    <string name="file_name_custom">Personalizzato…</string>
+    <string name="custom_file_name">Nome del file personalizzato</string>
+    <string name="custom_file_name_text">Campi di yt-dlp come %1$s. Senza estensione.</string>
+    <string name="restrict_file_names">Sostituisci spazi e caratteri speciali</string>
+    <string name="number_playlist_files">Numera i file delle playlist</string>
+    <string name="group_subfolders">Sottocartelle</string>
+    <string name="subfolder_per_site">Sottocartella per ogni sito</string>
+    <string name="subfolder_per_playlist">Sottocartella per ogni playlist</string>
+    <string name="subfolder_per_playlist_text">Si imposta per ogni cartella nella scheda Cartelle</string>
+
+    <!-- Storage management -->
+    <string name="use_songs">Brani</string>
+    <string name="use_videos">Video</string>
+    <string name="use_engine">App e motore di download</string>
+    <string name="use_covers">Copertine e forme d\'onda</string>
+    <string name="use_covers_text">Create di nuovo quando servono</string>
+    <string name="use_pictures">Immagini online</string>
+    <string name="use_pictures_text">Caricate di nuovo quando servono</string>
+    <string name="use_engine_cache">Cache del motore di download</string>
+    <string name="use_engine_cache_text">Velocizza i download da YouTube</string>
+    <string name="use_unfinished">Download incompleti</string>
+    <string name="use_unfinished_text">Permettono di riprendere i download non riusciti</string>
+    <string name="use_update">Aggiornamento dell\'app</string>
+    <string name="use_update_text">La nuova versione scaricata</string>
+    <string name="use_app_data">Dati dell\'app</string>
+    <string name="free_on_this_phone">%1$s liberi su questo telefono</string>
+    <string name="measuring">Calcolo in corso</string>
+    <string name="folders_need_access">Necessario per vedere le dimensioni delle tue cartelle</string>
+    <string name="no_folders_yet">Ancora nessuna cartella</string>
+    <string name="add_in_folders_tab">Aggiungine una nella scheda Cartelle</string>
+    <string name="caches">Cache</string>
+    <string name="all_caches">Tutte le cache</string>
+    <string name="except_in_use">Tranne quelle in uso</string>
+    <string name="in_use_while_downloading">In uso durante i download</string>
+    <string name="clear_size">Cancella (%1$s)</string>
+    <string name="not_all_cleared">Non è stato possibile cancellare tutto</string>
+    <string name="open_app_storage">Apri lo spazio di archiviazione dell\'app in Android</string>
+    <string name="open_app_storage_text">Se cancelli i dati lì, elimini anche impostazioni e cronologia</string>
+    <string name="clear_unfinished">Cancellare i download incompleti?</string>
+    <string name="clear_all_caches">Cancellare tutte le cache?</string>
+    <string name="clear_caches_text">I tuoi brani e video restano.</string>
+    <string name="clear_unfinished_text">I download non riusciti e annullati ripartono da zero quando li riprovi. I tuoi brani e video restano.</string>
+
+    <!-- Subtitles -->
+    <string name="download_subtitles">Scarica i sottotitoli</string>
+    <string name="add_subtitles">Aggiungi al file video</string>
+    <string name="keep_subtitle_file">Conserva anche il file dei sottotitoli</string>
+    <string name="subtitle_languages">Lingue</string>
+    <string name="subtitles_english">Inglese</string>
+    <string name="subtitles_english_original">Inglese e lingua originale</string>
+    <string name="auto_generated_subtitles">Sottotitoli generati automaticamente</string>
+    <string name="auto_translated_subtitles">Sottotitoli tradotti automaticamente</string>
+
+    <!-- SponsorBlock: the kinds of parts, and what happens to them -->
+    <string name="use_sponsorblock">Usa SponsorBlock</string>
+    <string name="use_sponsorblock_text">Cerca ogni video su sponsor.ajay.app</string>
+    <string name="segments">Segmenti</string>
+    <string name="segment_sponsor">Sponsor</string>
+    <string name="segment_intro">Introduzione</string>
+    <string name="segment_credits">Titoli di coda</string>
+    <string name="segment_self_promotion">Autopromozione</string>
+    <string name="segment_reminders">Inviti “Metti Mi piace e iscriviti”</string>
+    <string name="segment_preview">Anteprima o riepilogo</string>
+    <string name="segment_filler">Digressioni e battute</string>
+    <string name="segment_non_music">Parti senza musica nei video musicali</string>
+    <string name="segment_keep">Mantieni</string>
+    <string name="segment_mark">Segna come capitolo</string>
+    <string name="segment_cut">Taglia</string>
+
+    <!-- Network -->
+    <string name="group_connection">Connessione</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_address">Indirizzo del proxy</string>
+    <string name="ipv4_only">Usa solo IPv4</string>
+    <string name="ipv4_only_text">Da provare se un sito non si carica</string>
+    <string name="other_browser">Identifica l\'app come un altro browser</string>
+    <string name="user_agent">User agent</string>
+    <string name="group_download_speed">Velocità di download</string>
+    <string name="speed_limit">Limite di velocità</string>
+    <string name="speed_limit_custom">Personalizzato…</string>
+    <string name="custom_speed_limit">Limite di velocità personalizzato</string>
+    <string name="kb_per_second">KB/s</string>
+    <string name="connections">Connessioni per download</string>
+    <string name="connections_unused">Non usate con aria2c</string>
+    <string name="use_aria2c">Scarica con aria2c</string>
+    <string name="use_aria2c_text">Può essere più veloce per i file grandi</string>
+    <string name="group_account">Account</string>
+    <string name="use_account">Scarica con il tuo account</string>
+    <string name="use_account_text">Per i video con limiti di età o riservati agli abbonati</string>
+    <string name="sign_in">Accedi</string>
+    <string name="cookies_saved">Cookie salvati</string>
+    <string name="not_signed_in">Accesso non effettuato</string>
+    <plurals name="saved_cookies">
+        <item quantity="one">%1$s cookie salvato</item>
+        <item quantity="many">%1$s di cookie salvati</item>
+        <item quantity="other">%1$s cookie salvati</item>
+    </plurals>
+    <string name="finish_signing_in">Prima completa l\'accesso</string>
+
+    <!-- Custom commands for yt-dlp -->
+    <string name="no_commands">Ancora nessun comando</string>
+    <string name="no_commands_text">I comandi salvati appaiono sotto Comando quando scarichi</string>
+    <string name="add_command">Aggiungi comando</string>
+    <string name="new_command">Nuovo comando</string>
+    <string name="edit_command">Modifica comando</string>
+    <string name="command_name">Nome</string>
+    <string name="command_arguments">Argomenti di yt-dlp</string>
+
+    <!-- Updates of yt-dlp and of Glaida -->
+    <string name="group_installed">Installato</string>
+    <string name="version">Versione</string>
+    <string name="version_number">Versione %1$s</string>
+    <string name="version_unknown">sconosciuta</string>
+    <string name="last_updated">Ultimo aggiornamento</string>
+    <string name="never_updated">Mai</string>
+    <string name="update_now">Aggiorna ora</string>
+    <string name="group_automatic_updates">Aggiornamenti automatici</string>
+    <string name="update_automatically">Aggiorna automaticamente</string>
+    <string name="update_automatically_text">Usa anche i dati mobili</string>
+    <string name="update_channel">Canale di aggiornamento</string>
+    <string name="channel_stable">Stabile</string>
+    <string name="channel_nightly">Nightly (correzioni più recenti)</string>
+    <string name="channel_master">Master (meno testato)</string>
+    <string name="how_often_to_check">Frequenza dei controlli</string>
+    <string name="check_daily">Ogni giorno</string>
+    <string name="check_weekly">Ogni settimana</string>
+    <string name="check_monthly">Ogni mese</string>
+    <string name="installed_version">Versione installata</string>
+    <string name="new_versions">Nuove versioni</string>
+    <string name="app_update_auto">Scarica con Wi-Fi o dati mobili</string>
+    <string name="app_update_wifi">Scarica solo con Wi-Fi</string>
+    <string name="app_update_tell">Avvisami soltanto</string>
+    <string name="app_update_off">Non controllare</string>
+    <string name="check_for_updates">Controlla aggiornamenti</string>
+    <string name="never_checked">Mai controllato</string>
+    <string name="last_checked_ago">Ultimo controllo: %1$s</string>
+    <string name="update_available">È disponibile Glaida %1$s</string>
+    <string name="update_when_finished">Potrai installare l\'aggiornamento quando i download saranno completati.</string>
+    <string name="update_closes_app">L\'installazione chiude Glaida e interrompe la riproduzione.</string>
+    <string name="install">Installa</string>
+
+    <!-- Player -->
+    <string name="player_style">Stile</string>
+    <string name="player_modern">Moderno</string>
+    <string name="player_classic">Classico</string>
+    <string name="player_size">Dimensioni</string>
+    <string name="player_full_screen">Schermo intero</string>
+    <string name="player_sheet">Pannello in basso</string>
+    <string name="player_background">Sfondo</string>
+    <string name="background_gradient">Sfumatura della copertina</string>
+    <string name="background_solid">Colore del tema</string>
+    <string name="background_black">Nero</string>
+    <string name="cover_colors">Adatta i colori alla copertina</string>
+    <string name="volume_slider">Mostra il cursore del volume</string>
+    <string name="player_lyrics_text">Scorri verso l\'alto nel player per vederlo</string>
+
+    <!-- Appearance -->
+    <string name="theme">Tema</string>
+    <string name="dark_mode">Modalità scura</string>
+    <string name="same_as_system">Come il sistema</string>
+    <string name="black_background">Sfondo nero in modalità scura</string>
+    <string name="high_contrast">Contrasto elevato</string>
+    <string name="unused_with_wallpaper">Non usato con i colori dello sfondo del telefono</string>
+    <string name="color">Colore</string>
+    <string name="wallpaper_colors">Usa i colori dello sfondo del telefono</string>
+    <string name="needs_android_12">Richiede Android 12</string>
+    <string name="color_style">Stile dei colori</string>
+    <string name="color_soft">Tenue</string>
+    <string name="color_vibrant">Vivace</string>
+    <string name="color_colorful">Variopinto</string>
+    <string name="color_neutral">Neutro</string>
+    <string name="color_monochrome">Monocromatico</string>
+    <string name="accent_color">Colore in risalto</string>
+    <string name="language">Lingua</string>
+    <string name="app_language">Lingua dell\'app</string>
+
+    <!-- About -->
+    <string name="about_uses">Utilizza</string>
+    <string name="responsible_use">Uso responsabile</string>
+    <string name="responsible_use_text">Scarica solo contenuti che hai il diritto di salvare.</string>
+    <string name="license">Licenza</string>
+    <string name="license_text">Software libero con licenza GNU General Public License, solo versione 3. Puoi condividerlo e modificarlo secondo i termini di questa licenza. Nessuna garanzia.</string>
+    <string name="open_source_licenses">Licenze open source</string>
+    <string name="source_code">Codice sorgente</string>
+    <string name="third_party_notices">Note su terze parti</string>
+    <string name="license_texts">Testi delle licenze</string>
+</resources>

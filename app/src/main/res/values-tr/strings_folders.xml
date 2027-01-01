@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the songs in a folder are sorted by -->
+    <string name="sort_original">Orijinal</string>
+    <string name="sort_name">Ad</string>
+    <string name="sort_added">Eklenme tarihi</string>
+    <string name="sort_length">Süre</string>
+    <string name="sort_size">Boyut</string>
+    <string name="sort_custom">Özel</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">Liste</string>
+    <string name="view_compact">Kompakt liste</string>
+    <string name="view_text">Kapaksız liste</string>
+    <string name="view_grid">Izgara</string>
+    <string name="view_small_grid">Küçük ızgara</string>
+
+    <!-- The tags of a song -->
+    <string name="tag_title">Başlık</string>
+    <string name="tag_track">Parça</string>
+    <string name="tag_disc">Disk</string>
+    <string name="tag_year">Yıl</string>
+    <string name="tag_genre">Tür</string>
+    <string name="tag_artist">Sanatçı</string>
+    <string name="tag_album">Albüm</string>
+    <string name="tag_album_artist">Albüm sanatçısı</string>
+    <string name="tag_composer">Besteci</string>
+    <string name="tag_comment">Yorum</string>
+    <string name="tag_description">Açıklama</string>
+    <string name="tag_link">Bağlantı</string>
+    <string name="tag_lyrics">Şarkı sözleri</string>
+
+    <!-- Moving, copying and deleting files -->
+    <string name="could_not_open">%1$s açılamadı</string>
+    <string name="not_enough_storage">Yeterli boş depolama alanı yok. %1$s gerekiyor.</string>
+    <string name="moving_to">%1$s klasörüne taşınıyor…</string>
+    <plurals name="copied_files">
+        <item quantity="one">%1$s dosya %2$s klasörüne kopyalandı</item>
+        <item quantity="other">%1$s dosya %2$s klasörüne kopyalandı</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="one">%1$s dosya %2$s klasörüne taşındı</item>
+        <item quantity="other">%1$s dosya %2$s klasörüne taşındı</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="one">%1$s dosyadan %2$s tanesi %3$s klasörüne kopyalandı</item>
+        <item quantity="other">%1$s dosyadan %2$s tanesi %3$s klasörüne kopyalandı</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="one">%1$s dosyadan %2$s tanesi %3$s klasörüne taşındı</item>
+        <item quantity="other">%1$s dosyadan %2$s tanesi %3$s klasörüne taşındı</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="one">%1$s dosya kopyalanamadı</item>
+        <item quantity="other">%1$s dosya kopyalanamadı</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="one">%1$s dosya taşınamadı</item>
+        <item quantity="other">%1$s dosya taşınamadı</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="one">%1$s dosya silinemedi</item>
+        <item quantity="other">%1$s dosya silinemedi</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="one">%1$s dosya eski klasörden silinemedi.</item>
+        <item quantity="other">%1$s dosya eski klasörden silinemedi.</item>
+    </plurals>
+
+    <!-- Deleting files from the phone, or from folders -->
+    <string name="delete_file">“%1$s” silinsin mi?</string>
+    <plurals name="delete_files">
+        <item quantity="one">%1$s dosya silinsin mi?</item>
+        <item quantity="other">%1$s dosya silinsin mi?</item>
+    </plurals>
+    <string name="delete_file_text">Dosya, kapağı ve altyazılarıyla birlikte cihazınızdan silinir.</string>
+    <string name="delete_files_text">Dosyalar, kapakları ve altyazılarıyla birlikte cihazınızdan silinir.</string>
+    <string name="delete_file_from">Dosya, kapağı ve altyazılarıyla birlikte şuradan silinir: %1$s.</string>
+    <string name="delete_files_from">Dosyalar, kapakları ve altyazılarıyla birlikte şuradan silinir: %1$s.</string>
+
+    <!-- Opening a file in another app, or sharing files with one -->
+    <string name="no_app_for_file">Bu dosyayı açabilecek uygulama yok</string>
+    <string name="files_gone">Dosyalar taşınmış veya silinmiş</string>
+    <string name="too_many_to_share">Tek seferde paylaşmak için çok fazla dosya var</string>
+
+    <string name="cover">Kapak</string>
+
+    <string name="synced_ago">son senkronizasyon: %1$s</string>
+    <string name="last_synced_ago">Son senkronizasyon: %1$s</string>
+    <string name="not_synced_yet">Henüz senkronize edilmedi</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">Etiketler kaydedildi</string>
+    <string name="could_not_save">%1$s kaydedilemedi</string>
+    <string name="lyrics_saved">Şarkı sözleri kaydedildi</string>
+    <string name="lyrics_removed">Şarkı sözleri kaldırıldı</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="one">Şarkı sözleri %1$s kopya için de kaydedildi</item>
+        <item quantity="other">Şarkı sözleri %1$s kopya için de kaydedildi</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="one">%1$s şarkı değiştirildi</item>
+        <item quantity="other">%1$s şarkı değiştirildi</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="one">%1$s şarkıdan %2$s tanesi değiştirildi</item>
+        <item quantity="other">%1$s şarkıdan %2$s tanesi değiştirildi</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="one">%1$s şarkı değiştirilemedi</item>
+        <item quantity="other">%1$s şarkı değiştirilemedi</item>
+    </plurals>
+    <string name="no_free_storage">Yeterli boş depolama alanı yok.</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">Buraya kaydettiğiniz klasörler, indirme sırasında seçenek olarak görünür. Seçmek için bir klasöre dokunup basılı tutun, daha fazlasını seçmek için sürükleyin.</string>
+    <string name="no_folders">Henüz klasör yok. Bir klasör ekleyin veya aşağıdaki önerilerden birini seçin.</string>
+    <string name="quick_add">Hızlı ekle</string>
+    <string name="add_folder">Klasör ekle</string>
+    <string name="grant_access">Erişim izni ver</string>
+    <string name="show_as_list">Liste olarak göster</string>
+    <string name="show_as_grid">Izgara olarak göster</string>
+    <string name="folder_already_saved">Bu klasör zaten kayıtlı</string>
+    <string name="will_be_created">oluşturulacak</string>
+    <!-- Adding or changing a folder -->
+    <string name="new_folder">Yeni klasör</string>
+    <string name="edit_folder">Klasörü düzenle</string>
+    <string name="folder_name">Ad</string>
+    <string name="folder_location">Konum</string>
+    <string name="folder_browse">Göz at</string>
+    <string name="folder_already_saved_as">Zaten “%1$s” adıyla kayıtlı</string>
+    <string name="folder_use_for">Kullanım amacı</string>
+    <!-- Renaming several folders -->
+    <string name="rename">Yeniden adlandır</string>
+    <string name="rename_folders">%1$s klasörü yeniden adlandır</string>
+    <string name="rename_folders_hint">Her klasöre bu ad ve bir numara verilir.</string>
+    <string name="rename_folders_text">Yalnızca Glaida\'daki adlar değişir, cihazınızdaki klasörler değişmez.</string>
+    <!-- Removing folders from Glaida -->
+    <string name="remove_folder">“%1$s” kaldırılsın mı?</string>
+    <string name="remove_folders">%1$s klasör kaldırılsın mı?</string>
+    <string name="remove_folder_text">Klasör Glaida\'dan kaldırılır ve ona bağlı oynatma listeleri artık senkronize edilmez. Dosyalar cihazınızda kalır.</string>
+    <string name="remove_folders_text">Klasörler Glaida\'dan kaldırılır ve onlara bağlı oynatma listeleri artık senkronize edilmez. Dosyalar cihazınızda kalır.</string>
+    <string name="remove_folder_files_text">Klasör Glaida\'dan kaldırılır ve ona bağlı oynatma listeleri artık senkronize edilmez. Diğer dosyalar ve içindeki klasörler cihazınızda kalır.</string>
+    <string name="remove_folders_files_text">Klasörler Glaida\'dan kaldırılır ve onlara bağlı oynatma listeleri artık senkronize edilmez. Diğer dosyalar ve içlerindeki klasörler cihazınızda kalır.</string>
+    <string name="delete_files_too">Dosyaları da sil</string>
+    <string name="counting_files">Dosyalar sayılıyor…</string>
+    <string name="remove_and_delete">Kaldır ve dosyaları sil</string>
+    <!-- What is deleted -->
+    <string name="files_and_size">%1$s, %2$s</string>
+    <string name="files_extras_and_size">%1$s ile %2$s, %3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="one">%1$s şarkı veya video</item>
+        <item quantity="other">%1$s şarkı ve video</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="one">%1$s kapak veya altyazı dosyası</item>
+        <item quantity="other">%1$s kapak veya altyazı dosyası</item>
+    </plurals>
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">Dosyalar yeni klasöre taşınsın mı?</string>
+    <string name="move_files_text">%1$s, %2$s konumundan %3$s konumuna taşınsın mı? Taşımazsanız klasör yalnızca yeni yeri gösterir ve dosyalar olduğu yerde kalır.</string>
+    <plurals name="files">
+        <item quantity="one">%1$s dosya</item>
+        <item quantity="other">%1$s dosya</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%1$s klasör</item>
+        <item quantity="other">%1$s klasör</item>
+    </plurals>
+    <string name="files_and_folders">%1$s ve %2$s</string>
+    <string name="folder_stays">%1$s olduğu yerde kalır, çünkü içinde kayıtlı bir klasör var.</string>
+    <string name="folders_stay">%1$s oldukları yerde kalır, çünkü içlerinde kayıtlı bir klasör var.</string>
+    <string name="move">Taşı</string>
+    <string name="do_not_move">Yerinde bırak</string>
+    <string name="moving_files">Dosyalar taşınıyor…</string>
+    <plurals name="moved_items">
+        <item quantity="one">%1$s öğe %2$s konumuna taşındı</item>
+        <item quantity="other">%1$s öğe %2$s konumuna taşındı</item>
+    </plurals>
+    <string name="moved_some_items">%2$s öğeden %1$s tanesi taşındı. Kalanlar hâlâ %3$s konumunda.</string>
+    <string name="copies_left">Bazı asıl dosyalar silinemedi, bu yüzden %1$s konumunda kopyalar kaldı.</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">Burada henüz ses veya video dosyası yok.</string>
+    <string name="view_options">Görünüm seçenekleri</string>
+    <string name="view_options_text">Tüm klasörler için geçerlidir</string>
+    <string name="custom_order_text">Yalnızca bu klasör için geçerlidir. Bir şarkıya dokunup basılı tutun, sonra tutamacından sürükleyin.</string>
+    <string name="layout">Düzen</string>
+    <string name="small_title_bar">Küçük başlık çubuğu</string>
+    <string name="hide_artist_and_length">Sanatçıyı ve süreyi gizle</string>
+    <string name="view">Görünüm</string>
+    <string name="open_in_video_player">Video oynatıcıda aç</string>
+    <!-- What can be done with songs. Short, because these are below small icons -->
+    <string name="play_next">Sonra çal</string>
+    <string name="add_to_queue">Sıraya ekle</string>
+    <string name="copy">Kopyala</string>
+    <string name="song_info">Şarkı bilgisi</string>
+    <string name="edit_tags">Etiket düzenle</string>
+    <string name="copy_to_folder">Klasöre kopyala</string>
+    <string name="move_to_folder">Klasöre taşı</string>
+    <string name="already_here">Zaten burada</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">Oynatma listesi bağla</string>
+    <string name="playlist_link">Oynatma listesi bağlantısı</string>
+    <string name="next">İleri</string>
+    <string name="playlists_drag">Şarkılarının sırasını değiştirmek için sürükleyin</string>
+    <string name="sync">Senkronize et</string>
+    <string name="syncing">Senkronize ediliyor</string>
+    <string name="cancel_sync">Senkronizasyonu iptal et</string>
+    <string name="unlink">Bağını kaldır</string>
+    <string name="unlink_playlist">“%1$s” listesinin bağı kaldırılsın mı?</string>
+    <string name="unlink_text">İndirdiğiniz şarkılar kalır. Glaida yalnızca bu oynatma listesini senkronize etmeyi bırakır.</string>
+    <!-- The state of the only playlist of a folder -->
+    <string name="sync_running">Senkronize ediliyor…</string>
+    <string name="sync_failed">Senkronize edilemedi</string>
+    <!-- The state of several playlists -->
+    <plurals name="playlists">
+        <item quantity="one">%1$s oynatma listesi</item>
+        <item quantity="other">%1$s oynatma listesi</item>
+    </plurals>
+    <string name="playlists_syncing">senkronize ediliyor…</string>
+    <plurals name="playlists_failed">
+        <item quantity="one">%1$s liste senkronize edilemedi</item>
+        <item quantity="other">%1$s liste senkronize edilemedi</item>
+    </plurals>
+    <string name="playlist_failed">“%1$s” senkronize edilemedi</string>
+    <string name="playlists_not_synced">henüz senkronize edilmedi</string>
+    <string name="playlists_not_all_synced">henüz hepsi senkronize edilmedi</string>
+    <string name="playlists_last_synced">son senkronizasyon: %1$s</string>
+    <!-- What a sync downloads -->
+    <string name="sync_options">Senkronizasyon seçenekleri</string>
+    <string name="sync_quality_best">En iyi kalite</string>
+    <string name="sync_quality_lowest">En düşük kalite</string>
+    <string name="sync_quality_up_to">En fazla %1$s</string>
+    <string name="sync_lyrics">şarkı sözleri</string>
+    <string name="sync_subtitles">altyazılar</string>
+    <string name="sync_no_sponsors">sponsorsuz</string>
+    <string name="sync_options_songs">Bundan sonra indirilen şarkılar için. Mevcut şarkılarınız değişmez.</string>
+    <string name="sync_options_videos">Bundan sonra indirilen videolar için. Mevcut videolarınız değişmez.</string>
+    <!-- Downloading songs of a playlist again that were deleted from its folder -->
+    <string name="download_deleted_songs">Silinen şarkıları indir</string>
+    <string name="download_deleted_videos">Silinen videoları indir</string>
+    <string name="looking_for_deleted_songs">Silinen şarkılar aranıyor…</string>
+    <string name="looking_for_deleted_videos">Silinen videolar aranıyor…</string>
+    <string name="could_not_find_deleted_songs">Silinen şarkılar aranamadı</string>
+    <string name="could_not_find_deleted_videos">Silinen videolar aranamadı</string>
+    <string name="no_deleted_songs">Silinen şarkı yok</string>
+    <string name="no_deleted_videos">Silinen video yok</string>
+    <string name="no_deleted_songs_text">“%1$s” listesinde seçilebilecek silinen şarkı yok. İptal edilen veya başarısız olan indirmelerdeki şarkılar sonraki senkronizasyonda gelir.</string>
+    <string name="no_deleted_videos_text">“%1$s” listesinde seçilebilecek silinen video yok. İptal edilen veya başarısız olan indirmelerdeki videolar sonraki senkronizasyonda gelir.</string>
+    <string name="playlist_is_syncing">Bu oynatma listesi senkronize ediliyor. Bitince tekrar deneyin.</string>
+    <string name="download_again">Yeniden indirilsin mi?</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="one">Bu oynatma listesindeki %1$s şarkı artık klasörde değil. Taşıdığınız veya yeniden adlandırdığınız dosyalar da burada görünebilir.</item>
+        <item quantity="other">Bu oynatma listesindeki %1$s şarkı artık klasörde değil. Taşıdığınız veya yeniden adlandırdığınız dosyalar da burada görünebilir.</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="one">Bu oynatma listesindeki %1$s video artık klasörde değil. Taşıdığınız veya yeniden adlandırdığınız dosyalar da burada görünebilir.</item>
+        <item quantity="other">Bu oynatma listesindeki %1$s video artık klasörde değil. Taşıdığınız veya yeniden adlandırdığınız dosyalar da burada görünebilir.</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="one">%1$s şarkıyı indir</item>
+        <item quantity="other">%1$s şarkıyı indir</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="one">%1$s videoyu indir</item>
+        <item quantity="other">%1$s videoyu indir</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">Bu dosya biçiminin etiketleri değiştirilemez</string>
+    <string name="could_not_open_picture">Bu resim açılamadı</string>
+    <plurals name="edit_songs">
+        <item quantity="one">%1$s şarkıyı düzenle</item>
+        <item quantity="other">%1$s şarkıyı düzenle</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="one">%1$s dosya, biçimi nedeniyle değiştirilemez.</item>
+        <item quantity="other">%1$s dosya, biçimi nedeniyle değiştirilemez.</item>
+    </plurals>
+    <string name="changes_not_saved">Henüz kaydedilmediler.</string>
+    <string name="keep_editing">Düzenlemeye devam et</string>
+    <string name="separate">Ayrı</string>
+    <string name="edit_separately">Bu şarkıyı ayrı düzenle</string>
+    <string name="changes_for_separate">Değişiklikler yalnızca bu şarkı için geçerlidir. Tüm şarkılar için yapılan değişikliklerin bu şarkıya yeniden uygulanması için bunu kapatın.</string>
+    <string name="changes_for_both">Değişiklikler her iki şarkı için geçerlidir. Yalnızca değiştirdikleriniz kaydedilir.</string>
+    <string name="changes_for_all">Değişiklikler %1$s şarkının tümü için geçerlidir. Yalnızca değiştirdikleriniz kaydedilir.</string>
+    <string name="changes_for_last">Değişiklikler yalnızca bu şarkı için geçerlidir, çünkü diğerleri ayrı düzenleniyor.</string>
+    <string name="changes_for_others">Değişiklikler, ayrı düzenlenmeyen %1$s şarkı için geçerlidir. Yalnızca değiştirdikleriniz kaydedilir.</string>
+    <string name="revert">Değişiklikleri geri al</string>
+    <string name="revert_all">Tümünün değişikliklerini geri al</string>
+    <string name="revert_song">Bu şarkıyı eski hâline getir</string>
+    <string name="different_values">Farklı değerler</string>
+    <string name="number_of">Toplam</string>
+    <string name="new_cover">Yeni kapak</string>
+    <string name="change_cover">Kapağı değiştir</string>
+    <string name="undo">Geri al</string>
+    <string name="cover_removed">Kapak kaldırılır.</string>
+    <string name="cover_and_file_removed">Kapak kaldırılır ve şarkının yanındaki %1$s dosyası silinir.</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="one">Kapaklar kaldırılır ve şarkıların yanındaki %1$s resim dosyası silinir.</item>
+        <item quantity="other">Kapaklar kaldırılır ve şarkıların yanındaki %1$s resim dosyası silinir.</item>
+    </plurals>
+    <string name="covers_removed">Bu %1$s şarkının kapakları kaldırılır.</string>
+    <string name="songs_get_cover">Bu %1$s şarkıya bu kapak eklenir.</string>
+    <string name="songs_keep_cover">Her şarkı kendi kapağını korur.</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">Klasöre git</string>
+    <string name="played">Dinlenme</string>
+    <plurals name="played_times">
+        <item quantity="one">%1$s kez, son: %2$s</item>
+        <item quantity="other">%1$s kez, son: %2$s</item>
+    </plurals>
+    <string name="show_less">Daha az göster</string>
+    <string name="show_more">Daha fazla göster</string>
+    <string name="bit_depth">%1$s bit</string>
+    <string name="mono">Mono</string>
+    <string name="stereo">Stereo</string>
+    <plurals name="channels">
+        <item quantity="one">%1$s kanal</item>
+        <item quantity="other">%1$s kanal</item>
+    </plurals>
+    <string name="gapless">Kesintisiz</string>
+    <string name="in_the_file">Dosyanın içinde</string>
+</resources>

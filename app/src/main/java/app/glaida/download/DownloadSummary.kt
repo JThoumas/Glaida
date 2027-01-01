@@ -62,7 +62,7 @@ internal fun summary(tasks: List<TaskState>): Summary? {
             ).filter { it.first.isNotEmpty() }.map { (some, what) -> UiText.count(what, some.size) },
             ", ",
         ),
-        text = UiText.Plain(all.joinToString { it.title }),
+        text = UiText.Names(all.map { it.title }),
         details = UiText.Joined(
             all.map { t ->
                 val more = if (t.status == TaskStatus.Failed) t.error else t.said.takeIf { t.isPlaylist || t.playlistId != null }

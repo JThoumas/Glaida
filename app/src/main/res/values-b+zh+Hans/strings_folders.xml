@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the songs in a folder are sorted by -->
+    <string name="sort_original">原始顺序</string>
+    <string name="sort_name">名称</string>
+    <string name="sort_added">添加日期</string>
+    <string name="sort_length">时长</string>
+    <string name="sort_size">大小</string>
+    <string name="sort_custom">自定义</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">列表</string>
+    <string name="view_compact">紧凑列表</string>
+    <string name="view_text">无封面列表</string>
+    <string name="view_grid">网格</string>
+    <string name="view_small_grid">小网格</string>
+
+    <!-- The tags of a song -->
+    <string name="tag_title">标题</string>
+    <string name="tag_track">曲目</string>
+    <string name="tag_disc">碟片</string>
+    <string name="tag_year">年份</string>
+    <string name="tag_genre">流派</string>
+    <string name="tag_artist">艺术家</string>
+    <string name="tag_album">专辑</string>
+    <string name="tag_album_artist">专辑艺术家</string>
+    <string name="tag_composer">作曲者</string>
+    <string name="tag_comment">备注</string>
+    <string name="tag_description">说明</string>
+    <string name="tag_link">链接</string>
+    <string name="tag_lyrics">歌词</string>
+
+    <!-- Moving, copying and deleting files -->
+    <string name="could_not_open">无法打开“%1$s”</string>
+    <string name="not_enough_storage">可用存储空间不足。需要 %1$s。</string>
+    <string name="moving_to">正在移动到“%1$s”…</string>
+    <plurals name="copied_files">
+        <item quantity="other">已将 %1$s 个文件复制到“%2$s”</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="other">已将 %1$s 个文件移动到“%2$s”</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="other">已将 %2$s 个文件（共 %1$s 个）复制到“%3$s”</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="other">已将 %2$s 个文件（共 %1$s 个）移动到“%3$s”</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="other">无法复制 %1$s 个文件</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="other">无法移动 %1$s 个文件</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="other">无法删除 %1$s 个文件</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="other">无法从旧文件夹中删除 %1$s 个文件。</item>
+    </plurals>
+
+    <string name="delete_file">要删除“%1$s”吗？</string>
+    <plurals name="delete_files">
+        <item quantity="other">要删除 %1$s 个文件吗？</item>
+    </plurals>
+    <string name="delete_file_text">该文件及其封面和字幕将从你的设备中删除。</string>
+    <string name="delete_files_text">这些文件及其封面和字幕将从你的设备中删除。</string>
+    <string name="delete_file_from">该文件及其封面和字幕将从“%1$s”中删除。</string>
+    <string name="delete_files_from">这些文件及其封面和字幕将从“%1$s”中删除。</string>
+
+    <string name="no_app_for_file">没有可以打开此文件的应用</string>
+    <string name="files_gone">文件已移动或删除</string>
+    <string name="too_many_to_share">文件过多，无法一次分享</string>
+
+    <string name="cover">封面</string>
+
+    <string name="synced_ago">上次同步：%1$s</string>
+    <string name="last_synced_ago">上次同步：%1$s</string>
+    <string name="not_synced_yet">尚未同步</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">标签已保存</string>
+    <string name="could_not_save">无法保存“%1$s”</string>
+    <string name="lyrics_saved">歌词已保存</string>
+    <string name="lyrics_removed">歌词已移除</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="other">歌词已保存，并应用于 %1$s 个副本</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="other">已更改 %1$s 首歌曲</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="other">已更改 %2$s 首歌曲（共 %1$s 首）</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="other">无法更改 %1$s 首歌曲</item>
+    </plurals>
+    <string name="no_free_storage">可用存储空间不足。</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">下载时可以从你在此处保存的文件夹中选择。按住文件夹即可选中，拖动可选择更多。</string>
+    <string name="no_folders">还没有文件夹。请添加一个，或从下方快速添加。</string>
+    <string name="quick_add">快速添加</string>
+    <string name="add_folder">添加文件夹</string>
+    <string name="grant_access">授予权限</string>
+    <string name="show_as_list">以列表显示</string>
+    <string name="show_as_grid">以网格显示</string>
+    <string name="folder_already_saved">该文件夹已保存过</string>
+    <string name="will_be_created">将会创建</string>
+    <string name="new_folder">新建文件夹</string>
+    <string name="edit_folder">编辑文件夹</string>
+    <string name="folder_name">名称</string>
+    <string name="folder_location">位置</string>
+    <string name="folder_browse">浏览</string>
+    <string name="folder_already_saved_as">已保存为“%1$s”</string>
+    <string name="folder_use_for">用于</string>
+    <string name="rename">重命名</string>
+    <string name="rename_folders">重命名 %1$s 个文件夹</string>
+    <string name="rename_folders_hint">每个文件夹都会使用此名称加编号。</string>
+    <string name="rename_folders_text">只会更改 Glaida 中的名称，不会更改设备上的文件夹。</string>
+    <string name="remove_folder">要移除“%1$s”吗？</string>
+    <string name="remove_folders">要移除 %1$s 个文件夹吗？</string>
+    <string name="remove_folder_text">该文件夹将从 Glaida 中移除，与其关联的播放列表将停止同步。文件会保留在你的设备上。</string>
+    <string name="remove_folders_text">这些文件夹将从 Glaida 中移除，与其关联的播放列表将停止同步。文件会保留在你的设备上。</string>
+    <string name="remove_folder_files_text">该文件夹将从 Glaida 中移除，与其关联的播放列表将停止同步。其他文件和其中的文件夹会保留在你的设备上。</string>
+    <string name="remove_folders_files_text">这些文件夹将从 Glaida 中移除，与其关联的播放列表将停止同步。其他文件和其中的文件夹会保留在你的设备上。</string>
+    <string name="delete_files_too">同时删除文件</string>
+    <string name="counting_files">正在统计文件…</string>
+    <string name="remove_and_delete">移除并删除文件</string>
+    <string name="files_and_size">%1$s，%2$s</string>
+    <string name="files_extras_and_size">%1$s及 %2$s，%3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="other">%1$s 个歌曲和视频文件</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="other">%1$s 个封面或字幕文件</item>
+    </plurals>
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">要将文件移动到新文件夹吗？</string>
+    <string name="move_files_text">要将 %1$s从“%2$s”移动到“%3$s”吗？如果不移动，此文件夹只会指向新位置，文件仍留在原处。</string>
+    <plurals name="files">
+        <item quantity="other">%1$s 个文件</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="other">%1$s 个文件夹</item>
+    </plurals>
+    <string name="files_and_folders">%1$s和 %2$s</string>
+    <string name="folder_stays">“%1$s”会留在原处，因为其中有已保存的文件夹。</string>
+    <string name="folders_stay">以下文件夹会留在原处，因为其中有已保存的文件夹：%1$s。</string>
+    <string name="move">移动</string>
+    <string name="do_not_move">不移动</string>
+    <string name="moving_files">正在移动文件…</string>
+    <plurals name="moved_items">
+        <item quantity="other">已将 %1$s 项移动到“%2$s”</item>
+    </plurals>
+    <string name="moved_some_items">已移动 %1$s 项（共 %2$s 项）。其余仍在“%3$s”中。</string>
+    <string name="copies_left">部分原文件无法删除，因此“%1$s”中仍留有副本。</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">这里还没有音频或视频文件。</string>
+    <string name="view_options">显示选项</string>
+    <string name="view_options_text">应用于所有文件夹</string>
+    <string name="custom_order_text">仅限此文件夹。按住一首歌曲，然后拖动它的手柄。</string>
+    <string name="layout">布局</string>
+    <string name="small_title_bar">小标题栏</string>
+    <string name="hide_artist_and_length">隐藏艺术家和时长</string>
+    <string name="view">视图</string>
+    <string name="open_in_video_player">在视频播放器中打开</string>
+    <string name="play_next">下一首播放</string>
+    <string name="add_to_queue">加入队列</string>
+    <string name="copy">复制</string>
+    <string name="song_info">歌曲信息</string>
+    <string name="edit_tags">编辑标签</string>
+    <string name="copy_to_folder">复制到文件夹</string>
+    <string name="move_to_folder">移动到文件夹</string>
+    <string name="already_here">已在此处</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">关联播放列表</string>
+    <string name="playlist_link">播放列表链接</string>
+    <string name="next">下一步</string>
+    <string name="playlists_drag">拖动可更改其歌曲的顺序</string>
+    <string name="sync">同步</string>
+    <string name="syncing">正在同步</string>
+    <string name="cancel_sync">取消同步</string>
+    <string name="unlink">取消关联</string>
+    <string name="unlink_playlist">要取消关联“%1$s”吗？</string>
+    <string name="unlink_text">你已下载的歌曲会保留。Glaida 只会停止同步此播放列表。</string>
+    <string name="sync_running">正在同步…</string>
+    <string name="sync_failed">无法同步</string>
+    <plurals name="playlists">
+        <item quantity="other">%1$s 个播放列表</item>
+    </plurals>
+    <string name="playlists_syncing">正在同步…</string>
+    <plurals name="playlists_failed">
+        <item quantity="other">%1$s 个无法同步</item>
+    </plurals>
+    <string name="playlist_failed">“%1$s”无法同步</string>
+    <string name="playlists_not_synced">尚未同步</string>
+    <string name="playlists_not_all_synced">尚未全部同步</string>
+    <string name="playlists_last_synced">上次同步：%1$s</string>
+    <string name="sync_options">同步选项</string>
+    <string name="sync_quality_best">最佳质量</string>
+    <string name="sync_quality_lowest">最低质量</string>
+    <string name="sync_quality_up_to">最高 %1$s</string>
+    <string name="sync_lyrics">歌词</string>
+    <string name="sync_subtitles">字幕</string>
+    <string name="sync_no_sponsors">无赞助内容</string>
+    <string name="sync_options_songs">适用于今后下载的歌曲。已有的歌曲不会改变。</string>
+    <string name="sync_options_videos">适用于今后下载的视频。已有的视频不会改变。</string>
+    <!-- Downloading songs of a playlist again that were deleted from its folder -->
+    <string name="download_deleted_songs">下载已删除的歌曲</string>
+    <string name="download_deleted_videos">下载已删除的视频</string>
+    <string name="looking_for_deleted_songs">正在查找已删除的歌曲…</string>
+    <string name="looking_for_deleted_videos">正在查找已删除的视频…</string>
+    <string name="could_not_find_deleted_songs">无法查找已删除的歌曲</string>
+    <string name="could_not_find_deleted_videos">无法查找已删除的视频</string>
+    <string name="no_deleted_songs">没有已删除的歌曲</string>
+    <string name="no_deleted_videos">没有已删除的视频</string>
+    <string name="no_deleted_songs_text">“%1$s”中没有可供选择的已删除歌曲。下载取消或失败的歌曲会在下次同步时下载。</string>
+    <string name="no_deleted_videos_text">“%1$s”中没有可供选择的已删除视频。下载取消或失败的视频会在下次同步时下载。</string>
+    <string name="playlist_is_syncing">此播放列表正在同步。请在同步完成后重试。</string>
+    <string name="download_again">要重新下载吗？</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="other">此播放列表中有 %1$s 首歌曲已不在文件夹中。你移动或重命名过的文件也可能会列出。</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="other">此播放列表中有 %1$s 个视频已不在文件夹中。你移动或重命名过的文件也可能会列出。</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="other">下载 %1$s 首歌曲</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="other">下载 %1$s 个视频</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">无法更改此格式的标签</string>
+    <string name="could_not_open_picture">无法打开此图片</string>
+    <plurals name="edit_songs">
+        <item quantity="other">编辑 %1$s 首歌曲</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="other">由于格式原因，无法更改 %1$s 个文件。</item>
+    </plurals>
+    <string name="changes_not_saved">更改尚未保存。</string>
+    <string name="keep_editing">继续编辑</string>
+    <string name="separate">单独编辑</string>
+    <string name="edit_separately">单独编辑这首歌曲</string>
+    <string name="changes_for_separate">更改仅应用于这首歌曲。关闭后，这首歌曲会重新采用对所有歌曲的更改。</string>
+    <string name="changes_for_both">更改将应用于这两首歌曲。只会保存你更改的内容。</string>
+    <string name="changes_for_all">更改将应用于全部 %1$s 首歌曲。只会保存你更改的内容。</string>
+    <string name="changes_for_last">更改仅应用于这首歌曲，因为其他歌曲已设为单独编辑。</string>
+    <string name="changes_for_others">更改将应用于未单独编辑的 %1$s 首歌曲。只会保存你更改的内容。</string>
+    <string name="revert">还原更改</string>
+    <string name="revert_all">还原所有歌曲的更改</string>
+    <string name="revert_song">还原这首歌曲</string>
+    <string name="different_values">值不相同</string>
+    <string name="number_of">总数</string>
+    <string name="new_cover">新封面</string>
+    <string name="change_cover">更换封面</string>
+    <string name="undo">撤消</string>
+    <string name="cover_removed">封面将被移除。</string>
+    <string name="cover_and_file_removed">封面将被移除，歌曲所在文件夹中的文件“%1$s”将被删除。</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="other">封面将被移除，歌曲所在文件夹中的 %1$s 个图片文件将被删除。</item>
+    </plurals>
+    <string name="covers_removed">这 %1$s 首歌曲的封面将被移除。</string>
+    <string name="songs_get_cover">这 %1$s 首歌曲将使用此封面。</string>
+    <string name="songs_keep_cover">每首歌曲保留自己的封面。</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">前往文件夹</string>
+    <string name="played">播放次数</string>
+    <plurals name="played_times">
+        <item quantity="other">%1$s 次，最近一次：%2$s</item>
+    </plurals>
+    <string name="show_less">收起</string>
+    <string name="show_more">展开</string>
+    <string name="bit_depth">%1$s 位</string>
+    <string name="mono">单声道</string>
+    <string name="stereo">立体声</string>
+    <plurals name="channels">
+        <item quantity="other">%1$s 声道</item>
+    </plurals>
+    <string name="gapless">无缝播放</string>
+    <string name="in_the_file">在文件中</string>
+</resources>

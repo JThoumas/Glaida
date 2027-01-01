@@ -832,8 +832,8 @@ internal fun sameName(file: File): Set<String> = file.parentFile?.list().orEmpty
  */
 internal fun alreadyText(folders: List<String>, copied: Set<String>, failed: Set<String>, errors: Boolean): UiText {
     val there = folders.take(1) + (folders.drop(1) - copied - failed)
-    val said = UiText(if (errors) R.string.already_in_some_failed else R.string.already_in, there.joinToString())
-    return if (copied.isEmpty()) said else UiText.Joined(listOf(said, UiText(R.string.also_copied_to, copied.joinToString())), " · ")
+    val said = UiText(if (errors) R.string.already_in_some_failed else R.string.already_in, UiText.Names(there))
+    return if (copied.isEmpty()) said else UiText.Joined(listOf(said, UiText(R.string.also_copied_to, UiText.Names(copied.toList()))), " · ")
 }
 
 /**

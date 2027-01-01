@@ -80,7 +80,10 @@ android {
         // Android's settings list the languages of the values folders.
         generateLocaleConfig = true
         // Without this, libraries would bring texts in languages that the app doesn't have.
-        localeFilters += listOf("en", "de", "es", "fr", "pt-rBR")
+        // They have Chinese by country and the app by script, so it needs both.
+        localeFilters += listOf(
+            "en", "de", "es", "fr", "in", "it", "ja", "ko", "pt-rBR", "ru", "tr", "b+zh+Hans", "b+zh+Hant", "zh-rCN", "zh-rTW",
+        )
     }
 
     // The language can be another one than the phone's, so a bundle has to contain them all.

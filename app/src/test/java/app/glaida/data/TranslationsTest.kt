@@ -20,9 +20,13 @@ import javax.xml.parsers.DocumentBuilderFactory
 class TranslationsTest {
     private val res = File("src/main/res")
 
-    /** The tag of each language and its folder. English is in the folder without a language. */
+    /** The tag of each language and its folder. English is in the folder without a language, and Indonesian has its old code there. */
     private val folders = res.listFiles { f -> File(f, "strings.xml").isFile }!!.associateBy {
-        if (it.name == "values") "en" else it.name.removePrefix("values-").replace("-r", "-")
+        when (val name = it.name.removePrefix("values").removePrefix("-")) {
+            "" -> "en"
+            "in" -> "id"
+            else -> name.removePrefix("b+").replace("+", "-").replace("-r", "-")
+        }
     }
 
     /** What each text of a language says, by its name and quantity. */

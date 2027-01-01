@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the songs in a folder are sorted by -->
+    <string name="sort_original">Originale</string>
+    <string name="sort_name">Nome</string>
+    <string name="sort_added">Data di aggiunta</string>
+    <string name="sort_length">Durata</string>
+    <string name="sort_size">Dimensioni</string>
+    <string name="sort_custom">Personalizzato</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">Elenco</string>
+    <string name="view_compact">Elenco compatto</string>
+    <string name="view_text">Elenco senza copertine</string>
+    <string name="view_grid">Griglia</string>
+    <string name="view_small_grid">Griglia piccola</string>
+
+    <!-- The tags of a song -->
+    <string name="tag_title">Titolo</string>
+    <string name="tag_track">Traccia</string>
+    <string name="tag_disc">Disco</string>
+    <string name="tag_year">Anno</string>
+    <string name="tag_genre">Genere</string>
+    <string name="tag_artist">Artista</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Artista dell\'album</string>
+    <string name="tag_composer">Compositore</string>
+    <string name="tag_comment">Commento</string>
+    <string name="tag_description">Descrizione</string>
+    <string name="tag_link">Link</string>
+    <string name="tag_lyrics">Testo</string>
+
+    <!-- Moving, copying and deleting files -->
+    <string name="could_not_open">Impossibile aprire %1$s</string>
+    <string name="not_enough_storage">Spazio libero insufficiente. Servono %1$s.</string>
+    <string name="moving_to">Spostamento in %1$s…</string>
+    <plurals name="copied_files">
+        <item quantity="one">%1$s file copiato in %2$s</item>
+        <item quantity="many">%1$s di file copiati in %2$s</item>
+        <item quantity="other">%1$s file copiati in %2$s</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="one">%1$s file spostato in %2$s</item>
+        <item quantity="many">%1$s di file spostati in %2$s</item>
+        <item quantity="other">%1$s file spostati in %2$s</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="one">File copiati in %3$s: %2$s su %1$s</item>
+        <item quantity="many">File copiati in %3$s: %2$s su %1$s</item>
+        <item quantity="other">File copiati in %3$s: %2$s su %1$s</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="one">File spostati in %3$s: %2$s su %1$s</item>
+        <item quantity="many">File spostati in %3$s: %2$s su %1$s</item>
+        <item quantity="other">File spostati in %3$s: %2$s su %1$s</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="one">Impossibile copiare %1$s file</item>
+        <item quantity="many">Impossibile copiare %1$s di file</item>
+        <item quantity="other">Impossibile copiare %1$s file</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="one">Impossibile spostare %1$s file</item>
+        <item quantity="many">Impossibile spostare %1$s di file</item>
+        <item quantity="other">Impossibile spostare %1$s file</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="one">Impossibile eliminare %1$s file</item>
+        <item quantity="many">Impossibile eliminare %1$s di file</item>
+        <item quantity="other">Impossibile eliminare %1$s file</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="one">Impossibile eliminare %1$s file dalla vecchia cartella.</item>
+        <item quantity="many">Impossibile eliminare %1$s di file dalla vecchia cartella.</item>
+        <item quantity="other">Impossibile eliminare %1$s file dalla vecchia cartella.</item>
+    </plurals>
+
+    <!-- Deleting files from the phone, or from folders -->
+    <string name="delete_file">Eliminare “%1$s”?</string>
+    <plurals name="delete_files">
+        <item quantity="one">Eliminare %1$s file?</item>
+        <item quantity="many">Eliminare %1$s di file?</item>
+        <item quantity="other">Eliminare %1$s file?</item>
+    </plurals>
+    <string name="delete_file_text">Il file verrà eliminato dal dispositivo, con la copertina e i sottotitoli.</string>
+    <string name="delete_files_text">I file verranno eliminati dal dispositivo, con le copertine e i sottotitoli.</string>
+    <string name="delete_file_from">Il file verrà eliminato da %1$s, con la copertina e i sottotitoli.</string>
+    <string name="delete_files_from">I file verranno eliminati da %1$s, con le copertine e i sottotitoli.</string>
+
+    <!-- Opening and sharing files -->
+    <string name="no_app_for_file">Nessuna app può aprire questo file</string>
+    <string name="files_gone">File spostati o eliminati</string>
+    <string name="too_many_to_share">Troppi file da condividere insieme</string>
+
+    <string name="cover">Copertina</string>
+
+    <string name="synced_ago">sincronizzata %1$s</string>
+    <string name="last_synced_ago">Ultima sincronizzazione: %1$s</string>
+    <string name="not_synced_yet">Non ancora sincronizzata</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">Tag salvati</string>
+    <string name="could_not_save">Impossibile salvare %1$s</string>
+    <string name="lyrics_saved">Testo salvato</string>
+    <string name="lyrics_removed">Testo rimosso</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="one">Testo salvato, anche per %1$s copia</item>
+        <item quantity="many">Testo salvato, anche per %1$s di copie</item>
+        <item quantity="other">Testo salvato, anche per %1$s copie</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="one">%1$s brano modificato</item>
+        <item quantity="many">%1$s di brani modificati</item>
+        <item quantity="other">%1$s brani modificati</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="one">Brani modificati: %2$s su %1$s</item>
+        <item quantity="many">Brani modificati: %2$s su %1$s</item>
+        <item quantity="other">Brani modificati: %2$s su %1$s</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="one">Impossibile modificare %1$s brano</item>
+        <item quantity="many">Impossibile modificare %1$s di brani</item>
+        <item quantity="other">Impossibile modificare %1$s brani</item>
+    </plurals>
+    <string name="no_free_storage">Non c\'è abbastanza spazio libero.</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">Quando scarichi, puoi scegliere tra le cartelle salvate qui. Tieni premuta una cartella per selezionarla e trascina per selezionarne altre.</string>
+    <string name="no_folders">Ancora nessuna cartella. Aggiungine una o scegli un suggerimento qui sotto.</string>
+    <string name="quick_add">Aggiunta rapida</string>
+    <string name="add_folder">Aggiungi cartella</string>
+    <string name="grant_access">Concedi accesso</string>
+    <string name="show_as_list">Mostra come elenco</string>
+    <string name="show_as_grid">Mostra come griglia</string>
+    <string name="folder_already_saved">Questa cartella è già salvata</string>
+    <string name="will_be_created">verrà creata</string>
+    <string name="new_folder">Nuova cartella</string>
+    <string name="edit_folder">Modifica cartella</string>
+    <string name="folder_name">Nome</string>
+    <string name="folder_location">Posizione</string>
+    <string name="folder_browse">Sfoglia</string>
+    <string name="folder_already_saved_as">Già salvata come “%1$s”</string>
+    <string name="folder_use_for">Usa per</string>
+    <string name="rename">Rinomina</string>
+    <string name="rename_folders">Rinomina %1$s cartelle</string>
+    <string name="rename_folders_hint">Ogni cartella riceve questo nome e un numero.</string>
+    <string name="rename_folders_text">Cambiano solo i nomi in Glaida, non le cartelle sul dispositivo.</string>
+    <string name="remove_folder">Rimuovere “%1$s”?</string>
+    <string name="remove_folders">Rimuovere %1$s cartelle?</string>
+    <string name="remove_folder_text">La cartella verrà rimossa da Glaida e le playlist collegate non verranno più sincronizzate. I file restano sul dispositivo.</string>
+    <string name="remove_folders_text">Le cartelle verranno rimosse da Glaida e le playlist collegate non verranno più sincronizzate. I file restano sul dispositivo.</string>
+    <string name="remove_folder_files_text">La cartella verrà rimossa da Glaida e le playlist collegate non verranno più sincronizzate. Gli altri file e le cartelle al suo interno restano sul dispositivo.</string>
+    <string name="remove_folders_files_text">Le cartelle verranno rimosse da Glaida e le playlist collegate non verranno più sincronizzate. Gli altri file e le cartelle al loro interno restano sul dispositivo.</string>
+    <string name="delete_files_too">Elimina anche i file</string>
+    <string name="counting_files">Conteggio dei file…</string>
+    <string name="remove_and_delete">Rimuovi ed elimina i file</string>
+    <string name="files_and_size">%1$s, %2$s</string>
+    <string name="files_extras_and_size">%1$s con %2$s, %3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="one">%1$s brano o video</item>
+        <item quantity="many">%1$s di brani e video</item>
+        <item quantity="other">%1$s brani e video</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="one">%1$s file di copertina o sottotitoli</item>
+        <item quantity="many">%1$s di file di copertine o sottotitoli</item>
+        <item quantity="other">%1$s file di copertine o sottotitoli</item>
+    </plurals>
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">Spostare i file nella nuova cartella?</string>
+    <string name="move_files_text">Vuoi spostare %1$s da %2$s a %3$s? Se non lo fai, cambia solo la posizione della cartella in Glaida e i file restano dove sono.</string>
+    <plurals name="files">
+        <item quantity="one">%1$s file</item>
+        <item quantity="many">%1$s di file</item>
+        <item quantity="other">%1$s file</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%1$s cartella</item>
+        <item quantity="many">%1$s di cartelle</item>
+        <item quantity="other">%1$s cartelle</item>
+    </plurals>
+    <string name="files_and_folders">%1$s e %2$s</string>
+    <string name="folder_stays">%1$s resta dov\'è, perché contiene una cartella salvata.</string>
+    <string name="folders_stay">%1$s restano dove sono, perché contengono una cartella salvata.</string>
+    <string name="move">Sposta</string>
+    <string name="do_not_move">Non spostare</string>
+    <string name="moving_files">Spostamento dei file…</string>
+    <plurals name="moved_items">
+        <item quantity="one">%1$s elemento spostato in %2$s</item>
+        <item quantity="many">%1$s di elementi spostati in %2$s</item>
+        <item quantity="other">%1$s elementi spostati in %2$s</item>
+    </plurals>
+    <string name="moved_some_items">Elementi spostati: %1$s su %2$s. Il resto è ancora in %3$s.</string>
+    <string name="copies_left">Non è stato possibile eliminare alcuni originali, quindi restano delle copie in %1$s.</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">Ancora nessun file audio o video qui.</string>
+    <string name="view_options">Opzioni di visualizzazione</string>
+    <string name="view_options_text">Valide per tutte le cartelle</string>
+    <string name="custom_order_text">Solo per questa cartella. Tieni premuto un brano, poi trascina la maniglia.</string>
+    <string name="layout">Layout</string>
+    <string name="small_title_bar">Barra del titolo piccola</string>
+    <string name="hide_artist_and_length">Nascondi artista e durata</string>
+    <string name="view">Visualizzazione</string>
+    <string name="open_in_video_player">Apri nel player video</string>
+    <!-- What can be done with songs -->
+    <string name="play_next">Riproduci dopo</string>
+    <string name="add_to_queue">Aggiungi alla coda</string>
+    <string name="copy">Copia</string>
+    <string name="song_info">Info sul brano</string>
+    <string name="edit_tags">Modifica tag</string>
+    <string name="copy_to_folder">Copia in cartella</string>
+    <string name="move_to_folder">Sposta in cartella</string>
+    <string name="already_here">Già qui</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">Collega playlist</string>
+    <string name="playlist_link">Link della playlist</string>
+    <string name="next">Avanti</string>
+    <string name="playlists_drag">Trascinale per cambiare l\'ordine dei loro brani</string>
+    <string name="sync">Sincronizza</string>
+    <string name="syncing">Sincronizzazione</string>
+    <string name="cancel_sync">Annulla sincronizzazione</string>
+    <string name="unlink">Scollega</string>
+    <string name="unlink_playlist">Scollegare “%1$s”?</string>
+    <string name="unlink_text">I brani scaricati vengono conservati. Glaida smette solo di sincronizzare questa playlist.</string>
+    <string name="sync_running">Sincronizzazione…</string>
+    <string name="sync_failed">Sincronizzazione non riuscita</string>
+    <plurals name="playlists">
+        <item quantity="one">%1$s playlist</item>
+        <item quantity="many">%1$s di playlist</item>
+        <item quantity="other">%1$s playlist</item>
+    </plurals>
+    <string name="playlists_syncing">sincronizzazione…</string>
+    <plurals name="playlists_failed">
+        <item quantity="one">sincronizzazione non riuscita per %1$s</item>
+        <item quantity="many">sincronizzazione non riuscita per %1$s</item>
+        <item quantity="other">sincronizzazione non riuscita per %1$s</item>
+    </plurals>
+    <string name="playlist_failed">sincronizzazione non riuscita per “%1$s”</string>
+    <string name="playlists_not_synced">non ancora sincronizzate</string>
+    <string name="playlists_not_all_synced">non ancora tutte sincronizzate</string>
+    <string name="playlists_last_synced">ultima sincronizzazione: %1$s</string>
+    <!-- What a sync downloads -->
+    <string name="sync_options">Opzioni di sincronizzazione</string>
+    <string name="sync_quality_best">Qualità migliore</string>
+    <string name="sync_quality_lowest">Qualità più bassa</string>
+    <string name="sync_quality_up_to">Fino a %1$s</string>
+    <string name="sync_lyrics">testi</string>
+    <string name="sync_subtitles">sottotitoli</string>
+    <string name="sync_no_sponsors">senza sponsor</string>
+    <string name="sync_options_songs">Per i brani scaricati da ora in poi. Quelli che hai già non cambiano.</string>
+    <string name="sync_options_videos">Per i video scaricati da ora in poi. Quelli che hai già non cambiano.</string>
+    <!-- Downloading deleted songs of a playlist again -->
+    <string name="download_deleted_songs">Scarica brani eliminati</string>
+    <string name="download_deleted_videos">Scarica video eliminati</string>
+    <string name="looking_for_deleted_songs">Ricerca dei brani eliminati…</string>
+    <string name="looking_for_deleted_videos">Ricerca dei video eliminati…</string>
+    <string name="could_not_find_deleted_songs">Impossibile cercare i brani eliminati</string>
+    <string name="could_not_find_deleted_videos">Impossibile cercare i video eliminati</string>
+    <string name="no_deleted_songs">Nessun brano eliminato</string>
+    <string name="no_deleted_videos">Nessun video eliminato</string>
+    <string name="no_deleted_songs_text">“%1$s” non ha brani eliminati tra cui scegliere. Quelli di un download annullato o non riuscito arrivano con la prossima sincronizzazione.</string>
+    <string name="no_deleted_videos_text">“%1$s” non ha video eliminati tra cui scegliere. Quelli di un download annullato o non riuscito arrivano con la prossima sincronizzazione.</string>
+    <string name="playlist_is_syncing">La sincronizzazione di questa playlist è in corso. Riprova quando è terminata.</string>
+    <string name="download_again">Scaricare di nuovo?</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="one">%1$s brano di questa playlist non è più nella cartella. L\'elenco può includere anche file che hai spostato o rinominato.</item>
+        <item quantity="many">%1$s di brani di questa playlist non sono più nella cartella. L\'elenco può includere anche file che hai spostato o rinominato.</item>
+        <item quantity="other">%1$s brani di questa playlist non sono più nella cartella. L\'elenco può includere anche file che hai spostato o rinominato.</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="one">%1$s video di questa playlist non è più nella cartella. L\'elenco può includere anche file che hai spostato o rinominato.</item>
+        <item quantity="many">%1$s di video di questa playlist non sono più nella cartella. L\'elenco può includere anche file che hai spostato o rinominato.</item>
+        <item quantity="other">%1$s video di questa playlist non sono più nella cartella. L\'elenco può includere anche file che hai spostato o rinominato.</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="one">Scarica %1$s brano</item>
+        <item quantity="many">Scarica %1$s di brani</item>
+        <item quantity="other">Scarica %1$s brani</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="one">Scarica %1$s video</item>
+        <item quantity="many">Scarica %1$s di video</item>
+        <item quantity="other">Scarica %1$s video</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">I tag di questo formato non possono essere modificati</string>
+    <string name="could_not_open_picture">Impossibile aprire questa immagine</string>
+    <plurals name="edit_songs">
+        <item quantity="one">Modifica %1$s brano</item>
+        <item quantity="many">Modifica %1$s di brani</item>
+        <item quantity="other">Modifica %1$s brani</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="one">%1$s file non può essere modificato a causa del formato.</item>
+        <item quantity="many">%1$s di file non possono essere modificati a causa del formato.</item>
+        <item quantity="other">%1$s file non possono essere modificati a causa del formato.</item>
+    </plurals>
+    <string name="changes_not_saved">Non sono ancora state salvate.</string>
+    <string name="keep_editing">Continua a modificare</string>
+    <string name="separate">Separato</string>
+    <string name="edit_separately">Modifica questo brano separatamente</string>
+    <string name="changes_for_separate">Le modifiche riguardano solo questo brano. Disattiva l\'opzione per applicare di nuovo al brano le modifiche di tutti i brani.</string>
+    <string name="changes_for_both">Le modifiche riguardano entrambi i brani. Viene salvato solo ciò che cambi.</string>
+    <string name="changes_for_all">Le modifiche riguardano tutti e %1$s i brani. Viene salvato solo ciò che cambi.</string>
+    <string name="changes_for_last">Le modifiche riguardano solo questo brano, perché gli altri vengono modificati separatamente.</string>
+    <string name="changes_for_others">Le modifiche riguardano i brani che non vengono modificati separatamente (%1$s). Viene salvato solo ciò che cambi.</string>
+    <string name="revert">Annulla modifiche</string>
+    <string name="revert_all">Annulla modifiche per tutti</string>
+    <string name="revert_song">Ripristina questo brano</string>
+    <string name="different_values">Valori diversi</string>
+    <string name="number_of">Di</string>
+    <string name="new_cover">Nuova copertina</string>
+    <string name="change_cover">Cambia copertina</string>
+    <string name="undo">Annulla</string>
+    <string name="cover_removed">La copertina verrà rimossa.</string>
+    <string name="cover_and_file_removed">La copertina verrà rimossa e il file %1$s accanto al brano verrà eliminato.</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="one">Le copertine verranno rimosse e %1$s file immagine accanto ai brani verrà eliminato.</item>
+        <item quantity="many">Le copertine verranno rimosse e %1$s di file immagine accanto ai brani verranno eliminati.</item>
+        <item quantity="other">Le copertine verranno rimosse e %1$s file immagine accanto ai brani verranno eliminati.</item>
+    </plurals>
+    <string name="covers_removed">Le copertine di questi %1$s brani verranno rimosse.</string>
+    <string name="songs_get_cover">Questi %1$s brani riceveranno questa copertina.</string>
+    <string name="songs_keep_cover">Ogni brano mantiene la sua copertina.</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">Vai alla cartella</string>
+    <string name="played">Riprodotto</string>
+    <plurals name="played_times">
+        <item quantity="one">%1$s volta, ultima: %2$s</item>
+        <item quantity="many">%1$s di volte, ultima: %2$s</item>
+        <item quantity="other">%1$s volte, ultima: %2$s</item>
+    </plurals>
+    <string name="show_less">Mostra meno</string>
+    <string name="show_more">Mostra altro</string>
+    <string name="bit_depth">%1$s bit</string>
+    <string name="mono">Mono</string>
+    <string name="stereo">Stereo</string>
+    <plurals name="channels">
+        <item quantity="one">%1$s canale</item>
+        <item quantity="many">%1$s di canali</item>
+        <item quantity="other">%1$s canali</item>
+    </plurals>
+    <string name="gapless">Senza pause</string>
+    <string name="in_the_file">Nel file</string>
+</resources>

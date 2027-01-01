@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Turkish, with "siz" in sentences and the short form (Kaydet) on buttons. Always the same words: sıra (queue), klasör (folder), şarkı (song), şarkı sözleri (lyrics), kapak (cover), oynatma listesi (playlist), bağlı (linked), senkronize et and senkronizasyon (sync), indirme (download, noun), indir (download, verb), hazır ayar (preset), geçmiş (history) -->
+    <string name="language_tag">tr</string>
+
+    <!-- The tabs at the bottom -->
+    <string name="tab_home">Ana sayfa</string>
+    <string name="tab_folders">Klasörler</string>
+    <string name="tab_history">Geçmiş</string>
+    <string name="tab_settings">Ayarlar</string>
+
+    <!-- Buttons and other words that many screens use -->
+    <string name="save">Kaydet</string>
+    <string name="cancel">İptal</string>
+    <string name="delete">Sil</string>
+    <string name="remove">Kaldır</string>
+    <string name="edit">Düzenle</string>
+    <string name="clear">Temizle</string>
+    <string name="done">Bitti</string>
+    <string name="close">Kapat</string>
+    <string name="share">Paylaş</string>
+    <string name="ok">Tamam</string>
+    <string name="discard">Sil</string>
+    <string name="back">Geri</string>
+    <string name="paste">Yapıştır</string>
+    <string name="download">İndir</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="try_again">Tekrar dene</string>
+    <string name="dismiss">Kapat</string>
+    <string name="options">Seçenekler</string>
+    <string name="on">Açık</string>
+    <string name="off">Kapalı</string>
+    <string name="not_set">Ayarlanmadı</string>
+    <string name="no_limit">Sınır yok</string>
+    <string name="audio">Ses</string>
+    <string name="video">Video</string>
+    <string name="command">Komut</string>
+    <string name="your_folders">Klasörleriniz</string>
+
+    <!-- Selecting songs or folders in a list -->
+    <plurals name="selected">
+        <item quantity="one">%1$s seçildi</item>
+        <item quantity="other">%1$s seçildi</item>
+    </plurals>
+    <string name="select">Seç</string>
+    <string name="deselect">Seçimi kaldır</string>
+    <string name="select_all">Tümünü seç</string>
+    <string name="stop_selecting">Seçimi bitir</string>
+
+    <!-- The Home tab -->
+    <string name="good_morning">Günaydın</string>
+    <string name="good_afternoon">İyi günler</string>
+    <string name="good_evening">İyi akşamlar</string>
+    <string name="home_question">Ne indiriyoruz?</string>
+    <string name="link_field">Video veya oynatma listesi bağlantısı</string>
+    <string name="add_first_folder">İlk klasörünüzü ekleyin</string>
+    <string name="add_first_folder_text">Kaydettiğiniz klasörler, indirme sırasında seçenek olarak görünür.</string>
+    <string name="set_up_folders">Klasörleri ayarla</string>
+    <string name="linked_playlists">Bağlı oynatma listeleri</string>
+    <string name="sync_all">Tümünü senkronize et</string>
+    <string name="downloads">İndirmeler</string>
+    <string name="clear_finished">Bitenleri temizle</string>
+    <string name="recently_downloaded">Son indirilenler</string>
+    <string name="open_folder">Klasörü aç</string>
+
+    <string name="percent">%%%1$s</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">İptal edildi</string>
+    <string name="cancel_all">Tümünü iptal et</string>
+    <string name="no_internet">İnternet bağlantısı yok.</string>
+    <string name="unknown_error">bilinmeyen hata</string>
+
+    <!-- Sizes -->
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s/%2$s B</string>
+    <string name="sizes_kb">%1$s/%2$s KB</string>
+    <string name="sizes_mb">%1$s/%2$s MB</string>
+    <string name="sizes_gb">%1$s/%2$s GB</string>
+
+    <!-- Updates of Glaida and of the download engine -->
+    <string name="updated_to">%1$s sürümüne güncellendi.</string>
+    <string name="already_up_to_date">Zaten güncel (%1$s).</string>
+    <string name="engine_not_ready">İndirme motoru henüz hazır değil.</string>
+    <string name="engine_getting_ready">İndirme motoru hazırlanıyor…</string>
+    <string name="engine_failed">İndirme motoru başlatılamadı</string>
+    <string name="engine_failed_because">İndirme motoru başlatılamadı: %1$s</string>
+    <string name="update_failed">Güncelleme başarısız oldu: %1$s</string>
+    <string name="cannot_install_apks">Bu cihaz APK yükleyemiyor</string>
+    <string name="github_busy">GitHub çok fazla istek alıyor. Daha sonra tekrar deneyin.</string>
+    <string name="github_error">GitHub şu hatayla yanıt verdi: %1$s</string>
+    <string name="error_unknown_version">Bilinmeyen sürüm: %1$s</string>
+    <string name="error_update_gone">İndirilen güncelleme artık yok. Yeniden indirin.</string>
+    <string name="error_save_update">Güncelleme kaydedilemedi</string>
+    <string name="error_save_version">Yeni sürüm kaydedilemedi</string>
+    <string name="error_no_apk">%1$s sürümünde bu telefona uygun APK yok</string>
+    <string name="error_no_checksum">GitHub bu güncelleme için sağlama toplamı vermedi</string>
+    <string name="error_download_larger">İndirilen dosya beklenenden büyük</string>
+    <string name="error_download_incomplete">İndirilen dosya eksik</string>
+    <string name="error_download_checksum">İndirilen dosya, sağlama toplamıyla eşleşmiyor</string>
+
+    <string name="discard_changes">Değişiklikleriniz silinsin mi?</string>
+    <string name="select_none">Tüm seçimi kaldır</string>
+    <string name="move_up">Yukarı taşı</string>
+    <string name="move_down">Aşağı taşı</string>
+    <string name="place_of">%1$s/%2$s</string>
+    <string name="internal_storage">Dahili depolama</string>
+    <string name="just_now">az önce</string>
+    <string name="untitled_item">Öğe %1$s</string>
+    <string name="list_separator">", "</string>
+</resources>

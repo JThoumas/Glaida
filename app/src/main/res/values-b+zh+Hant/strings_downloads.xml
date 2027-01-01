@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The names of the notification channels, in Android's settings -->
+    <string name="channel_active">進行中的下載項目</string>
+    <string name="channel_started">已開始的下載項目</string>
+    <string name="channel_finished">已完成的下載項目</string>
+
+    <!-- What a download is doing -->
+    <string name="download_waiting">等待中…</string>
+    <string name="progress_starting">正在開始…</string>
+    <string name="progress_reading">正在讀取頁面…</string>
+    <string name="progress_preparing">正在準備下載…</string>
+    <string name="progress_checking">正在檢查新項目…</string>
+    <string name="progress_downloading">正在下載…</string>
+    <string name="progress_converting">正在轉換…</string>
+    <string name="progress_saving">正在儲存…</string>
+    <string name="progress_song">歌曲 %1$s / %2$s</string>
+    <string name="progress_video">影片 %1$s / %2$s</string>
+    <string name="progress_speed">%1$s/s</string>
+    <string name="progress_time_left">剩餘 %1$s</string>
+    <string name="progress_under_a_minute_left">剩餘不到 1 分鐘</string>
+    <string name="progress_minutes_left">約剩 %1$s 分鐘</string>
+    <string name="progress_hours_left">約剩 %1$s 小時 %2$s 分鐘</string>
+    <string name="copying_to">正在複製到 %1$s…</string>
+    <string name="copying_to_place">正在複製到 %1$s… %2$s / %3$s</string>
+    <string name="looking_for_lyrics">正在尋找歌詞…</string>
+    <string name="looking_for_lyrics_place">正在尋找歌詞… %1$s / %2$s</string>
+    <string name="downloading_percent">正在下載… %1$s%%</string>
+
+    <!-- The card of a download, and the songs in its list -->
+    <string name="show_list">顯示清單</string>
+    <string name="hide_list">隱藏清單</string>
+    <string name="item_waiting">等待中</string>
+    <string name="item_downloading">正在下載</string>
+    <string name="item_skipped">已略過</string>
+    <string name="item_unavailable">無法取得</string>
+    <string name="item_failed">失敗</string>
+    <string name="add_lyrics">新增歌詞</string>
+    <string name="no_lyrics_found">找不到歌詞</string>
+    <string name="none_found">找不到</string>
+    <string name="could_not_get_lyrics">無法取得歌詞</string>
+
+    <!-- How a download ended -->
+    <string name="saved">已儲存</string>
+    <string name="saved_to">已儲存到 %1$s</string>
+    <plurals name="saved_files">
+        <item quantity="other">已儲存 %1$s 個檔案</item>
+    </plurals>
+    <string name="download_failed">下載失敗</string>
+    <string name="already_downloaded">先前已下載</string>
+    <string name="already_in_archive">已在記住的下載項目中</string>
+    <string name="already_in_this_folder">已在這個資料夾中</string>
+    <string name="already_in">已在 %1$s 中</string>
+    <string name="already_in_some_failed">已在 %1$s 中，部分項目失敗</string>
+    <string name="also_copied_to">已複製到 %1$s</string>
+    <string name="could_not_copy_to">無法複製到 %1$s</string>
+    <string name="could_not_copy_some_to">%2$s 個中有 %1$s 個無法複製到 %3$s</string>
+    <string name="some_items_skipped">已略過部分項目</string>
+    <plurals name="songs_unavailable">
+        <item quantity="other">%1$s 個無法取得</item>
+    </plurals>
+    <plurals name="songs_failed">
+        <item quantity="other">%1$s 個失敗</item>
+    </plurals>
+    <plurals name="songs_failed_because">
+        <item quantity="other">%1$s 個失敗：%2$s</item>
+    </plurals>
+    <plurals name="songs_skipped">
+        <item quantity="other">已略過 %1$s 個</item>
+    </plurals>
+    <plurals name="songs_deleted">
+        <item quantity="other">已刪除 %1$s 個</item>
+    </plurals>
+    <plurals name="songs_already_in_folder">
+        <item quantity="other">%1$s 個已在資料夾中</item>
+    </plurals>
+    <string name="lyrics_none">找不到歌詞</string>
+    <string name="lyrics_failed">無法取得歌詞</string>
+    <plurals name="songs_without_lyrics">
+        <item quantity="other">%1$s 首沒有歌詞</item>
+    </plurals>
+    <plurals name="songs_lyrics_failed">
+        <item quantity="other">無法取得 %1$s 首的歌詞</item>
+    </plurals>
+
+    <!-- The notification for several downloads -->
+    <plurals name="downloads_running">
+        <item quantity="other">%1$s 個下載項目</item>
+    </plurals>
+    <plurals name="downloads_saved">
+        <item quantity="other">%1$s 個已儲存</item>
+    </plurals>
+    <plurals name="downloads_up_to_date">
+        <item quantity="other">%1$s 個已是最新狀態</item>
+    </plurals>
+    <plurals name="downloads_already_there">
+        <item quantity="other">%1$s 個先前已下載</item>
+    </plurals>
+    <plurals name="downloads_failed">
+        <item quantity="other">%1$s 個失敗</item>
+    </plurals>
+
+    <!-- How the sync of a linked playlist ended -->
+    <string name="up_to_date">已是最新狀態</string>
+    <plurals name="sync_new_songs">
+        <item quantity="other">%1$s 首新歌曲</item>
+    </plurals>
+    <plurals name="sync_new_videos">
+        <item quantity="other">%1$s 部新影片</item>
+    </plurals>
+    <string name="sync_no_new_songs">沒有新歌曲</string>
+    <string name="sync_no_new_videos">沒有新影片</string>
+    <plurals name="sync_songs_failed">
+        <item quantity="other">%1$s 首歌曲失敗：%2$s</item>
+    </plurals>
+    <plurals name="sync_videos_failed">
+        <item quantity="other">%1$s 部影片失敗：%2$s</item>
+    </plurals>
+
+    <string name="error_prepare_deleted">無法準備下載已刪除的歌曲。請確認手機有可用的儲存空間，然後再試一次。</string>
+    <string name="error_no_media_info">未傳回任何媒體資訊。</string>
+    <string name="error_saved_options">無法讀取這個播放清單已儲存的選項。請重新連結。</string>
+    <string name="error_storage_access">Glaida 需要儲存空間存取權才能儲存到 %1$s。請在「資料夾」分頁中授予這項權限。</string>
+    <string name="error_open_path">無法建立或開啟 %1$s</string>
+    <string name="error_no_longer_playlist">這個網址已不是播放清單。</string>
+    <string name="error_no_longer_linked">這個播放清單已不再連結到資料夾。</string>
+    <string name="error_mobile_data">「設定」中已關閉透過行動數據下載。</string>
+
+    <string name="preview_unavailable">無法預覽：%1$s</string>
+
+    <string name="lrclib_error">LRCLIB 傳回錯誤 %1$s。請稍後再試。</string>
+    <string name="lrclib_no_answer">LRCLIB 沒有回應。</string>
+    <string name="lrclib_busy">LRCLIB 收到太多要求。請在 %1$s 秒後再試。</string>
+
+    <!-- The sheet with the options for a download -->
+    <string name="save_to">儲存到</string>
+    <string name="choose_folder_first">請先選擇資料夾</string>
+    <string name="choose_songs_first">請先選擇歌曲</string>
+    <string name="choose_videos_first">請先選擇影片</string>
+    <string name="download_to">下載到 %1$s</string>
+    <string name="download_to_folders">下載到 %1$s 個資料夾</string>
+    <string name="checking_folder">正在檢查 %1$s…</string>
+    <string name="checking_folders">正在檢查 %1$s 個資料夾…</string>
+    <string name="keep_linked_to">保持連結到 %1$s</string>
+    <string name="keep_linked_to_folders">保持連結到 %1$s 個資料夾</string>
+    <string name="keep_linked_text">同步時會下載之後新增的歌曲</string>
+    <string name="link_whole_playlist">只能連結整個播放清單</string>
+    <string name="link_no_playlist">不是播放清單，因此無法連結</string>
+    <string name="link_mix">無法連結 YouTube 合輯</string>
+    <string name="link_private_mode">私密模式下無法連結</string>
+    <string name="link_impossible">無法連結這個播放清單</string>
+    <string name="looking_up_link">正在查詢網址…</string>
+    <string name="looking_up">正在查詢…</string>
+    <string name="lrclib_has_lyrics">LRCLIB 有這首歌曲的歌詞</string>
+    <string name="no_lyrics_for_song">找不到這首歌曲的歌詞</string>
+    <string name="could_not_check_for_lyrics">無法檢查是否有歌詞</string>
+    <string name="saved_commands">已儲存的指令</string>
+    <string name="choose">選擇</string>
+    <string name="download_part">只下載一部分</string>
+    <string name="part_from">開始</string>
+    <string name="part_to">結束</string>
+    <plurals name="items">
+        <item quantity="other">%1$s 個項目</item>
+    </plurals>
+    <string name="cut_out_sponsors">剪掉贊助片段（SponsorBlock）</string>
+    <string name="get_lyrics_lrclib">取得歌詞（LRCLIB）</string>
+    <string name="quality_kbps">品質（kbps）</string>
+    <string name="quality_best">最佳</string>
+
+    <!-- Choosing the songs of a playlist -->
+    <string name="songs">歌曲</string>
+    <string name="videos">影片</string>
+    <string name="choose_songs">選擇歌曲</string>
+    <string name="choose_videos">選擇影片</string>
+    <string name="search_in">搜尋 %1$s</string>
+    <string name="songs_stay_chosen">你先前選擇的歌曲會維持不變。</string>
+    <string name="videos_stay_chosen">你先前選擇的影片會維持不變。</string>
+    <string name="keep_choosing">繼續選擇</string>
+    <string name="select_this">選取這個</string>
+    <string name="select_these">選取這 %1$s 個</string>
+    <string name="close_list">關閉清單</string>
+    <string name="has_lyrics">有歌詞</string>
+    <string name="checking_lyrics">正在檢查歌詞 %1$s / %2$s</string>
+    <string name="could_not_check_lyrics">無法檢查歌詞</string>
+    <string name="none_with_lyrics">都沒有歌詞</string>
+    <plurals name="songs_with_lyrics">
+        <item quantity="other">%1$s 首有歌詞</item>
+    </plurals>
+    <plurals name="songs_not_checked">
+        <item quantity="other">%1$s 首未檢查</item>
+    </plurals>
+
+    <!-- Songs that look like files in a folder -->
+    <string name="already_in_folder">已在 %1$s 中？</string>
+    <plurals name="songs_already_there">
+        <item quantity="other">%1$s 首歌曲已在其中。</item>
+    </plurals>
+    <string name="similar_songs_text">這些看起來像是你已有的歌曲。如有不同的歌曲，取消勾選後就會下載。</string>
+    <string name="similar_file">檔案：%1$s</string>
+
+    <!-- What a download will save -->
+    <string name="size_about">約 %1$s</string>
+    <plurals name="audio_tracks">
+        <item quantity="other">%1$s 個音軌</item>
+    </plurals>
+    <string name="video_sound">聲音</string>
+    <string name="with_sound">含聲音</string>
+    <string name="converted_from">從 %1$s 轉換</string>
+    <string name="quality_custom">依照你的自訂格式或排序</string>
+    <string name="quality_suggested">可取得的最佳品質</string>
+    <string name="suggested">建議</string>
+    <string name="sound">聲音</string>
+    <string name="video_has_sound">選擇的影片本身含有聲音</string>
+    <string name="video_surround_text">如果影片有環繞音效，就會儲存環繞音效</string>
+    <string name="surround">環繞音效</string>
+    <string name="stable_volume">穩定音量</string>
+</resources>

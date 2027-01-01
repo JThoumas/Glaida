@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Russian, with "вы" in lower case. Always the same words: очередь (queue), папка (folder), песня (song), текст or текст песни (lyrics), обложка (cover), плейлист (playlist), привязанный, привязать, отвязать (linked, link, unlink), синхронизация, синхронизировать (sync), загрузка (download, noun), скачать (download, verb), пресет (preset), история (history). Remove is убрать, delete is удалить -->
+    <string name="language_tag">ru</string>
+
+    <string name="tab_home">Главная</string>
+    <string name="tab_folders">Папки</string>
+    <string name="tab_history">История</string>
+    <string name="tab_settings">Настройки</string>
+
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="delete">Удалить</string>
+    <string name="remove">Убрать</string>
+    <string name="edit">Изменить</string>
+    <string name="clear">Очистить</string>
+    <string name="done">Готово</string>
+    <string name="close">Закрыть</string>
+    <string name="share">Поделиться</string>
+    <string name="ok">ОК</string>
+    <string name="discard">Не сохранять</string>
+    <string name="back">Назад</string>
+    <string name="paste">Вставить</string>
+    <string name="download">Скачать</string>
+    <string name="retry">Повторить</string>
+    <string name="try_again">Повторить</string>
+    <string name="dismiss">Скрыть</string>
+    <string name="options">Параметры</string>
+    <string name="on">Вкл.</string>
+    <string name="off">Выкл.</string>
+    <string name="not_set">Не задано</string>
+    <string name="no_limit">Без ограничений</string>
+    <string name="audio">Аудио</string>
+    <string name="video">Видео</string>
+    <string name="command">Команда</string>
+    <string name="your_folders">Ваши папки</string>
+
+    <plurals name="selected">
+        <item quantity="one">Выбрано: %1$s</item>
+        <item quantity="few">Выбрано: %1$s</item>
+        <item quantity="many">Выбрано: %1$s</item>
+        <item quantity="other">Выбрано: %1$s</item>
+    </plurals>
+    <string name="select">Выбрать</string>
+    <string name="deselect">Снять выбор</string>
+    <string name="select_all">Выбрать все</string>
+    <string name="stop_selecting">Отменить выбор</string>
+
+    <string name="good_morning">Доброе утро</string>
+    <string name="good_afternoon">Добрый день</string>
+    <string name="good_evening">Добрый вечер</string>
+    <string name="home_question">Что скачаем?</string>
+    <string name="link_field">Ссылка на видео или плейлист</string>
+    <string name="add_first_folder">Добавьте первую папку</string>
+    <string name="add_first_folder_text">Сохранённые папки можно выбирать при скачивании.</string>
+    <string name="set_up_folders">Настроить папки</string>
+    <string name="linked_playlists">Привязанные плейлисты</string>
+    <string name="sync_all">Синхронизировать все</string>
+    <string name="downloads">Загрузки</string>
+    <string name="clear_finished">Убрать готовые</string>
+    <string name="recently_downloaded">Недавно скачанное</string>
+    <string name="open_folder">Открыть папку</string>
+
+    <string name="percent">%1$s%%</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">Отменено</string>
+    <string name="cancel_all">Отменить все</string>
+    <string name="no_internet">Нет подключения к интернету.</string>
+    <string name="unknown_error">неизвестная ошибка</string>
+
+    <string name="size_b">%1$s Б</string>
+    <string name="size_kb">%1$s КБ</string>
+    <string name="size_mb">%1$s МБ</string>
+    <string name="size_gb">%1$s ГБ</string>
+    <string name="sizes_b">%1$s из %2$s Б</string>
+    <string name="sizes_kb">%1$s из %2$s КБ</string>
+    <string name="sizes_mb">%1$s из %2$s МБ</string>
+    <string name="sizes_gb">%1$s из %2$s ГБ</string>
+
+    <string name="updated_to">Обновлено до версии %1$s.</string>
+    <string name="already_up_to_date">Уже последняя версия (%1$s).</string>
+    <string name="engine_not_ready">Модуль загрузки ещё не готов.</string>
+    <string name="engine_getting_ready">Подготовка модуля загрузки…</string>
+    <string name="engine_failed">Не удалось запустить модуль загрузки</string>
+    <string name="engine_failed_because">Не удалось запустить модуль загрузки: %1$s</string>
+    <string name="update_failed">Не удалось обновить: %1$s</string>
+    <string name="cannot_install_apks">На этом устройстве нельзя устанавливать APK</string>
+    <string name="github_busy">GitHub получает слишком много запросов. Повторите попытку позже.</string>
+    <string name="github_error">GitHub вернул ошибку %1$s</string>
+    <string name="error_unknown_version">Неизвестная версия %1$s</string>
+    <string name="error_update_gone">Скачанного обновления больше нет. Скачайте его снова.</string>
+    <string name="error_save_update">Не удалось сохранить обновление</string>
+    <string name="error_save_version">Не удалось сохранить новую версию</string>
+    <string name="error_no_apk">В версии %1$s нет APK для этого телефона</string>
+    <string name="error_no_checksum">GitHub не сообщил контрольную сумму этого обновления</string>
+    <string name="error_download_larger">Скачанный файл больше, чем ожидалось</string>
+    <string name="error_download_incomplete">Файл скачан не полностью</string>
+    <string name="error_download_checksum">Контрольная сумма скачанного файла не совпадает</string>
+
+    <string name="discard_changes">Не сохранять изменения?</string>
+    <string name="select_none">Снять выбор со всех</string>
+    <string name="move_up">Переместить вверх</string>
+    <string name="move_down">Переместить вниз</string>
+    <string name="place_of">%1$s из %2$s</string>
+    <string name="internal_storage">Внутренняя память</string>
+    <string name="just_now">только что</string>
+    <string name="untitled_item">Элемент %1$s</string>
+    <string name="list_separator">", "</string>
+</resources>

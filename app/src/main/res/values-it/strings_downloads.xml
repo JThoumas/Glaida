@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The names of the notification channels -->
+    <string name="channel_active">Download in corso</string>
+    <string name="channel_started">Download avviati</string>
+    <string name="channel_finished">Download completati</string>
+
+    <!-- What a download is doing -->
+    <string name="download_waiting">In attesa…</string>
+    <string name="progress_starting">Avvio…</string>
+    <string name="progress_reading">Lettura della pagina…</string>
+    <string name="progress_preparing">Preparazione del download…</string>
+    <string name="progress_checking">Ricerca di nuovi elementi…</string>
+    <string name="progress_downloading">Download in corso…</string>
+    <string name="progress_converting">Conversione…</string>
+    <string name="progress_saving">Salvataggio…</string>
+    <string name="progress_song">Brano %1$s di %2$s</string>
+    <string name="progress_video">Video %1$s di %2$s</string>
+    <string name="progress_speed">%1$s/s</string>
+    <string name="progress_time_left">ancora %1$s</string>
+    <string name="progress_under_a_minute_left">ancora meno di un minuto</string>
+    <string name="progress_minutes_left">ancora %1$s min circa</string>
+    <string name="progress_hours_left">ancora %1$s h %2$s min circa</string>
+    <string name="copying_to">Copia in %1$s…</string>
+    <string name="copying_to_place">Copia in %1$s… %2$s di %3$s</string>
+    <string name="looking_for_lyrics">Ricerca del testo…</string>
+    <string name="looking_for_lyrics_place">Ricerca dei testi… %1$s di %2$s</string>
+
+    <string name="downloading_percent">Download in corso… %1$s%%</string>
+
+    <!-- The card of a download, and the songs in its list -->
+    <string name="show_list">Mostra elenco</string>
+    <string name="hide_list">Nascondi elenco</string>
+    <string name="item_waiting">In attesa</string>
+    <string name="item_downloading">Download in corso</string>
+    <string name="item_skipped">Saltato</string>
+    <string name="item_unavailable">Non disponibile</string>
+    <string name="item_failed">Non riuscito</string>
+    <string name="add_lyrics">Aggiungi testo</string>
+    <string name="no_lyrics_found">Nessun testo trovato</string>
+    <string name="none_found">Non trovato</string>
+    <string name="could_not_get_lyrics">Impossibile recuperare il testo</string>
+
+    <!-- How a download ended -->
+    <string name="saved">Salvato</string>
+    <string name="saved_to">Salvato in %1$s</string>
+    <plurals name="saved_files">
+        <item quantity="one">%1$s file salvato</item>
+        <item quantity="many">%1$s di file salvati</item>
+        <item quantity="other">%1$s file salvati</item>
+    </plurals>
+    <string name="download_failed">Download non riuscito</string>
+    <string name="already_downloaded">Già scaricato</string>
+    <string name="already_in_archive">Già tra i download memorizzati</string>
+    <string name="already_in_this_folder">Già in questa cartella</string>
+    <string name="already_in">Già in %1$s</string>
+    <string name="already_in_some_failed">Già in %1$s, alcuni elementi non riusciti</string>
+    <string name="also_copied_to">copiato in %1$s</string>
+    <string name="could_not_copy_to">impossibile copiare in %1$s</string>
+    <string name="could_not_copy_some_to">non copiati in %3$s: %1$s su %2$s</string>
+    <string name="some_items_skipped">alcuni elementi saltati</string>
+    <plurals name="songs_unavailable">
+        <item quantity="one">%1$s non disponibile</item>
+        <item quantity="many">%1$s non disponibili</item>
+        <item quantity="other">%1$s non disponibili</item>
+    </plurals>
+    <plurals name="songs_failed">
+        <item quantity="one">%1$s non riuscito</item>
+        <item quantity="many">%1$s non riusciti</item>
+        <item quantity="other">%1$s non riusciti</item>
+    </plurals>
+    <plurals name="songs_failed_because">
+        <item quantity="one">%1$s non riuscito: %2$s</item>
+        <item quantity="many">%1$s non riusciti: %2$s</item>
+        <item quantity="other">%1$s non riusciti: %2$s</item>
+    </plurals>
+    <plurals name="songs_skipped">
+        <item quantity="one">%1$s saltato</item>
+        <item quantity="many">%1$s saltati</item>
+        <item quantity="other">%1$s saltati</item>
+    </plurals>
+    <plurals name="songs_deleted">
+        <item quantity="one">%1$s eliminato</item>
+        <item quantity="many">%1$s eliminati</item>
+        <item quantity="other">%1$s eliminati</item>
+    </plurals>
+    <plurals name="songs_already_in_folder">
+        <item quantity="one">%1$s già nella cartella</item>
+        <item quantity="many">%1$s già nella cartella</item>
+        <item quantity="other">%1$s già nella cartella</item>
+    </plurals>
+    <string name="lyrics_none">nessun testo trovato</string>
+    <string name="lyrics_failed">impossibile recuperare il testo</string>
+    <plurals name="songs_without_lyrics">
+        <item quantity="one">%1$s senza testo</item>
+        <item quantity="many">%1$s senza testo</item>
+        <item quantity="other">%1$s senza testo</item>
+    </plurals>
+    <plurals name="songs_lyrics_failed">
+        <item quantity="one">impossibile recuperare il testo per %1$s</item>
+        <item quantity="many">impossibile recuperare il testo per %1$s</item>
+        <item quantity="other">impossibile recuperare il testo per %1$s</item>
+    </plurals>
+
+    <!-- The notification for several downloads -->
+    <plurals name="downloads_running">
+        <item quantity="one">%1$s download</item>
+        <item quantity="many">%1$s di download</item>
+        <item quantity="other">%1$s download</item>
+    </plurals>
+    <plurals name="downloads_saved">
+        <item quantity="one">%1$s salvato</item>
+        <item quantity="many">%1$s salvati</item>
+        <item quantity="other">%1$s salvati</item>
+    </plurals>
+    <plurals name="downloads_up_to_date">
+        <item quantity="one">%1$s già aggiornato</item>
+        <item quantity="many">%1$s già aggiornati</item>
+        <item quantity="other">%1$s già aggiornati</item>
+    </plurals>
+    <plurals name="downloads_already_there">
+        <item quantity="one">%1$s già scaricato</item>
+        <item quantity="many">%1$s già scaricati</item>
+        <item quantity="other">%1$s già scaricati</item>
+    </plurals>
+    <plurals name="downloads_failed">
+        <item quantity="one">%1$s non riuscito</item>
+        <item quantity="many">%1$s non riusciti</item>
+        <item quantity="other">%1$s non riusciti</item>
+    </plurals>
+
+    <!-- How the sync of a linked playlist ended -->
+    <string name="up_to_date">Aggiornata</string>
+    <plurals name="sync_new_songs">
+        <item quantity="one">%1$s nuovo brano</item>
+        <item quantity="many">%1$s di nuovi brani</item>
+        <item quantity="other">%1$s nuovi brani</item>
+    </plurals>
+    <plurals name="sync_new_videos">
+        <item quantity="one">%1$s nuovo video</item>
+        <item quantity="many">%1$s di nuovi video</item>
+        <item quantity="other">%1$s nuovi video</item>
+    </plurals>
+    <string name="sync_no_new_songs">Nessun nuovo brano</string>
+    <string name="sync_no_new_videos">Nessun nuovo video</string>
+    <plurals name="sync_songs_failed">
+        <item quantity="one">%1$s brano non riuscito: %2$s</item>
+        <item quantity="many">%1$s di brani non riusciti: %2$s</item>
+        <item quantity="other">%1$s brani non riusciti: %2$s</item>
+    </plurals>
+    <plurals name="sync_videos_failed">
+        <item quantity="one">%1$s video non riuscito: %2$s</item>
+        <item quantity="many">%1$s di video non riusciti: %2$s</item>
+        <item quantity="other">%1$s video non riusciti: %2$s</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="error_prepare_deleted">Impossibile preparare il download dei brani eliminati. Controlla che il telefono abbia spazio libero e riprova.</string>
+    <string name="error_no_media_info">Non è stata ricevuta nessuna informazione sul contenuto.</string>
+    <string name="error_saved_options">Impossibile leggere le opzioni salvate per questa playlist. Collegala di nuovo.</string>
+    <string name="error_storage_access">Glaida ha bisogno dell\'accesso alla memoria per salvare in %1$s. Concedilo nella scheda Cartelle.</string>
+    <string name="error_open_path">Impossibile creare o aprire %1$s</string>
+    <string name="error_no_longer_playlist">Questo link non è più una playlist.</string>
+    <string name="error_no_longer_linked">Questa playlist non è più collegata a una cartella.</string>
+    <string name="error_mobile_data">I download con i dati mobili sono disattivati nelle impostazioni.</string>
+
+    <string name="preview_unavailable">Anteprima non disponibile: %1$s</string>
+
+    <string name="lrclib_error">LRCLIB ha risposto con l\'errore %1$s. Riprova più tardi.</string>
+    <string name="lrclib_no_answer">Nessuna risposta da LRCLIB.</string>
+    <string name="lrclib_busy">LRCLIB sta ricevendo troppe richieste. Riprova tra %1$s s.</string>
+
+    <!-- The sheet with the options for a download -->
+    <string name="save_to">Salva in</string>
+    <string name="choose_folder_first">Prima scegli una cartella</string>
+    <string name="choose_songs_first">Prima scegli i brani</string>
+    <string name="choose_videos_first">Prima scegli i video</string>
+    <string name="download_to">Scarica in %1$s</string>
+    <string name="download_to_folders">Scarica in %1$s cartelle</string>
+    <string name="checking_folder">Controllo di %1$s…</string>
+    <string name="checking_folders">Controllo di %1$s cartelle…</string>
+    <string name="keep_linked_to">Mantieni collegata a %1$s</string>
+    <string name="keep_linked_to_folders">Mantieni collegata a %1$s cartelle</string>
+    <string name="keep_linked_text">La sincronizzazione scarica i brani aggiunti in seguito</string>
+    <string name="link_whole_playlist">Solo una playlist intera può essere collegata</string>
+    <string name="link_no_playlist">Non è una playlist, quindi non può essere collegata</string>
+    <string name="link_mix">I mix di YouTube non possono essere collegati</string>
+    <string name="link_private_mode">Collegamento non possibile in modalità privata</string>
+    <string name="link_impossible">Questa playlist non può essere collegata</string>
+    <string name="looking_up_link">Analisi del link…</string>
+    <string name="looking_up">Ricerca…</string>
+    <string name="lrclib_has_lyrics">LRCLIB ha il testo di questo brano</string>
+    <string name="no_lyrics_for_song">Nessun testo trovato per questo brano</string>
+    <string name="could_not_check_for_lyrics">Impossibile cercare il testo</string>
+    <string name="saved_commands">Comandi salvati</string>
+    <string name="choose">Scegli</string>
+    <string name="download_part">Scarica solo una parte</string>
+    <string name="part_from">Da</string>
+    <string name="part_to">A</string>
+    <plurals name="items">
+        <item quantity="one">%1$s elemento</item>
+        <item quantity="many">%1$s di elementi</item>
+        <item quantity="other">%1$s elementi</item>
+    </plurals>
+    <string name="cut_out_sponsors">Taglia gli sponsor (SponsorBlock)</string>
+    <string name="get_lyrics_lrclib">Scarica il testo (LRCLIB)</string>
+    <string name="quality_kbps">Qualità (kbps)</string>
+    <string name="quality_best">Migliore</string>
+
+    <!-- Choosing the songs of a playlist -->
+    <string name="songs">Brani</string>
+    <string name="videos">Video</string>
+    <string name="choose_songs">Scegli brani</string>
+    <string name="choose_videos">Scegli video</string>
+    <string name="search_in">Cerca in %1$s</string>
+    <string name="songs_stay_chosen">I brani scelti in precedenza restano scelti.</string>
+    <string name="videos_stay_chosen">I video scelti in precedenza restano scelti.</string>
+    <string name="keep_choosing">Continua a scegliere</string>
+    <string name="select_this">Seleziona questo</string>
+    <string name="select_these">Seleziona questi %1$s</string>
+    <string name="close_list">Chiudi elenco</string>
+    <string name="has_lyrics">Con testo</string>
+    <string name="checking_lyrics">controllo dei testi: %1$s di %2$s</string>
+    <string name="could_not_check_lyrics">impossibile controllare i testi</string>
+    <string name="none_with_lyrics">nessuno con testo</string>
+    <plurals name="songs_with_lyrics">
+        <item quantity="one">%1$s con testo</item>
+        <item quantity="many">%1$s con testo</item>
+        <item quantity="other">%1$s con testo</item>
+    </plurals>
+    <plurals name="songs_not_checked">
+        <item quantity="one">%1$s non controllato</item>
+        <item quantity="many">%1$s non controllati</item>
+        <item quantity="other">%1$s non controllati</item>
+    </plurals>
+
+    <!-- Songs that look like files in a folder -->
+    <string name="already_in_folder">Già in %1$s?</string>
+    <plurals name="songs_already_there">
+        <item quantity="one">%1$s brano è già presente.</item>
+        <item quantity="many">%1$s di brani sono già presenti.</item>
+        <item quantity="other">%1$s brani sono già presenti.</item>
+    </plurals>
+    <string name="similar_songs_text">Questi sembrano brani che hai già. Deseleziona quelli diversi per scaricarli.</string>
+    <string name="similar_file">File: %1$s</string>
+
+    <!-- What a download will save -->
+    <string name="size_about">circa %1$s</string>
+    <plurals name="audio_tracks">
+        <item quantity="one">%1$s traccia audio</item>
+        <item quantity="many">%1$s di tracce audio</item>
+        <item quantity="other">%1$s tracce audio</item>
+    </plurals>
+    <string name="video_sound">audio</string>
+    <string name="with_sound">con audio</string>
+    <string name="converted_from">da %1$s</string>
+    <string name="quality_custom">In base al tuo formato o ordinamento personalizzato</string>
+    <string name="quality_suggested">Il meglio disponibile</string>
+    <string name="suggested">Consigliato</string>
+    <string name="sound">Audio</string>
+    <string name="video_has_sound">Il video scelto ha già il suo audio</string>
+    <string name="video_surround_text">Se il video ha l\'audio surround, viene salvato quello</string>
+    <string name="surround">Surround</string>
+    <string name="stable_volume">Volume stabile</string>
+</resources>

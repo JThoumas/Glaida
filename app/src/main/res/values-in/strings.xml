@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Indonesian, with "Anda", used sparingly. Always the same words: antrean (queue), folder, lagu (song), lirik (lyrics), sampul (cover), playlist, tertaut and tautkan (linked, to link), link (a web address), sinkronkan and sinkronisasi (sync), download as noun, mendownload and didownload as verb, preset, histori (history) -->
+    <string name="language_tag">id</string>
+
+    <!-- The tabs at the bottom -->
+    <string name="tab_home">Beranda</string>
+    <string name="tab_folders">Folder</string>
+    <string name="tab_history">Histori</string>
+    <string name="tab_settings">Setelan</string>
+
+    <!-- Buttons and other words that many screens use -->
+    <string name="save">Simpan</string>
+    <string name="cancel">Batal</string>
+    <string name="delete">Hapus</string>
+    <string name="remove">Hapus</string>
+    <string name="edit">Edit</string>
+    <string name="clear">Hapus</string>
+    <string name="done">Selesai</string>
+    <string name="close">Tutup</string>
+    <string name="share">Bagikan</string>
+    <string name="ok">Oke</string>
+    <string name="discard">Buang</string>
+    <string name="back">Kembali</string>
+    <string name="paste">Tempel</string>
+    <string name="download">Download</string>
+    <string name="retry">Coba lagi</string>
+    <string name="try_again">Coba lagi</string>
+    <string name="dismiss">Tutup</string>
+    <string name="options">Opsi</string>
+    <string name="on">Aktif</string>
+    <string name="off">Nonaktif</string>
+    <string name="not_set">Belum disetel</string>
+    <string name="no_limit">Tanpa batas</string>
+    <string name="audio">Audio</string>
+    <string name="video">Video</string>
+    <string name="command">Perintah</string>
+    <string name="your_folders">Folder Anda</string>
+
+    <!-- Selecting songs or folders in a list -->
+    <plurals name="selected">
+        <item quantity="other">%1$s dipilih</item>
+    </plurals>
+    <string name="select">Pilih</string>
+    <string name="deselect">Batalkan pilihan</string>
+    <string name="select_all">Pilih semua</string>
+    <string name="stop_selecting">Berhenti memilih</string>
+
+    <!-- The Home tab -->
+    <string name="good_morning">Selamat pagi</string>
+    <string name="good_afternoon">Selamat siang</string>
+    <string name="good_evening">Selamat malam</string>
+    <string name="home_question">Mau download apa?</string>
+    <string name="link_field">Link video atau playlist</string>
+    <string name="add_first_folder">Tambahkan folder pertama Anda</string>
+    <string name="add_first_folder_text">Folder yang Anda simpan muncul sebagai pilihan saat mendownload.</string>
+    <string name="set_up_folders">Siapkan folder</string>
+    <string name="linked_playlists">Playlist tertaut</string>
+    <string name="sync_all">Sinkronkan semua</string>
+    <string name="downloads">Download</string>
+    <string name="clear_finished">Bersihkan yang selesai</string>
+    <string name="recently_downloaded">Baru didownload</string>
+    <string name="open_folder">Buka folder</string>
+
+    <string name="percent">%1$s%%</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">Dibatalkan</string>
+    <string name="cancel_all">Batalkan semua</string>
+    <string name="no_internet">Tidak ada koneksi internet.</string>
+    <string name="unknown_error">error tidak diketahui</string>
+
+    <!-- Sizes -->
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s dari %2$s B</string>
+    <string name="sizes_kb">%1$s dari %2$s KB</string>
+    <string name="sizes_mb">%1$s dari %2$s MB</string>
+    <string name="sizes_gb">%1$s dari %2$s GB</string>
+
+    <!-- Updates of Glaida and of the download engine -->
+    <string name="updated_to">Diupdate ke %1$s.</string>
+    <string name="already_up_to_date">Sudah versi terbaru (%1$s).</string>
+    <string name="engine_not_ready">Mesin download belum siap.</string>
+    <string name="engine_getting_ready">Menyiapkan mesin download…</string>
+    <string name="engine_failed">Tidak dapat memulai mesin download</string>
+    <string name="engine_failed_because">Tidak dapat memulai mesin download: %1$s</string>
+    <string name="update_failed">Update gagal: %1$s</string>
+    <string name="cannot_install_apks">Perangkat ini tidak dapat menginstal APK</string>
+    <string name="github_busy">GitHub menerima terlalu banyak permintaan. Coba lagi nanti.</string>
+    <string name="github_error">GitHub merespons dengan error %1$s</string>
+    <string name="error_unknown_version">Versi %1$s tidak dikenal</string>
+    <string name="error_update_gone">Update yang didownload sudah tidak ada. Download lagi.</string>
+    <string name="error_save_update">Tidak dapat menyimpan update</string>
+    <string name="error_save_version">Tidak dapat menyimpan versi baru</string>
+    <string name="error_no_apk">Versi %1$s tidak memiliki APK untuk ponsel ini</string>
+    <string name="error_no_checksum">GitHub tidak memberikan checksum untuk update ini</string>
+    <string name="error_download_larger">Hasil download lebih besar dari seharusnya</string>
+    <string name="error_download_incomplete">Hasil download tidak lengkap</string>
+    <string name="error_download_checksum">Hasil download tidak cocok dengan checksum-nya</string>
+
+    <string name="discard_changes">Buang perubahan Anda?</string>
+    <string name="select_none">Batalkan semua pilihan</string>
+    <string name="move_up">Pindahkan ke atas</string>
+    <string name="move_down">Pindahkan ke bawah</string>
+    <string name="place_of">%1$s dari %2$s</string>
+    <string name="internal_storage">Penyimpanan internal</string>
+    <string name="just_now">baru saja</string>
+    <string name="untitled_item">Item %1$s</string>
+    <string name="list_separator">", "</string>
+</resources>

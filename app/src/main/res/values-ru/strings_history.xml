@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab -->
+    <string name="history_search">Поиск в истории</string>
+    <string name="history_downloaded">Скачано</string>
+    <string name="history_played">Воспроизведено</string>
+    <string name="history_all">Всё</string>
+    <string name="no_matches">Ничего не найдено.</string>
+    <string name="history_empty">Здесь пока пусто. В этом списке появится всё, что вы скачаете или включите.</string>
+    <string name="history_empty_downloaded">Здесь пока пусто. В этом списке появятся завершённые загрузки.</string>
+    <string name="history_empty_played">Здесь пока пусто. В этом списке появятся песни, которые вы включите.</string>
+    <string name="filter">Фильтр</string>
+    <string name="filter_on">Фильтр, включён</string>
+    <string name="filter_and_sort">Фильтр и сортировка</string>
+    <string name="reset">Сбросить</string>
+    <string name="filter_type">Тип</string>
+    <string name="filter_any_type">Любой</string>
+    <string name="sort_by">Сортировка</string>
+    <string name="sort_date">Дата</string>
+    <string name="sort_title">Название</string>
+    <string name="reverse_order">Обратный порядок</string>
+    <string name="filter_time">Время</string>
+    <string name="filter_any_time">Любое время</string>
+    <string name="filter_today">Сегодня</string>
+    <string name="filter_week">Последние 7 дней</string>
+    <string name="filter_month">Последние 30 дней</string>
+    <string name="filter_folder">Папка</string>
+    <string name="filter_any_folder">Любая</string>
+
+    <!-- Deleting -->
+    <string name="history_delete_file_text">Убрать только из истории или удалить и файл с устройства?</string>
+    <string name="history_delete_files_text">Убрать только из истории или удалить и файлы с устройства?</string>
+    <string name="history_only">Только из истории</string>
+    <string name="delete_file_button">Удалить файл</string>
+    <string name="delete_files_button">Удалить файлы</string>
+</resources>

@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The names of the notification channels, in Android's settings -->
+    <string name="channel_active">Süren indirmeler</string>
+    <string name="channel_started">Başlayan indirmeler</string>
+    <string name="channel_finished">Biten indirmeler</string>
+
+    <!-- What a download is doing -->
+    <string name="download_waiting">Bekliyor…</string>
+    <string name="progress_starting">Başlatılıyor…</string>
+    <string name="progress_reading">Sayfa okunuyor…</string>
+    <string name="progress_preparing">İndirme hazırlanıyor…</string>
+    <string name="progress_checking">Yeni öğeler denetleniyor…</string>
+    <string name="progress_downloading">İndiriliyor…</string>
+    <string name="progress_converting">Dönüştürülüyor…</string>
+    <string name="progress_saving">Kaydediliyor…</string>
+    <string name="progress_song">Şarkı %1$s/%2$s</string>
+    <string name="progress_video">Video %1$s/%2$s</string>
+    <string name="progress_speed">%1$s/sn</string>
+    <string name="progress_time_left">%1$s kaldı</string>
+    <string name="progress_under_a_minute_left">bir dakikadan az kaldı</string>
+    <string name="progress_minutes_left">yaklaşık %1$s dk kaldı</string>
+    <string name="progress_hours_left">yaklaşık %1$s sa %2$s dk kaldı</string>
+    <string name="copying_to">%1$s klasörüne kopyalanıyor…</string>
+    <string name="copying_to_place">%1$s klasörüne kopyalanıyor… %2$s/%3$s</string>
+    <string name="looking_for_lyrics">Şarkı sözleri aranıyor…</string>
+    <string name="looking_for_lyrics_place">Şarkı sözleri aranıyor… %1$s/%2$s</string>
+
+    <string name="downloading_percent">İndiriliyor… %%%1$s</string>
+
+    <!-- The card of a download, and the songs in its list -->
+    <string name="show_list">Listeyi göster</string>
+    <string name="hide_list">Listeyi gizle</string>
+    <string name="item_waiting">Bekliyor</string>
+    <string name="item_downloading">İndiriliyor</string>
+    <string name="item_skipped">Atlandı</string>
+    <string name="item_unavailable">Kullanılamıyor</string>
+    <string name="item_failed">Başarısız</string>
+    <string name="add_lyrics">Şarkı sözü ekle</string>
+    <string name="no_lyrics_found">Şarkı sözü bulunamadı</string>
+    <string name="none_found">Bulunamadı</string>
+    <string name="could_not_get_lyrics">Şarkı sözleri alınamadı</string>
+
+    <!-- How a download ended -->
+    <string name="saved">Kaydedildi</string>
+    <string name="saved_to">%1$s içine kaydedildi</string>
+    <plurals name="saved_files">
+        <item quantity="one">%1$s dosya kaydedildi</item>
+        <item quantity="other">%1$s dosya kaydedildi</item>
+    </plurals>
+    <string name="download_failed">İndirme başarısız oldu</string>
+    <string name="already_downloaded">Zaten indirilmiş</string>
+    <string name="already_in_archive">Zaten indirme arşivinizde</string>
+    <string name="already_in_this_folder">Zaten bu klasörde</string>
+    <string name="already_in">%1$s içinde zaten var</string>
+    <string name="already_in_some_failed">%1$s içinde zaten var, bazı öğeler başarısız oldu</string>
+    <string name="also_copied_to">%1$s içine kopyalandı</string>
+    <string name="could_not_copy_to">%1$s içine kopyalanamadı</string>
+    <string name="could_not_copy_some_to">%3$s içine %2$s öğeden %1$s tanesi kopyalanamadı</string>
+    <string name="some_items_skipped">bazı öğeler atlandı</string>
+    <plurals name="songs_unavailable">
+        <item quantity="one">%1$s öğe kullanılamıyor</item>
+        <item quantity="other">%1$s öğe kullanılamıyor</item>
+    </plurals>
+    <plurals name="songs_failed">
+        <item quantity="one">%1$s öğe başarısız</item>
+        <item quantity="other">%1$s öğe başarısız</item>
+    </plurals>
+    <plurals name="songs_failed_because">
+        <item quantity="one">%1$s öğe başarısız: %2$s</item>
+        <item quantity="other">%1$s öğe başarısız: %2$s</item>
+    </plurals>
+    <plurals name="songs_skipped">
+        <item quantity="one">%1$s öğe atlandı</item>
+        <item quantity="other">%1$s öğe atlandı</item>
+    </plurals>
+    <plurals name="songs_deleted">
+        <item quantity="one">%1$s öğe silindi</item>
+        <item quantity="other">%1$s öğe silindi</item>
+    </plurals>
+    <plurals name="songs_already_in_folder">
+        <item quantity="one">%1$s öğe zaten klasörde</item>
+        <item quantity="other">%1$s öğe zaten klasörde</item>
+    </plurals>
+    <string name="lyrics_none">şarkı sözü bulunamadı</string>
+    <string name="lyrics_failed">şarkı sözleri alınamadı</string>
+    <plurals name="songs_without_lyrics">
+        <item quantity="one">%1$s şarkının sözleri yok</item>
+        <item quantity="other">%1$s şarkının sözleri yok</item>
+    </plurals>
+    <plurals name="songs_lyrics_failed">
+        <item quantity="one">%1$s şarkının sözleri alınamadı</item>
+        <item quantity="other">%1$s şarkının sözleri alınamadı</item>
+    </plurals>
+
+    <!-- The notification for several downloads -->
+    <plurals name="downloads_running">
+        <item quantity="one">%1$s indirme</item>
+        <item quantity="other">%1$s indirme</item>
+    </plurals>
+    <plurals name="downloads_saved">
+        <item quantity="one">%1$s kaydedildi</item>
+        <item quantity="other">%1$s kaydedildi</item>
+    </plurals>
+    <plurals name="downloads_up_to_date">
+        <item quantity="one">%1$s güncel</item>
+        <item quantity="other">%1$s güncel</item>
+    </plurals>
+    <plurals name="downloads_already_there">
+        <item quantity="one">%1$s zaten indirilmiş</item>
+        <item quantity="other">%1$s zaten indirilmiş</item>
+    </plurals>
+    <plurals name="downloads_failed">
+        <item quantity="one">%1$s başarısız</item>
+        <item quantity="other">%1$s başarısız</item>
+    </plurals>
+
+    <!-- How the sync of a linked playlist ended -->
+    <string name="up_to_date">Güncel</string>
+    <plurals name="sync_new_songs">
+        <item quantity="one">%1$s yeni şarkı</item>
+        <item quantity="other">%1$s yeni şarkı</item>
+    </plurals>
+    <plurals name="sync_new_videos">
+        <item quantity="one">%1$s yeni video</item>
+        <item quantity="other">%1$s yeni video</item>
+    </plurals>
+    <string name="sync_no_new_songs">Yeni şarkı yok</string>
+    <string name="sync_no_new_videos">Yeni video yok</string>
+    <plurals name="sync_songs_failed">
+        <item quantity="one">%1$s şarkı başarısız: %2$s</item>
+        <item quantity="other">%1$s şarkı başarısız: %2$s</item>
+    </plurals>
+    <plurals name="sync_videos_failed">
+        <item quantity="one">%1$s video başarısız: %2$s</item>
+        <item quantity="other">%1$s video başarısız: %2$s</item>
+    </plurals>
+
+    <string name="error_prepare_deleted">Silinen şarkılar indirilmeye hazırlanamadı. Telefonunuzda boş depolama alanı olduğundan emin olup tekrar deneyin.</string>
+    <string name="error_no_media_info">Medya bilgisi alınamadı.</string>
+    <string name="error_saved_options">Bu oynatma listesinin kayıtlı seçenekleri okunamıyor. Listeyi yeniden bağlayın.</string>
+    <string name="error_storage_access">Glaida\'nın %1$s klasörüne kaydetmek için depolama erişimine ihtiyacı var. Klasörler sekmesinden izin verin.</string>
+    <string name="error_open_path">%1$s oluşturulamadı veya açılamadı</string>
+    <string name="error_no_longer_playlist">Bu bağlantı artık bir oynatma listesi değil.</string>
+    <string name="error_no_longer_linked">Bu oynatma listesi artık bir klasöre bağlı değil.</string>
+    <string name="error_mobile_data">Mobil veriyle indirme, Ayarlar\'da kapalı.</string>
+
+    <string name="preview_unavailable">Önizleme kullanılamıyor: %1$s</string>
+
+    <string name="lrclib_error">LRCLIB şu hatayla yanıt verdi: %1$s. Daha sonra tekrar deneyin.</string>
+    <string name="lrclib_no_answer">LRCLIB\'den yanıt alınamadı.</string>
+    <string name="lrclib_busy">LRCLIB çok fazla istek alıyor. %1$s sn sonra tekrar deneyin.</string>
+
+    <!-- The sheet with the options for a download -->
+    <string name="save_to">Kayıt yeri</string>
+    <string name="choose_folder_first">Önce bir klasör seçin</string>
+    <string name="choose_songs_first">Önce şarkı seçin</string>
+    <string name="choose_videos_first">Önce video seçin</string>
+    <string name="download_to">%1$s klasörüne indir</string>
+    <string name="download_to_folders">%1$s klasöre indir</string>
+    <string name="checking_folder">%1$s klasörü denetleniyor…</string>
+    <string name="checking_folders">%1$s klasör denetleniyor…</string>
+    <string name="keep_linked_to">%1$s klasörüne bağlı tut</string>
+    <string name="keep_linked_to_folders">%1$s klasöre bağlı tut</string>
+    <string name="keep_linked_text">Senkronizasyon, sonradan eklenen şarkıları indirir</string>
+    <!-- Why a playlist can't be linked to a folder -->
+    <string name="link_whole_playlist">Yalnızca oynatma listesinin tamamı bağlanabilir</string>
+    <string name="link_no_playlist">Oynatma listesi olmadığı için bağlanamaz</string>
+    <string name="link_mix">YouTube Mix listeleri bağlanamaz</string>
+    <string name="link_private_mode">Gizli modda bağlanamaz</string>
+    <string name="link_impossible">Bu oynatma listesi bağlanamaz</string>
+    <string name="looking_up_link">Bağlantı inceleniyor…</string>
+    <string name="looking_up">İnceleniyor…</string>
+    <string name="lrclib_has_lyrics">LRCLIB\'de bu şarkının sözleri var</string>
+    <string name="no_lyrics_for_song">Bu şarkının sözleri bulunamadı</string>
+    <string name="could_not_check_for_lyrics">Şarkı sözleri denetlenemedi</string>
+    <string name="saved_commands">Kayıtlı komutlar</string>
+    <string name="choose">Seç</string>
+    <string name="download_part">Yalnızca bir kısmını indir</string>
+    <string name="part_from">Başlangıç</string>
+    <string name="part_to">Bitiş</string>
+    <plurals name="items">
+        <item quantity="one">%1$s öğe</item>
+        <item quantity="other">%1$s öğe</item>
+    </plurals>
+    <string name="cut_out_sponsors">Sponsorları kes (SponsorBlock)</string>
+    <string name="get_lyrics_lrclib">Şarkı sözlerini al (LRCLIB)</string>
+    <string name="quality_kbps">Kalite (kbps)</string>
+    <string name="quality_best">En iyi</string>
+
+    <!-- Choosing the songs of a playlist -->
+    <string name="songs">Şarkılar</string>
+    <string name="videos">Videolar</string>
+    <string name="choose_songs">Şarkı seç</string>
+    <string name="choose_videos">Video seç</string>
+    <string name="search_in">%1$s içinde ara</string>
+    <string name="songs_stay_chosen">Daha önce seçtiğiniz şarkılar seçili kalır.</string>
+    <string name="videos_stay_chosen">Daha önce seçtiğiniz videolar seçili kalır.</string>
+    <string name="keep_choosing">Seçmeye devam et</string>
+    <string name="select_this">Bunu seç</string>
+    <string name="select_these">Bu %1$s öğeyi seç</string>
+    <string name="close_list">Listeyi kapat</string>
+    <string name="has_lyrics">Şarkı sözleri var</string>
+    <string name="checking_lyrics">şarkı sözleri denetleniyor %1$s/%2$s</string>
+    <string name="could_not_check_lyrics">şarkı sözleri denetlenemedi</string>
+    <string name="none_with_lyrics">hiçbirinin sözleri yok</string>
+    <plurals name="songs_with_lyrics">
+        <item quantity="one">%1$s şarkının sözleri var</item>
+        <item quantity="other">%1$s şarkının sözleri var</item>
+    </plurals>
+    <plurals name="songs_not_checked">
+        <item quantity="one">%1$s şarkı denetlenmedi</item>
+        <item quantity="other">%1$s şarkı denetlenmedi</item>
+    </plurals>
+
+    <!-- Songs that look like files in the folder -->
+    <string name="already_in_folder">Zaten %1$s klasöründe mi?</string>
+    <plurals name="songs_already_there">
+        <item quantity="one">%1$s şarkı zaten orada.</item>
+        <item quantity="other">%1$s şarkı zaten orada.</item>
+    </plurals>
+    <string name="similar_songs_text">Bunlar sizde olan şarkılara benziyor. Farklı olanların işaretini kaldırırsanız indirilirler.</string>
+    <string name="similar_file">Dosya: %1$s</string>
+
+    <!-- What a download will save -->
+    <string name="size_about">yaklaşık %1$s</string>
+    <plurals name="audio_tracks">
+        <item quantity="one">%1$s ses parçası</item>
+        <item quantity="other">%1$s ses parçası</item>
+    </plurals>
+    <string name="video_sound">ses</string>
+    <string name="with_sound">sesli</string>
+    <string name="converted_from">kaynak: %1$s</string>
+    <string name="quality_custom">Özel biçiminize veya sıralamanıza göre</string>
+    <string name="quality_suggested">Var olanın en iyisi</string>
+    <string name="suggested">Önerilen</string>
+    <string name="sound">Ses</string>
+    <string name="video_has_sound">Seçilen videonun kendi sesi var</string>
+    <string name="video_surround_text">Videoda çevresel ses varsa o kaydedilir</string>
+    <string name="surround">Çevresel ses</string>
+    <string name="stable_volume">Sabit ses</string>
+</resources>

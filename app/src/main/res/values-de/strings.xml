@@ -103,4 +103,5 @@
     <string name="internal_storage">Interner Speicher</string>
     <string name="just_now">gerade eben</string>
     <string name="untitled_item">Eintrag %1$s</string>
+    <string name="list_separator">", "</string>
 </resources>
