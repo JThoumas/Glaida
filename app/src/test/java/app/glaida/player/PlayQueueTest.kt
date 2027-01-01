@@ -14,6 +14,13 @@ class PlayQueueTest {
         return (c.before + current.slice(c.keep) + c.after) to (c.before.size + index - c.keep.first)
     }
 
+    @Test fun `the tapped song starts, also if others are gone`() {
+        val there = listOf(true, false, false, true, true, false)
+        assertEquals(listOf(0, 1, 1, 1, 2, 2), there.indices.map { PlayQueue.startAmong(there, it) })
+        assertEquals(0, PlayQueue.startAmong(listOf(false, false), 1))
+        assertEquals(0, PlayQueue.startAmong(emptyList(), 0))
+    }
+
     @Test fun `all folders follow each other in order, each file once`() {
         assertEquals(listOf("a1", "b1", "b2"), PlayQueue.allFolders(listOf(listOf("a1", "b1"), emptyList(), listOf("b1", "b2"))))
     }

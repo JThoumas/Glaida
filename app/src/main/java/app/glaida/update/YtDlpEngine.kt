@@ -74,9 +74,12 @@ object YtDlpEngine {
 
     private fun precompiler(ctx: Context) = Precompiler(python(ctx), "${BuildConfig.VERSION_CODE}")
 
+    /** Where youtubedl-android unpacks Python. */
+    internal fun pythonHome(ctx: Context) = File(ctx.noBackupFilesDir, "${YoutubeDL.baseName}/packages/python/usr")
+
     /** The same Python as youtubedl-android uses. It's there once the app is ready. */
     internal fun python(ctx: Context): Python {
-        val home = File(ctx.noBackupFilesDir, "${YoutubeDL.baseName}/packages/python/usr")
+        val home = pythonHome(ctx)
         val env = mapOf("LD_LIBRARY_PATH" to "$home/lib", "PYTHONHOME" to "$home", "HOME" to "$home", "TMPDIR" to ctx.cacheDir.path)
         return Python("${ctx.applicationInfo.nativeLibraryDir}/libpython.so", env)
     }

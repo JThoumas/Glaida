@@ -3,9 +3,9 @@ package app.glaida.download
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.system.Os
 import app.glaida.data.P
 import app.glaida.data.Settings
+import app.glaida.update.YtDlpEngine
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.File
 
@@ -50,9 +50,19 @@ internal val OPENSSL_CONF = """
     Groups = X25519:P-256:X448:P-521:P-384:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192
 """.trimIndent() + "\n"
 
-/** Makes yt-dlp's Python read [OPENSSL_CONF]. Call it before the first run: child processes inherit the app's environment. */
-fun configureOpenSsl(ctx: Context) {
-    val conf = File(ctx.noBackupFilesDir, "openssl.cnf")
+/** Makes yt-dlp's Python read [OPENSSL_CONF]. Call it once Python is unpacked and before the first run. */
+fun configureOpenSsl(ctx: Context) = configureOpenSsl(YtDlpEngine.pythonHome(ctx), File(ctx.noBackupFilesDir, "openssl.cnf"))
+
+/**
+ * Python runs a file with this name whenever it starts, before anything loads OpenSSL. Setting the variable in the app
+ * isn't enough: up to Android 12, programs that an app starts get a copy of the environment from before that.
+ */
+internal fun configureOpenSsl(pythonHome: File, conf: File) {
     conf.writeText(OPENSSL_CONF)
-    Os.setenv("OPENSSL_CONF", conf.absolutePath, true)
+    val versions = File(pythonHome, "lib").listFiles { f -> f.name.startsWith("python3") && f.isDirectory }.orEmpty()
+    check(versions.isNotEmpty()) { "No Python in $pythonHome" }
+    for (dir in versions) {
+        val packages = File(dir, "site-packages").also { it.mkdirs() }
+        File(packages, "sitecustomize.py").writeText("import os\nos.environ['OPENSSL_CONF'] = '${conf.absolutePath}'\n")
+    }
 }

@@ -175,7 +175,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     fun seekTo(ms: Long) { controller?.seekTo(ms) }
     fun toggleShuffle() { controller?.run { shuffleModeEnabled = !shuffleModeEnabled } }
 
-    /** A file that can't be played stops the player until it's prepared again, also for the songs after it. */
+    /** After an error the player does nothing until it's prepared again. [BrokenSongs] does that only if there's a song to go on with. */
     private fun MediaController.recover() { if (playbackState == Player.STATE_IDLE) prepare() }
 
     /** Media3 only lets controllers read the phone's volume, not set it. */

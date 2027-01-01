@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
@@ -23,9 +24,11 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import app.glaida.GlaidaApp
 import app.glaida.MainActivity
+import app.glaida.R
 import app.glaida.data.MediaFiles
 import app.glaida.data.MediaInfo
 import app.glaida.data.P
+import app.glaida.data.UiText
 import app.glaida.player.eq.EqAudioProcessor
 import app.glaida.player.eq.EqRenderersFactory
 import app.glaida.player.eq.EqSetup
@@ -112,6 +115,8 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
+        player.addListener(BrokenSongs(player, ::tellBroken))
+
         val queue = QueueEditor(player)
         scope.launch { app.movedFiles.collect(queue::moved) }
         scope.launch { app.changedFiles.collect(queue::changed) }
@@ -124,8 +129,17 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, player)
             .setSessionActivity(open)
             .setBitmapLoader(CoverLoader(this))
-            .setCallback(Callback(packageName, queue, fileChecks, ContextCompat.getMainExecutor(this)))
+            .setCallback(Callback(packageName, queue, fileChecks, ContextCompat.getMainExecutor(this), ::tellBroken))
             .build()
+    }
+
+    private var toast: Toast? = null
+
+    /** Several can follow each other at once, so a new one takes the place of the last. */
+    private fun tellBroken(song: MediaItem) {
+        val title = song.mediaMetadata.title ?: MediaFiles.baseName(File(song.mediaId).name)
+        toast?.cancel()
+        toast = Toast.makeText(this, UiText(R.string.could_not_open, title.toString()).text(this), Toast.LENGTH_SHORT).also { it.show() }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -151,6 +165,7 @@ class PlaybackService : MediaSessionService() {
      */
     private class Callback(
         private val ownPackage: String, private val queue: QueueEditor, private val fileChecks: Executor, private val main: Executor,
+        private val tellBroken: (MediaItem) -> Unit,
     ) : MediaSession.Callback {
         /** Repeating is set by the saved [PlayMode] alone, or the player's repeat button would show the wrong mode. */
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
@@ -202,6 +217,20 @@ class PlaybackService : MediaSessionService() {
             if (controller.packageName != ownPackage) return Futures.immediateFuture(mutableListOf())
             return Futures.submit<MutableList<MediaItem>>({
                 mediaItems.mapNotNull(::playable).toMutableList()
+            }, fileChecks)
+        }
+
+        /** Checks the files like [onAddMediaItems] does. Those that are dropped must not change which song starts. */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            if (controller.packageName != ownPackage || startIndex == C.INDEX_UNSET) {
+                return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+            }
+            return Futures.submit<MediaSession.MediaItemsWithStartPosition>({
+                val found = mediaItems.map(::playable)
+                if (found.getOrNull(startIndex) == null) mediaItems.getOrNull(startIndex)?.let { main.execute { tellBroken(it) } }
+                MediaSession.MediaItemsWithStartPosition(found.filterNotNull(), PlayQueue.startAmong(found.map { it != null }, startIndex), startPositionMs)
             }, fileChecks)
         }
     }

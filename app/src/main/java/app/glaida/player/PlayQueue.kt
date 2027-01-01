@@ -8,6 +8,13 @@ object PlayQueue {
     fun allFolders(folders: List<List<String>>): List<String> = folders.flatten().distinct()
 
     /**
+     * Where to start once the songs that aren't [there] are left out: still at the song at [start], or if that one is gone
+     * too, at the next one that's left.
+     */
+    fun startAmong(there: List<Boolean>, start: Int): Int =
+        there.take(start).count { it }.coerceAtMost((there.count { it } - 1).coerceAtLeast(0))
+
+    /**
      * How to turn a queue into another one around the current song: drop everything outside [keep], then add [before]
      * in front of what's left and [after] behind it.
      */
