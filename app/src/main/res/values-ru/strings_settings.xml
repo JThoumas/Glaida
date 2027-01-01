@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The permission to save files -->
+    <string name="storage_access">Доступ к хранилищу</string>
+    <string name="all_files_access">Доступ ко всем файлам</string>
+    <string name="storage_access_required">Нужен доступ к хранилищу</string>
+    <string name="all_files_access_required">Нужен доступ ко всем файлам</string>
+    <string name="storage_access_why">Glaida нужен доступ к хранилищу, чтобы сохранять загрузки в выбранные вами папки.</string>
+    <string name="all_files_access_why">Glaida нужен доступ ко всем файлам, чтобы сохранять загрузки в выбранные вами папки.</string>
+    <string name="storage_access_others_optional">Доступ к хранилищу обязателен. Остальные разрешения — по желанию.</string>
+    <string name="all_files_access_others_optional">Доступ ко всем файлам обязателен. Остальные разрешения — по желанию.</string>
+
+    <!-- The first start -->
+    <string name="welcome">Добро пожаловать в Glaida</string>
+    <string name="welcome_text">Скачивайте аудио и видео прямо в те папки, которые просматривает ваш плеер. Место для каждой загрузки можно выбрать сразу, не копаясь в настройках.</string>
+    <string name="permissions">Разрешения</string>
+    <string name="permission_storage_text">Нужен, чтобы сохранять загрузки в выбранные вами папки.</string>
+    <string name="permission_notifications">Уведомления</string>
+    <string name="permission_notifications_text">Показывают ход скачивания и завершённые загрузки.</string>
+    <string name="permission_battery">Оптимизация батареи</string>
+    <string name="permission_battery_text">Загрузки продолжаются, когда приложение свёрнуто.</string>
+    <string name="permission_allow">Разрешить</string>
+    <string name="starter_folders">Папки для загрузок</string>
+    <string name="starter_folders_text">Выберите, какие папки создать. Добавить или изменить их можно позже на вкладке «Папки».</string>
+    <string name="own_folders_text">Уже храните где-то песни или видео? Добавьте эти папки, чтобы скачивать и в них. Этот шаг необязателен.</string>
+    <string name="add_a_folder">Добавить папку</string>
+    <string name="pick_other_folder">Выберите папку во внутренней памяти или на SD-карте</string>
+    <string name="folder_for_anything">Всё</string>
+    <string name="continue_button">Далее</string>
+    <string name="get_started">Начать</string>
+    <string name="skip_and_get_started">Пропустить и начать</string>
+
+    <!-- The pages in Settings -->
+    <string name="page_general">Общие</string>
+    <string name="page_general_text">Папки по умолчанию · Мобильный интернет · Главная</string>
+    <string name="page_format">Формат и качество</string>
+    <string name="page_names">Имена файлов и подпапки</string>
+    <string name="page_storage">Управление хранилищем</string>
+    <string name="page_storage_text">Занятое место · Кеш</string>
+    <string name="page_subtitles">Субтитры</string>
+    <string name="page_network">Сеть</string>
+    <string name="page_network_text">Лимит скорости · Прокси · Вход</string>
+    <string name="page_commands">Свои команды</string>
+    <string name="page_ytdlp">Обновления yt-dlp</string>
+    <string name="page_ytdlp_text">Чтобы загрузки работали, когда сайты меняются</string>
+    <string name="page_app_updates">Обновления приложения</string>
+    <string name="page_equalizer">Эквалайзер</string>
+    <string name="page_player">Плеер</string>
+    <string name="page_appearance">Оформление</string>
+    <string name="page_appearance_text">Тема · Язык</string>
+    <string name="page_about">О приложении</string>
+    <string name="page_licenses">Лицензии</string>
+
+    <!-- General -->
+    <string name="group_downloading">Скачивание</string>
+    <string name="options_before_downloading">Показывать параметры перед скачиванием</string>
+    <string name="default_download_type">Тип загрузки по умолчанию</string>
+    <string name="whole_playlists">Скачивать плейлисты целиком</string>
+    <string name="skip_preview">Без предпросмотра ссылок</string>
+    <string name="skip_preview_text">Быстрее, но без названия и параметров плейлиста</string>
+    <string name="over_mobile_data">Скачивать через мобильный интернет</string>
+    <string name="download_notifications">Уведомления о загрузках</string>
+    <string name="private_mode">Приватный режим</string>
+    <string name="private_mode_text">Отключает историю и проверку на повторы</string>
+    <string name="default_folders">Папки по умолчанию</string>
+    <string name="default_audio_folder">Папка для аудио по умолчанию</string>
+    <string name="default_video_folder">Папка для видео по умолчанию</string>
+    <string name="last_used_folder">Последняя использованная папка</string>
+    <string name="no_audio_folders">Папок для аудио пока нет. Добавьте их на вкладке «Папки».</string>
+    <string name="no_video_folders">Папок для видео пока нет. Добавьте их на вкладке «Папки».</string>
+    <string name="home_and_navigation">Главная и навигация</string>
+    <string name="linked_playlists_on_home">Привязанные плейлисты на главной</string>
+    <string name="recent_on_home">Недавно скачанное на главной</string>
+    <string name="navigation_bar_in_folders">Показывать панель навигации в папках</string>
+    <string name="avoid_duplicates">Защита от повторов</string>
+    <string name="skip_downloaded">Пропускать уже скачанное</string>
+    <string name="skip_downloaded_text">В том числе удалённые вами файлы</string>
+    <string name="remembered_downloads">Запомненные загрузки</string>
+    <string name="remembered_none">Нет</string>
+    <plurals name="clear_remembered">
+        <item quantity="one">Очистить запомненные загрузки (%1$s)? После этого их можно будет скачать снова.</item>
+        <item quantity="few">Очистить запомненные загрузки (%1$s)? После этого их можно будет скачать снова.</item>
+        <item quantity="many">Очистить запомненные загрузки (%1$s)? После этого их можно будет скачать снова.</item>
+        <item quantity="other">Очистить запомненные загрузки (%1$s)? После этого их можно будет скачать снова.</item>
+    </plurals>
+    <string name="covers_and_tags">Обложки и теги</string>
+    <string name="save_cover_file">Сохранять обложку отдельным файлом</string>
+    <string name="add_cover">Добавлять обложку в файл</string>
+    <string name="square_covers">Квадратные обложки для аудио</string>
+    <string name="add_tags">Добавлять в файл название, исполнителя и альбом</string>
+    <string name="get_lyrics">Скачивать тексты песен для аудио</string>
+    <string name="get_lyrics_text">Ищет каждую песню на lrclib.net</string>
+
+    <!-- Format and quality -->
+    <string name="video_priority">Приоритет для видео</string>
+    <string name="priority_compatibility">Совместимость (MP4, H.264)</string>
+    <string name="priority_compatibility_text">Обычно не выше 1080p</string>
+    <string name="priority_quality">Лучшее качество</string>
+    <string name="maximum_resolution">Максимальное разрешение</string>
+    <string name="resolution_best">Лучшее доступное</string>
+    <string name="resolution_lowest">Самое низкое</string>
+    <string name="allow_av1">Разрешить видео AV1</string>
+    <string name="allow_av1_text">На старых телефонах может воспроизводиться рывками</string>
+    <string name="save_as_mkv">Сохранять видео в MKV</string>
+    <string name="keep_audio_tracks">Сохранять все аудиодорожки</string>
+    <string name="keep_audio_tracks_text">Увеличивает размер файлов</string>
+    <string name="preferred_format">Предпочитаемый формат</string>
+    <string name="format_best">Лучший доступный</string>
+    <string name="convert_to">Преобразовать в</string>
+    <string name="quality">Качество</string>
+    <string name="quality_original">Исходное</string>
+    <string name="group_advanced">Дополнительно</string>
+    <string name="format_sorting">Своя сортировка форматов</string>
+    <string name="format_sorting_text">Заменяет приоритет для видео</string>
+    <string name="sorting_rule">Правило сортировки</string>
+    <string name="custom_format">Своё выражение формата</string>
+    <string name="custom_format_text">Заменяет формат и разрешение</string>
+    <string name="format_expression">Выражение формата</string>
+    <string name="skip_larger_files">Пропускать файлы больше</string>
+
+    <!-- File names and subfolders -->
+    <string name="group_file_names">Имена файлов</string>
+    <string name="file_name">Имя файла</string>
+    <string name="file_name_title">Название</string>
+    <string name="file_name_title_id">Название [ID]</string>
+    <string name="file_name_custom">Своё…</string>
+    <string name="custom_file_name">Своё имя файла</string>
+    <string name="custom_file_name_text">Поля yt-dlp, например %1$s. Без расширения.</string>
+    <string name="restrict_file_names">Заменять пробелы и специальные символы</string>
+    <string name="number_playlist_files">Нумеровать файлы плейлистов</string>
+    <string name="group_subfolders">Подпапки</string>
+    <string name="subfolder_per_site">Подпапка для каждого сайта</string>
+    <string name="subfolder_per_playlist">Подпапка для каждого плейлиста</string>
+    <string name="subfolder_per_playlist_text">Настраивается для каждой папки на вкладке «Папки»</string>
+
+    <!-- Storage management -->
+    <string name="use_songs">Песни</string>
+    <string name="use_videos">Видео</string>
+    <string name="use_engine">Приложение и модуль загрузки</string>
+    <string name="use_covers">Обложки и формы волны</string>
+    <string name="use_covers_text">При необходимости создаются снова</string>
+    <string name="use_pictures">Изображения из интернета</string>
+    <string name="use_pictures_text">При необходимости загружаются снова</string>
+    <string name="use_engine_cache">Кеш модуля загрузки</string>
+    <string name="use_engine_cache_text">Ускоряет скачивание с YouTube</string>
+    <string name="use_unfinished">Незавершённые загрузки</string>
+    <string name="use_unfinished_text">Позволяют продолжить прерванные загрузки</string>
+    <string name="use_update">Обновление приложения</string>
+    <string name="use_update_text">Скачанная новая версия</string>
+    <string name="use_app_data">Данные приложения</string>
+    <string name="free_on_this_phone">Свободно на телефоне: %1$s</string>
+    <string name="measuring">Подсчёт…</string>
+    <string name="folders_need_access">Нужен, чтобы узнать размер ваших папок</string>
+    <string name="no_folders_yet">Папок пока нет</string>
+    <string name="add_in_folders_tab">Добавьте папку на вкладке «Папки»</string>
+    <string name="caches">Кеш</string>
+    <string name="all_caches">Весь кеш</string>
+    <string name="except_in_use">Кроме используемого</string>
+    <string name="in_use_while_downloading">Используется во время скачивания</string>
+    <string name="clear_size">Очистить (%1$s)</string>
+    <string name="not_all_cleared">Не всё удалось очистить</string>
+    <string name="open_app_storage">Открыть хранилище приложения в Android</string>
+    <string name="open_app_storage_text">Удаление данных там сотрёт также настройки и историю</string>
+    <string name="clear_unfinished">Очистить незавершённые загрузки?</string>
+    <string name="clear_all_caches">Очистить весь кеш?</string>
+    <string name="clear_caches_text">Ваши песни и видео останутся.</string>
+    <string name="clear_unfinished_text">Прерванные и отменённые загрузки при повторе начнутся сначала. Ваши песни и видео останутся.</string>
+
+    <!-- Subtitles -->
+    <string name="download_subtitles">Скачивать субтитры</string>
+    <string name="add_subtitles">Добавлять в видеофайл</string>
+    <string name="keep_subtitle_file">Сохранять и файл субтитров</string>
+    <string name="subtitle_languages">Языки</string>
+    <string name="subtitles_english">Английский</string>
+    <string name="subtitles_english_original">Английский и язык оригинала</string>
+    <string name="auto_generated_subtitles">Автоматически созданные субтитры</string>
+    <string name="auto_translated_subtitles">Автоматически переведённые субтитры</string>
+
+    <!-- SponsorBlock -->
+    <string name="use_sponsorblock">Использовать SponsorBlock</string>
+    <string name="use_sponsorblock_text">Ищет каждое видео на sponsor.ajay.app</string>
+    <string name="segments">Фрагменты</string>
+    <string name="segment_sponsor">Реклама спонсора</string>
+    <string name="segment_intro">Заставка</string>
+    <string name="segment_credits">Титры</string>
+    <string name="segment_self_promotion">Самореклама</string>
+    <string name="segment_reminders">Просьбы поставить лайк и подписаться</string>
+    <string name="segment_preview">Анонс или краткий пересказ</string>
+    <string name="segment_filler">Отступления и шутки</string>
+    <string name="segment_non_music">Части клипов без музыки</string>
+    <string name="segment_keep">Оставить</string>
+    <string name="segment_mark">Отметить как главу</string>
+    <string name="segment_cut">Вырезать</string>
+
+    <!-- Network -->
+    <string name="group_connection">Подключение</string>
+    <string name="proxy">Прокси</string>
+    <string name="proxy_address">Адрес прокси</string>
+    <string name="ipv4_only">Использовать только IPv4</string>
+    <string name="ipv4_only_text">Попробуйте, если сайт не загружается</string>
+    <string name="other_browser">Представляться другим браузером</string>
+    <string name="user_agent">User agent</string>
+    <string name="group_download_speed">Скорость скачивания</string>
+    <string name="speed_limit">Лимит скорости</string>
+    <string name="speed_limit_custom">Свой…</string>
+    <string name="custom_speed_limit">Свой лимит скорости</string>
+    <string name="kb_per_second">КБ/с</string>
+    <string name="connections">Соединений на загрузку</string>
+    <string name="connections_unused">Не используется с aria2c</string>
+    <string name="use_aria2c">Скачивать с помощью aria2c</string>
+    <string name="use_aria2c_text">Может быть быстрее для больших файлов</string>
+    <string name="group_account">Аккаунт</string>
+    <string name="use_account">Скачивать с вашим аккаунтом</string>
+    <string name="use_account_text">Для видео с возрастным ограничением и видео только для спонсоров канала</string>
+    <string name="sign_in">Войти</string>
+    <string name="cookies_saved">Файлы cookie сохранены</string>
+    <string name="not_signed_in">Вход не выполнен</string>
+    <plurals name="saved_cookies">
+        <item quantity="one">Сохранён %1$s файл cookie</item>
+        <item quantity="few">Сохранено %1$s файла cookie</item>
+        <item quantity="many">Сохранено %1$s файлов cookie</item>
+        <item quantity="other">Сохранено %1$s файла cookie</item>
+    </plurals>
+    <string name="finish_signing_in">Сначала завершите вход</string>
+
+    <!-- Custom commands -->
+    <string name="no_commands">Команд пока нет</string>
+    <string name="no_commands_text">Сохранённые команды появляются в разделе «Команда» при скачивании</string>
+    <string name="add_command">Добавить команду</string>
+    <string name="new_command">Новая команда</string>
+    <string name="edit_command">Изменить команду</string>
+    <string name="command_name">Название</string>
+    <string name="command_arguments">Аргументы yt-dlp</string>
+
+    <!-- Updates of yt-dlp and of Glaida -->
+    <string name="group_installed">Установлено</string>
+    <string name="version">Версия</string>
+    <string name="version_number">Версия %1$s</string>
+    <string name="version_unknown">неизвестно</string>
+    <string name="last_updated">Последнее обновление</string>
+    <string name="never_updated">Никогда</string>
+    <string name="update_now">Обновить сейчас</string>
+    <string name="group_automatic_updates">Автоматические обновления</string>
+    <string name="update_automatically">Обновлять автоматически</string>
+    <string name="update_automatically_text">В том числе через мобильный интернет</string>
+    <string name="update_channel">Канал обновлений</string>
+    <string name="channel_stable">Стабильный</string>
+    <string name="channel_nightly">Nightly (самые свежие исправления)</string>
+    <string name="channel_master">Master (меньше всего проверен)</string>
+    <string name="how_often_to_check">Как часто проверять</string>
+    <string name="check_daily">Ежедневно</string>
+    <string name="check_weekly">Еженедельно</string>
+    <string name="check_monthly">Ежемесячно</string>
+    <string name="installed_version">Установленная версия</string>
+    <string name="new_versions">Новые версии</string>
+    <string name="app_update_auto">Скачивать по Wi-Fi или мобильному интернету</string>
+    <string name="app_update_wifi">Скачивать только по Wi-Fi</string>
+    <string name="app_update_tell">Только сообщать</string>
+    <string name="app_update_off">Не проверять</string>
+    <string name="check_for_updates">Проверить обновления</string>
+    <string name="never_checked">Ещё не проверялось</string>
+    <string name="last_checked_ago">Последняя проверка: %1$s</string>
+    <string name="update_available">Доступна версия Glaida %1$s</string>
+    <string name="update_when_finished">Установить её можно будет, когда завершатся загрузки.</string>
+    <string name="update_closes_app">При установке Glaida закроется, а воспроизведение остановится.</string>
+    <string name="install">Установить</string>
+
+    <!-- Player -->
+    <string name="player_style">Стиль</string>
+    <string name="player_modern">Современный</string>
+    <string name="player_classic">Классический</string>
+    <string name="player_size">Размер</string>
+    <string name="player_full_screen">На весь экран</string>
+    <string name="player_sheet">Панель</string>
+    <string name="player_background">Фон</string>
+    <string name="background_gradient">Градиент из обложки</string>
+    <string name="background_solid">Цвет темы</string>
+    <string name="background_black">Чёрный</string>
+    <string name="cover_colors">Подбирать цвета под обложку</string>
+    <string name="volume_slider">Показывать регулятор громкости</string>
+    <string name="player_lyrics_text">Проведите вверх в плеере, чтобы увидеть его</string>
+
+    <!-- Appearance -->
+    <string name="theme">Тема</string>
+    <string name="dark_mode">Тёмная тема</string>
+    <string name="same_as_system">Как в системе</string>
+    <string name="black_background">Чёрный фон в тёмной теме</string>
+    <string name="high_contrast">Высокая контрастность</string>
+    <string name="unused_with_wallpaper">Не действует с цветами обоев</string>
+    <string name="color">Цвет</string>
+    <string name="wallpaper_colors">Использовать цвета обоев</string>
+    <string name="needs_android_12">Нужен Android 12</string>
+    <string name="color_style">Стиль цветов</string>
+    <string name="color_soft">Мягкий</string>
+    <string name="color_vibrant">Насыщенный</string>
+    <string name="color_colorful">Красочный</string>
+    <string name="color_neutral">Нейтральный</string>
+    <string name="color_monochrome">Монохромный</string>
+    <string name="accent_color">Акцентный цвет</string>
+    <string name="language">Язык</string>
+    <string name="app_language">Язык приложения</string>
+
+    <!-- About -->
+    <string name="about_uses">Использует</string>
+    <string name="responsible_use">Ответственное использование</string>
+    <string name="responsible_use_text">Скачивайте только то, что имеете право сохранять.</string>
+    <string name="license">Лицензия</string>
+    <string name="license_text">Свободная программа на условиях GNU General Public License, только версии 3. Вы можете распространять и изменять её на условиях этой лицензии. Без каких-либо гарантий.</string>
+    <string name="open_source_licenses">Лицензии открытого ПО</string>
+    <string name="source_code">Исходный код</string>
+    <string name="third_party_notices">Уведомления о стороннем ПО</string>
+    <string name="license_texts">Тексты лицензий</string>
+</resources>

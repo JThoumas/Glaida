@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab -->
+    <string name="history_search">Cerca nella cronologia</string>
+    <string name="history_downloaded">Scaricati</string>
+    <string name="history_played">Riprodotti</string>
+    <string name="history_all">Tutti</string>
+    <string name="no_matches">Nessun risultato.</string>
+    <string name="history_empty">Ancora niente qui. Ciò che scarichi o riproduci appare in questo elenco.</string>
+    <string name="history_empty_downloaded">Ancora niente qui. I download completati appaiono in questo elenco.</string>
+    <string name="history_empty_played">Ancora niente qui. I brani che riproduci appaiono in questo elenco.</string>
+    <!-- Filters -->
+    <string name="filter">Filtro</string>
+    <string name="filter_on">Filtro, attivo</string>
+    <string name="filter_and_sort">Filtra e ordina</string>
+    <string name="reset">Reimposta</string>
+    <string name="filter_type">Tipo</string>
+    <string name="filter_any_type">Tutti</string>
+    <string name="sort_by">Ordina per</string>
+    <string name="sort_date">Data</string>
+    <string name="sort_title">Titolo</string>
+    <string name="reverse_order">Inverti ordine</string>
+    <string name="filter_time">Periodo</string>
+    <string name="filter_any_time">Qualsiasi data</string>
+    <string name="filter_today">Oggi</string>
+    <string name="filter_week">Ultimi 7 giorni</string>
+    <string name="filter_month">Ultimi 30 giorni</string>
+    <string name="filter_folder">Cartella</string>
+    <string name="filter_any_folder">Tutte</string>
+    <!-- Deleting -->
+    <string name="history_delete_file_text">Vuoi rimuovere l\'elemento solo dalla cronologia o eliminare anche il file dal dispositivo?</string>
+    <string name="history_delete_files_text">Vuoi rimuovere gli elementi solo dalla cronologia o eliminare anche i file dal dispositivo?</string>
+    <string name="history_only">Solo cronologia</string>
+    <string name="delete_file_button">Elimina file</string>
+    <string name="delete_files_button">Elimina file</string>
+</resources>

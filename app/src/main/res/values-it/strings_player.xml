@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What happens when a song ends -->
+    <string name="play_song_once">Riproduci il brano, poi interrompi</string>
+    <string name="play_folder_once">Riproduci la cartella, poi interrompi</string>
+    <string name="play_all_once">Riproduci tutte le cartelle, poi interrompi</string>
+    <string name="repeat_song">Ripeti il brano</string>
+    <string name="repeat_folder">Ripeti la cartella</string>
+    <string name="repeat_all">Ripeti tutte le cartelle</string>
+
+    <string name="now_playing">In riproduzione</string>
+    <string name="plays_next">Verrà riprodotto dopo questo</string>
+    <string name="added_to_queue">Aggiunto alla coda</string>
+    <plurals name="songs_play_next">
+        <item quantity="one">%1$s brano verrà riprodotto dopo questo</item>
+        <item quantity="many">%1$s di brani verranno riprodotti dopo questo</item>
+        <item quantity="other">%1$s brani verranno riprodotti dopo questo</item>
+    </plurals>
+    <plurals name="added_songs_to_queue">
+        <item quantity="one">%1$s brano aggiunto alla coda</item>
+        <item quantity="many">%1$s di brani aggiunti alla coda</item>
+        <item quantity="other">%1$s brani aggiunti alla coda</item>
+    </plurals>
+    <string name="file_gone">File spostato o eliminato</string>
+
+    <!-- The buttons and bars of the player -->
+    <string name="player_play">Riproduci</string>
+    <string name="player_pause">Pausa</string>
+    <string name="player_previous">Precedente</string>
+    <string name="player_next">Successivo</string>
+    <string name="player_shuffle">Riproduzione casuale</string>
+    <string name="repeat_mode">Modalità di ripetizione</string>
+    <string name="song_position">Posizione nel brano</string>
+    <string name="volume">Volume</string>
+    <string name="open_player">Apri player</string>
+    <string name="close_player">Chiudi player</string>
+    <string name="minimize_player">Riduci player</string>
+    <string name="song_menu">Menu del brano</string>
+    <string name="show_lyrics">Mostra testo</string>
+    <string name="info_queue">Posizione nella coda</string>
+    <string name="info_next">Brano successivo</string>
+    <string name="show_quality">Mostra qualità</string>
+    <string name="show_folder">Mostra cartella</string>
+    <string name="show_queue_place">Mostra posizione nella coda</string>
+    <string name="show_next_song">Mostra brano successivo</string>
+
+    <!-- Lyrics -->
+    <string name="play_from_here">Riproduci da qui</string>
+    <string name="find_lyrics">Cerca testo</string>
+    <string name="edit_lyrics">Modifica testo</string>
+    <string name="open_lyrics_app">Apri app per i testi</string>
+    <string name="lyrics_timed">Con tempi</string>
+    <string name="lyrics_plain">Senza tempi</string>
+    <string name="title_and_artist">Titolo e artista</string>
+    <string name="search">Cerca</string>
+    <string name="lrclib_nothing">Nessun risultato su LRCLIB. Prova con meno parole o con parole diverse.</string>
+    <string name="use_lyrics">Usa questo testo</string>
+    <string name="not_a_text_file">Questo non è un file di testo oppure è troppo grande</string>
+    <string name="lrclib_searching">Ricerca su LRCLIB…</string>
+    <string name="lrclib_found">Trovato su LRCLIB</string>
+    <string name="other_results">Altri risultati</string>
+    <string name="lyrics_hint">Cerca il testo, incollalo qui o scegli un file .lrc o .txt. Le righe con i tempi, come [01:23.45], seguono il brano.</string>
+    <string name="find">Cerca</string>
+    <string name="nothing_to_paste">Non c\'è nessun testo da incollare</string>
+    <string name="choose_file">Scegli file</string>
+    <string name="delete_lyrics">Eliminare il testo?</string>
+    <string name="delete_lyrics_text">Verrà eliminato il file %1$s che si trova accanto al brano.</string>
+
+    <!-- The equalizer -->
+    <string name="eq_graphic">Grafico</string>
+    <string name="eq_parametric">Parametrico</string>
+    <string name="eq_copy_to_parametric">Copia in Parametrico</string>
+    <string name="eq_import">Importa ParametricEQ.txt</string>
+    <string name="more">Altro</string>
+    <string name="eq_replaced">Le tue impostazioni sono state sostituite</string>
+    <string name="eq_no_filters">Nessun filtro trovato in questo file</string>
+    <plurals name="eq_imported">
+        <item quantity="one">%1$s filtro importato</item>
+        <item quantity="many">%1$s di filtri importati</item>
+        <item quantity="other">%1$s filtri importati</item>
+    </plurals>
+    <plurals name="eq_not_supported">
+        <item quantity="one">%1$s non supportato</item>
+        <item quantity="many">%1$s non supportati</item>
+        <item quantity="other">%1$s non supportati</item>
+    </plurals>
+    <string name="eq_add_filter">Aggiungi filtro</string>
+    <string name="eq_remove_filter">Rimuovi filtro</string>
+    <string name="eq_filter_removed">Filtro rimosso</string>
+    <string name="eq_peak">Campana</string>
+    <string name="eq_low_shelf">Low shelf</string>
+    <string name="eq_high_shelf">High shelf</string>
+    <string name="eq_frequency">Frequenza</string>
+    <string name="eq_gain">Guadagno</string>
+    <string name="eq_q">Q</string>
+    <string name="eq_q_title">Q (più è alto, più è stretto)</string>
+    <string name="eq_preamp">Preamp</string>
+    <string name="eq_automatic">Automatico</string>
+    <string name="eq_auto">Auto</string>
+    <string name="eq_gain_at">Guadagno a %1$s Hz</string>
+    <string name="eq_hertz">%1$s hertz</string>
+    <string name="eq_kilohertz">%1$s kilohertz</string>
+    <string name="eq_type_value">Inserisci un valore</string>
+    <string name="eq_change_sign">Cambia segno</string>
+    <string name="eq_range">Da %1$s a %2$s</string>
+
+    <!-- Presets of the equalizer -->
+    <string name="presets">Preset</string>
+    <string name="search_presets">Cerca preset e cuffie</string>
+    <string name="presets_and_headphones">Preset e cuffie</string>
+    <string name="presets_all">Tutti</string>
+    <string name="presets_mine">I miei</string>
+    <string name="presets_built_in">Integrati</string>
+    <string name="presets_headphones">Cuffie</string>
+    <string name="your_headphones">Le tue cuffie</string>
+    <string name="no_own_presets">I preset che salvi appaiono qui.</string>
+    <string name="save_as_preset">Salva come preset</string>
+    <string name="save_preset">Salva preset</string>
+    <string name="rename_preset">Rinomina preset</string>
+    <string name="preset_name">Nome</string>
+    <string name="preset_name_used">Questo nome è già in uso</string>
+    <string name="replace">Sostituisci</string>
+    <string name="rename_named">Rinomina %1$s</string>
+    <string name="delete_named">Elimina %1$s</string>
+    <string name="preset_by">Di %1$s</string>
+    <string name="preset_based_on">Basato su %1$s</string>
+    <string name="preset_custom">Personalizzato</string>
+    <string name="preset_flat">Piatto</string>
+    <string name="preset_bass">Bassi</string>
+    <string name="preset_treble">Alti</string>
+    <string name="preset_vocal">Voce</string>
+    <string name="preset_loudness">Loudness</string>
+    <string name="opra_text">OPRA è una raccolta aperta di preset dell\'equalizzatore per cuffie, creata dalla sua community.</string>
+    <string name="opra_more">Scopri di più su OPRA</string>
+</resources>

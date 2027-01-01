@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_search">搜索历史记录</string>
+    <string name="history_downloaded">已下载</string>
+    <string name="history_played">已播放</string>
+    <string name="history_all">全部</string>
+    <string name="no_matches">没有匹配的结果。</string>
+    <string name="history_empty">这里还没有内容。你下载或播放的内容会显示在此列表中。</string>
+    <string name="history_empty_downloaded">这里还没有内容。已完成的下载会显示在此列表中。</string>
+    <string name="history_empty_played">这里还没有内容。你播放的歌曲会显示在此列表中。</string>
+    <string name="filter">筛选</string>
+    <string name="filter_on">筛选，已开启</string>
+    <string name="filter_and_sort">筛选和排序</string>
+    <string name="reset">重置</string>
+    <string name="filter_type">类型</string>
+    <string name="filter_any_type">不限</string>
+    <string name="sort_by">排序依据</string>
+    <string name="sort_date">日期</string>
+    <string name="sort_title">标题</string>
+    <string name="reverse_order">倒序</string>
+    <string name="filter_time">时间</string>
+    <string name="filter_any_time">不限</string>
+    <string name="filter_today">今天</string>
+    <string name="filter_week">过去 7 天</string>
+    <string name="filter_month">过去 30 天</string>
+    <string name="filter_folder">文件夹</string>
+    <string name="filter_any_folder">不限</string>
+    <string name="history_delete_file_text">仅从历史记录中移除，还是同时从设备中删除该文件？</string>
+    <string name="history_delete_files_text">仅从历史记录中移除，还是同时从设备中删除这些文件？</string>
+    <string name="history_only">仅历史记录</string>
+    <string name="delete_file_button">删除文件</string>
+    <string name="delete_files_button">删除文件</string>
+</resources>

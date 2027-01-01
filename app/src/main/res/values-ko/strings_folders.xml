@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the songs in a folder are sorted by -->
+    <string name="sort_original">원래 순서</string>
+    <string name="sort_name">이름</string>
+    <string name="sort_added">추가한 날짜</string>
+    <string name="sort_length">길이</string>
+    <string name="sort_size">크기</string>
+    <string name="sort_custom">사용자 지정</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">목록</string>
+    <string name="view_compact">간단한 목록</string>
+    <string name="view_text">커버 없는 목록</string>
+    <string name="view_grid">그리드</string>
+    <string name="view_small_grid">작은 그리드</string>
+
+    <!-- The tags of a song -->
+    <string name="tag_title">제목</string>
+    <string name="tag_track">트랙</string>
+    <string name="tag_disc">디스크</string>
+    <string name="tag_year">연도</string>
+    <string name="tag_genre">장르</string>
+    <string name="tag_artist">아티스트</string>
+    <string name="tag_album">앨범</string>
+    <string name="tag_album_artist">앨범 아티스트</string>
+    <string name="tag_composer">작곡가</string>
+    <string name="tag_comment">코멘트</string>
+    <string name="tag_description">설명</string>
+    <string name="tag_link">링크</string>
+    <string name="tag_lyrics">가사</string>
+
+    <!-- Moving, copying and deleting files -->
+    <string name="could_not_open">%1$s 폴더를 열 수 없어요</string>
+    <string name="not_enough_storage">여유 저장공간이 부족해요. %1$s가 필요해요.</string>
+    <string name="moving_to">%1$s 폴더로 이동 중…</string>
+    <plurals name="copied_files">
+        <item quantity="other">파일 %1$s개를 %2$s에 복사했어요</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="other">파일 %1$s개를 %2$s 폴더로 이동했어요</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="other">파일 %1$s개 중 %2$s개를 %3$s에 복사했어요</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="other">파일 %1$s개 중 %2$s개를 %3$s 폴더로 이동했어요</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="other">파일 %1$s개를 복사할 수 없어요</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="other">파일 %1$s개를 이동할 수 없어요</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="other">파일 %1$s개를 삭제할 수 없어요</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="other">이전 폴더에서 파일 %1$s개를 삭제할 수 없었어요.</item>
+    </plurals>
+
+    <!-- Deleting files from the phone, or from folders -->
+    <string name="delete_file">‘%1$s’ 항목을 삭제할까요?</string>
+    <plurals name="delete_files">
+        <item quantity="other">파일 %1$s개를 삭제할까요?</item>
+    </plurals>
+    <string name="delete_file_text">파일이 커버 및 자막과 함께 기기에서 삭제돼요.</string>
+    <string name="delete_files_text">파일이 커버 및 자막과 함께 기기에서 모두 삭제돼요.</string>
+    <string name="delete_file_from">파일이 커버 및 자막과 함께 %1$s에서 삭제돼요.</string>
+    <string name="delete_files_from">파일이 커버 및 자막과 함께 %1$s에서 모두 삭제돼요.</string>
+
+    <!-- Opening a file in another app, or sharing files with one -->
+    <string name="no_app_for_file">이 파일을 열 수 있는 앱이 없어요</string>
+    <string name="files_gone">파일이 이동되었거나 삭제되었어요</string>
+    <string name="too_many_to_share">한 번에 공유하기에는 파일이 너무 많아요</string>
+
+    <string name="cover">커버</string>
+
+    <string name="synced_ago">%1$s 동기화됨</string>
+    <string name="last_synced_ago">마지막 동기화: %1$s</string>
+    <string name="not_synced_yet">아직 동기화되지 않음</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">태그를 저장했어요</string>
+    <string name="could_not_save">%1$s 파일을 저장할 수 없어요</string>
+    <string name="lyrics_saved">가사를 저장했어요</string>
+    <string name="lyrics_removed">가사를 제거했어요</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="other">가사를 저장했어요(사본 %1$s개 포함)</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="other">%1$s곡을 변경했어요</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="other">%1$s곡 중 %2$s곡을 변경했어요</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="other">%1$s곡을 변경할 수 없어요</item>
+    </plurals>
+    <string name="no_free_storage">여유 저장공간이 부족해요.</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">여기에 저장한 폴더는 다운로드할 때 선택할 수 있어요. 폴더를 길게 눌러 선택하고, 드래그하면 더 선택할 수 있어요.</string>
+    <string name="no_folders">아직 폴더가 없어요. 폴더를 추가하거나 아래에서 골라 빠르게 시작하세요.</string>
+    <string name="quick_add">빠른 추가</string>
+    <string name="add_folder">폴더 추가</string>
+    <string name="grant_access">액세스 허용</string>
+    <string name="show_as_list">목록으로 표시</string>
+    <string name="show_as_grid">그리드로 표시</string>
+    <string name="folder_already_saved">이미 저장된 폴더예요</string>
+    <string name="will_be_created">새로 만들 예정</string>
+    <!-- Adding or changing a folder -->
+    <string name="new_folder">새 폴더</string>
+    <string name="edit_folder">폴더 수정</string>
+    <string name="folder_name">이름</string>
+    <string name="folder_location">위치</string>
+    <string name="folder_browse">찾아보기</string>
+    <string name="folder_already_saved_as">이미 저장된 폴더예요: ‘%1$s’</string>
+    <string name="folder_use_for">용도</string>
+    <!-- Renaming several folders -->
+    <string name="rename">이름 변경</string>
+    <string name="rename_folders">폴더 %1$s개 이름 변경</string>
+    <string name="rename_folders_hint">폴더마다 이 이름과 번호가 붙어요.</string>
+    <string name="rename_folders_text">Glaida에 표시되는 이름만 바뀌고 기기의 폴더 이름은 바뀌지 않아요.</string>
+    <!-- Removing folders from Glaida -->
+    <string name="remove_folder">‘%1$s’ 폴더를 제거할까요?</string>
+    <string name="remove_folders">폴더 %1$s개를 제거할까요?</string>
+    <string name="remove_folder_text">폴더가 Glaida에서 제거되고, 이 폴더에 연결된 재생목록은 더 이상 동기화되지 않아요. 파일은 기기에 그대로 남아요.</string>
+    <string name="remove_folders_text">선택한 폴더가 Glaida에서 제거되고, 이 폴더에 연결된 재생목록은 더 이상 동기화되지 않아요. 파일은 기기에 그대로 남아요.</string>
+    <string name="remove_folder_files_text">폴더가 Glaida에서 제거되고, 이 폴더에 연결된 재생목록은 더 이상 동기화되지 않아요. 다른 파일과 안에 있는 폴더는 기기에 그대로 남아요.</string>
+    <string name="remove_folders_files_text">선택한 폴더가 Glaida에서 제거되고, 이 폴더에 연결된 재생목록은 더 이상 동기화되지 않아요. 다른 파일과 안에 있는 폴더는 기기에 그대로 남아요.</string>
+    <string name="delete_files_too">파일도 삭제</string>
+    <string name="counting_files">파일 수 확인 중…</string>
+    <string name="remove_and_delete">폴더 제거 및 파일 삭제</string>
+    <!-- What is deleted, and its size -->
+    <string name="files_and_size">%1$s, %2$s</string>
+    <string name="files_extras_and_size">%1$s와 %2$s, %3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="other">곡 및 동영상 %1$s개</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="other">커버 또는 자막 파일 %1$s개</item>
+    </plurals>
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">파일을 새 폴더로 이동할까요?</string>
+    <string name="move_files_text">%2$s에 있는 %1$s를 %3$s 폴더로 이동할까요? 이동하지 않으면 폴더의 위치만 새로 지정되고 파일은 지금 위치에 그대로 남아요.</string>
+    <plurals name="files">
+        <item quantity="other">파일 %1$s개</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="other">폴더 %1$s개</item>
+    </plurals>
+    <string name="files_and_folders">%1$s와 %2$s</string>
+    <string name="folder_stays">%1$s 폴더는 안에 저장된 폴더가 있어서 지금 위치에 그대로 남아요.</string>
+    <string name="folders_stay">%1$s 폴더는 안에 저장된 폴더가 있어서 모두 지금 위치에 그대로 남아요.</string>
+    <string name="move">이동</string>
+    <string name="do_not_move">이동 안 함</string>
+    <string name="moving_files">파일 이동 중…</string>
+    <plurals name="moved_items">
+        <item quantity="other">항목 %1$s개를 %2$s 폴더로 이동했어요</item>
+    </plurals>
+    <string name="moved_some_items">%2$s개 중 %1$s개를 이동했어요. 나머지는 아직 %3$s에 있어요.</string>
+    <string name="copies_left">일부 원본을 삭제할 수 없어서 %1$s에 사본이 남아 있어요.</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">아직 오디오나 동영상 파일이 없어요.</string>
+    <string name="view_options">보기 옵션</string>
+    <string name="view_options_text">모든 폴더에 적용돼요</string>
+    <string name="custom_order_text">이 폴더에만 적용돼요. 곡을 길게 누른 다음 핸들을 드래그하세요.</string>
+    <string name="layout">레이아웃</string>
+    <string name="small_title_bar">작은 제목 표시줄</string>
+    <string name="hide_artist_and_length">아티스트 및 길이 숨기기</string>
+    <string name="view">보기</string>
+    <string name="open_in_video_player">동영상 플레이어에서 열기</string>
+    <!-- What can be done with songs. Short, because these are below small icons -->
+    <string name="play_next">다음에 재생</string>
+    <string name="add_to_queue">대기열에 추가</string>
+    <string name="copy">복사</string>
+    <string name="song_info">곡 정보</string>
+    <string name="edit_tags">태그 수정</string>
+    <string name="copy_to_folder">폴더에 복사</string>
+    <string name="move_to_folder">폴더로 이동</string>
+    <string name="already_here">이미 여기에 있음</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">재생목록 연결</string>
+    <string name="playlist_link">재생목록 링크</string>
+    <string name="next">다음</string>
+    <string name="playlists_drag">재생목록을 드래그하면 곡의 순서도 함께 바뀌어요</string>
+    <string name="sync">동기화</string>
+    <string name="syncing">동기화 중</string>
+    <string name="cancel_sync">동기화 취소</string>
+    <string name="unlink">연결 해제</string>
+    <string name="unlink_playlist">‘%1$s’ 재생목록의 연결을 해제할까요?</string>
+    <string name="unlink_text">다운로드한 곡은 그대로 유지돼요. Glaida가 이 재생목록을 더 이상 동기화하지 않을 뿐이에요.</string>
+    <string name="sync_running">동기화 중…</string>
+    <string name="sync_failed">동기화하지 못함</string>
+    <!-- The state of several playlists, after a dot -->
+    <plurals name="playlists">
+        <item quantity="other">재생목록 %1$s개</item>
+    </plurals>
+    <string name="playlists_syncing">동기화 중…</string>
+    <plurals name="playlists_failed">
+        <item quantity="other">%1$s개 동기화하지 못함</item>
+    </plurals>
+    <string name="playlist_failed">‘%1$s’ 동기화하지 못함</string>
+    <string name="playlists_not_synced">아직 동기화되지 않음</string>
+    <string name="playlists_not_all_synced">일부는 아직 동기화되지 않음</string>
+    <string name="playlists_last_synced">마지막 동기화: %1$s</string>
+    <!-- What a sync downloads. They follow others after a dot -->
+    <string name="sync_options">동기화 옵션</string>
+    <string name="sync_quality_best">최고 품질</string>
+    <string name="sync_quality_lowest">최저 품질</string>
+    <string name="sync_quality_up_to">최대 %1$s</string>
+    <string name="sync_lyrics">가사</string>
+    <string name="sync_subtitles">자막</string>
+    <string name="sync_no_sponsors">스폰서 광고 제외</string>
+    <string name="sync_options_songs">지금부터 다운로드하는 곡에 적용돼요. 이미 있는 곡은 바뀌지 않아요.</string>
+    <string name="sync_options_videos">지금부터 다운로드하는 동영상에 적용돼요. 이미 있는 동영상은 바뀌지 않아요.</string>
+    <!-- Downloading songs of a playlist again that were deleted from its folder -->
+    <string name="download_deleted_songs">삭제된 곡 다운로드</string>
+    <string name="download_deleted_videos">삭제된 동영상 다운로드</string>
+    <string name="looking_for_deleted_songs">삭제된 곡 찾는 중…</string>
+    <string name="looking_for_deleted_videos">삭제된 동영상 찾는 중…</string>
+    <string name="could_not_find_deleted_songs">삭제된 곡을 확인하지 못했어요</string>
+    <string name="could_not_find_deleted_videos">삭제된 동영상을 확인하지 못했어요</string>
+    <string name="no_deleted_songs">삭제된 곡 없음</string>
+    <string name="no_deleted_videos">삭제된 동영상 없음</string>
+    <string name="no_deleted_songs_text">‘%1$s’에는 선택할 수 있는 삭제된 곡이 없어요. 취소되었거나 실패한 다운로드의 곡은 다음에 동기화할 때 다운로드돼요.</string>
+    <string name="no_deleted_videos_text">‘%1$s’에는 선택할 수 있는 삭제된 동영상이 없어요. 취소되었거나 실패한 다운로드의 동영상은 다음에 동기화할 때 다운로드돼요.</string>
+    <string name="playlist_is_syncing">이 재생목록은 동기화 중이에요. 완료되면 다시 시도하세요.</string>
+    <string name="download_again">다시 다운로드할까요?</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="other">이 재생목록의 %1$s곡이 더 이상 폴더에 없어요. 이동하거나 이름을 변경한 파일도 목록에 나올 수 있어요.</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="other">이 재생목록의 동영상 %1$s개가 더 이상 폴더에 없어요. 이동하거나 이름을 변경한 파일도 목록에 나올 수 있어요.</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="other">%1$s곡 다운로드</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="other">동영상 %1$s개 다운로드</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">이 형식의 태그는 변경할 수 없어요</string>
+    <string name="could_not_open_picture">이 이미지를 열 수 없어요</string>
+    <plurals name="edit_songs">
+        <item quantity="other">%1$s곡 수정</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="other">파일 %1$s개는 형식 때문에 변경할 수 없어요.</item>
+    </plurals>
+    <string name="changes_not_saved">아직 저장되지 않았어요.</string>
+    <string name="keep_editing">계속 수정</string>
+    <string name="separate">따로 수정</string>
+    <string name="edit_separately">이 곡 따로 수정</string>
+    <string name="changes_for_separate">변경사항이 이 곡에만 적용돼요. 끄면 모든 곡에 대한 변경사항이 이 곡에도 다시 적용돼요.</string>
+    <string name="changes_for_both">변경사항이 두 곡 모두에 적용돼요. 변경한 내용만 저장돼요.</string>
+    <string name="changes_for_all">변경사항이 %1$s곡 모두에 적용돼요. 변경한 내용만 저장돼요.</string>
+    <string name="changes_for_last">다른 곡은 따로 수정하고 있어서 변경사항이 이 곡에만 적용돼요.</string>
+    <string name="changes_for_others">변경사항이 따로 수정하지 않는 %1$s곡에 적용돼요. 변경한 내용만 저장돼요.</string>
+    <string name="revert">변경사항 되돌리기</string>
+    <string name="revert_all">모든 곡의 변경사항 되돌리기</string>
+    <string name="revert_song">이 곡 되돌리기</string>
+    <string name="different_values">서로 다른 값</string>
+    <string name="number_of">전체</string>
+    <string name="new_cover">새 커버</string>
+    <string name="change_cover">커버 변경</string>
+    <string name="undo">실행취소</string>
+    <string name="cover_removed">커버가 제거돼요.</string>
+    <string name="cover_and_file_removed">커버가 제거되고, 곡과 같은 위치에 있는 %1$s 파일이 삭제돼요.</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="other">커버가 제거되고, 곡과 같은 위치에 있는 이미지 파일 %1$s개가 삭제돼요.</item>
+    </plurals>
+    <string name="covers_removed">이 %1$s곡의 커버가 제거돼요.</string>
+    <string name="songs_get_cover">이 %1$s곡에 이 커버가 적용돼요.</string>
+    <string name="songs_keep_cover">각 곡의 커버가 그대로 유지돼요.</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">폴더 열기</string>
+    <string name="played">재생</string>
+    <plurals name="played_times">
+        <item quantity="other">%1$s번, 마지막 재생: %2$s</item>
+    </plurals>
+    <string name="show_less">간략히 보기</string>
+    <string name="show_more">더보기</string>
+    <string name="bit_depth">%1$s비트</string>
+    <string name="mono">모노</string>
+    <string name="stereo">스테레오</string>
+    <plurals name="channels">
+        <item quantity="other">채널 %1$s개</item>
+    </plurals>
+    <string name="gapless">끊김 없는 재생</string>
+    <string name="in_the_file">파일에 포함됨</string>
+</resources>

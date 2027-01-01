@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What happens when a song ends -->
+    <string name="play_song_once">Şarkıyı çal, sonra dur</string>
+    <string name="play_folder_once">Klasörü çal, sonra dur</string>
+    <string name="play_all_once">Tüm klasörleri çal, sonra dur</string>
+    <string name="repeat_song">Şarkıyı tekrarla</string>
+    <string name="repeat_folder">Klasörü tekrarla</string>
+    <string name="repeat_all">Tüm klasörleri tekrarla</string>
+
+    <string name="now_playing">Şimdi çalıyor</string>
+    <string name="plays_next">Bundan sonra çalacak</string>
+    <string name="added_to_queue">Sıraya eklendi</string>
+    <plurals name="songs_play_next">
+        <item quantity="one">%1$s şarkı bundan sonra çalacak</item>
+        <item quantity="other">%1$s şarkı bundan sonra çalacak</item>
+    </plurals>
+    <plurals name="added_songs_to_queue">
+        <item quantity="one">%1$s şarkı sıraya eklendi</item>
+        <item quantity="other">%1$s şarkı sıraya eklendi</item>
+    </plurals>
+    <string name="file_gone">Dosya taşınmış veya silinmiş</string>
+
+    <!-- Read aloud for screen readers: the buttons and bars of the player -->
+    <string name="player_play">Çal</string>
+    <string name="player_pause">Duraklat</string>
+    <string name="player_previous">Önceki</string>
+    <string name="player_next">Sonraki</string>
+    <string name="player_shuffle">Karıştır</string>
+    <string name="repeat_mode">Tekrar modu</string>
+    <string name="song_position">Şarkıdaki konum</string>
+    <string name="volume">Ses düzeyi</string>
+    <string name="open_player">Oynatıcıyı aç</string>
+    <string name="close_player">Oynatıcıyı kapat</string>
+    <string name="minimize_player">Oynatıcıyı küçült</string>
+    <string name="song_menu">Şarkı menüsü</string>
+    <string name="show_lyrics">Şarkı sözlerini göster</string>
+    <!-- What the player says about the song, and what a tap shows next -->
+    <string name="info_queue">Sıradaki yeri</string>
+    <string name="info_next">Sonraki şarkı</string>
+    <string name="show_quality">Kaliteyi göster</string>
+    <string name="show_folder">Klasörü göster</string>
+    <string name="show_queue_place">Sıradaki yerini göster</string>
+    <string name="show_next_song">Sonraki şarkıyı göster</string>
+
+    <!-- Lyrics -->
+    <string name="play_from_here">Buradan çal</string>
+    <string name="find_lyrics">Şarkı sözlerini bul</string>
+    <string name="edit_lyrics">Şarkı sözlerini düzenle</string>
+    <string name="open_lyrics_app">Şarkı sözü uygulamasını aç</string>
+    <string name="lyrics_timed">Zamanlı</string>
+    <string name="lyrics_plain">Düz</string>
+    <string name="title_and_artist">Başlık ve sanatçı</string>
+    <string name="search">Ara</string>
+    <string name="lrclib_nothing">LRCLIB\'de bir şey bulunamadı. Daha az veya başka kelimeler deneyin.</string>
+    <string name="use_lyrics">Bu şarkı sözlerini kullan</string>
+    <string name="not_a_text_file">Bu bir metin dosyası değil veya çok büyük</string>
+    <string name="lrclib_searching">LRCLIB\'de aranıyor…</string>
+    <string name="lrclib_found">LRCLIB\'de bulundu</string>
+    <string name="other_results">Diğer sonuçlar</string>
+    <string name="lyrics_hint">Şarkı sözlerini bulun, buraya yapıştırın ya da bir .lrc veya .txt dosyası seçin. [01:23.45] gibi zamanlar içeren satırlar şarkıyı takip eder.</string>
+    <string name="find">Bul</string>
+    <string name="nothing_to_paste">Yapıştırılacak metin yok</string>
+    <string name="choose_file">Dosya seç</string>
+    <string name="delete_lyrics">Şarkı sözleri silinsin mi?</string>
+    <string name="delete_lyrics_text">Şarkının yanındaki %1$s dosyası silinir.</string>
+
+    <!-- The equalizer -->
+    <string name="eq_graphic">Grafik</string>
+    <string name="eq_parametric">Parametrik</string>
+    <string name="eq_copy_to_parametric">Parametriğe kopyala</string>
+    <string name="eq_import">ParametricEQ.txt dosyasını içe aktar</string>
+    <string name="more">Diğer</string>
+    <string name="eq_replaced">Ayarlarınız değiştirildi</string>
+    <string name="eq_no_filters">Bu dosyada filtre bulunamadı</string>
+    <plurals name="eq_imported">
+        <item quantity="one">%1$s filtre içe aktarıldı</item>
+        <item quantity="other">%1$s filtre içe aktarıldı</item>
+    </plurals>
+    <plurals name="eq_not_supported">
+        <item quantity="one">%1$s filtre desteklenmiyor</item>
+        <item quantity="other">%1$s filtre desteklenmiyor</item>
+    </plurals>
+    <string name="eq_add_filter">Filtre ekle</string>
+    <string name="eq_remove_filter">Filtreyi kaldır</string>
+    <string name="eq_filter_removed">Filtre kaldırıldı</string>
+    <!-- Kinds of filters -->
+    <string name="eq_peak">Tepe</string>
+    <string name="eq_low_shelf">Alçak raf</string>
+    <string name="eq_high_shelf">Yüksek raf</string>
+    <!-- The numbers of a filter -->
+    <string name="eq_frequency">Frekans</string>
+    <string name="eq_gain">Kazanç</string>
+    <string name="eq_q">Q</string>
+    <string name="eq_q_title">Q (yükseldikçe daralır)</string>
+    <string name="eq_preamp">Ön amfi</string>
+    <string name="eq_automatic">Otomatik</string>
+    <string name="eq_auto">Oto</string>
+    <string name="eq_gain_at">%1$s Hz için kazanç</string>
+    <!-- Read aloud for screen readers -->
+    <string name="eq_hertz">%1$s hertz</string>
+    <string name="eq_kilohertz">%1$s kilohertz</string>
+    <string name="eq_type_value">Değer gir</string>
+    <string name="eq_change_sign">İşareti değiştir</string>
+    <string name="eq_range">%1$s ile %2$s arası</string>
+
+    <!-- Presets of the equalizer -->
+    <string name="presets">Hazır ayarlar</string>
+    <string name="search_presets">Hazır ayar ve kulaklık ara</string>
+    <string name="presets_and_headphones">Hazır ayarlar ve kulaklıklar</string>
+    <string name="presets_all">Tümü</string>
+    <string name="presets_mine">Benimkiler</string>
+    <string name="presets_built_in">Yerleşik</string>
+    <string name="presets_headphones">Kulaklıklar</string>
+    <string name="your_headphones">Kulaklığınız</string>
+    <string name="no_own_presets">Kaydettiğiniz hazır ayarlar burada görünür.</string>
+    <string name="save_as_preset">Hazır ayar olarak kaydet</string>
+    <string name="save_preset">Hazır ayarı kaydet</string>
+    <string name="rename_preset">Hazır ayarı yeniden adlandır</string>
+    <string name="preset_name">Ad</string>
+    <string name="preset_name_used">Bu ad zaten kullanılıyor</string>
+    <string name="replace">Değiştir</string>
+    <string name="rename_named">Yeniden adlandır: %1$s</string>
+    <string name="delete_named">Sil: %1$s</string>
+    <string name="preset_by">Ölçüm: %1$s</string>
+    <string name="preset_based_on">Temel alınan: %1$s</string>
+    <string name="preset_custom">Özel</string>
+    <string name="preset_flat">Düz</string>
+    <string name="preset_bass">Bas</string>
+    <string name="preset_treble">Tiz</string>
+    <string name="preset_vocal">Vokal</string>
+    <string name="preset_loudness">Gürlük</string>
+    <string name="opra_text">OPRA, kulaklıklar için ekolayzer hazır ayarları içeren, topluluğu tarafından oluşturulan açık bir dizindir.</string>
+    <string name="opra_more">OPRA hakkında daha fazla bilgi</string>
+</resources>

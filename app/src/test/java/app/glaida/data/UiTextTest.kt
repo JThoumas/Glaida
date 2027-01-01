@@ -1,13 +1,16 @@
 package app.glaida.data
 
 import android.app.Application
+import android.content.res.Configuration
 import app.glaida.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -33,6 +36,25 @@ class UiTextTest {
     @Test fun `a language has its name, or its tag if it isn't known`() {
         assertEquals("German", UiText.Language("de").english())
         assertEquals("Portuguese (Brazil)", UiText.Language("pt-BR").english())
+    }
+
+    private fun UiText.inLanguage(tag: String): String {
+        val config = Configuration().apply { setLocale(Locale.forLanguageTag(tag)) }
+        return resolve(RuntimeEnvironment.getApplication().createConfigurationContext(config).resources)
+    }
+
+    @Test fun `names are joined as the language does it`() {
+        val names = UiText.Names(listOf("Rock", "Jazz"))
+        assertEquals("Rock, Jazz", names.english())
+        assertEquals(listOf("Rock、Jazz", "Rock、Jazz", "Rock、Jazz", "Rock, Jazz"), listOf("ja", "zh-Hans", "zh-Hant", "ko").map { names.inLanguage(it) })
+    }
+
+    @Test @Config(qualifiers = "zh-rTW") fun `a phone in Traditional Chinese doesn't change a time in Simplified Chinese`() {
+        assertEquals("5分钟前", UiText.Ago(0, 5 * 60_000).inLanguage("zh-Hans").replace(" ", ""))
+    }
+
+    @Test @Config(qualifiers = "zh-rCN") fun `a phone in Simplified Chinese doesn't change a time in Traditional Chinese`() {
+        assertEquals("5分鐘前", UiText.Ago(0, 5 * 60_000).inLanguage("zh-Hant").replace(" ", ""))
     }
 
     @Test @Config(qualifiers = "ar") fun `a phone in a language without a translation gets English with its numbers`() {

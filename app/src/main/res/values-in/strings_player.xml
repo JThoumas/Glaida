@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What happens when a song ends -->
+    <string name="play_song_once">Putar lagu, lalu berhenti</string>
+    <string name="play_folder_once">Putar folder, lalu berhenti</string>
+    <string name="play_all_once">Putar semua folder, lalu berhenti</string>
+    <string name="repeat_song">Ulangi lagu</string>
+    <string name="repeat_folder">Ulangi folder</string>
+    <string name="repeat_all">Ulangi semua folder</string>
+
+    <string name="now_playing">Sedang diputar</string>
+    <string name="plays_next">Diputar berikutnya</string>
+    <string name="added_to_queue">Ditambahkan ke antrean</string>
+    <plurals name="songs_play_next">
+        <item quantity="other">%1$s lagu diputar berikutnya</item>
+    </plurals>
+    <plurals name="added_songs_to_queue">
+        <item quantity="other">%1$s lagu ditambahkan ke antrean</item>
+    </plurals>
+    <string name="file_gone">File dipindahkan atau dihapus</string>
+
+    <!-- The buttons and bars of the player -->
+    <string name="player_play">Putar</string>
+    <string name="player_pause">Jeda</string>
+    <string name="player_previous">Sebelumnya</string>
+    <string name="player_next">Berikutnya</string>
+    <string name="player_shuffle">Acak</string>
+    <string name="repeat_mode">Mode pengulangan</string>
+    <string name="song_position">Posisi dalam lagu</string>
+    <string name="volume">Volume</string>
+    <string name="open_player">Buka pemutar</string>
+    <string name="close_player">Tutup pemutar</string>
+    <string name="minimize_player">Perkecil pemutar</string>
+    <string name="song_menu">Menu lagu</string>
+    <string name="show_lyrics">Tampilkan lirik</string>
+    <string name="info_queue">Posisi dalam antrean</string>
+    <string name="info_next">Lagu berikutnya</string>
+    <string name="show_quality">Tampilkan kualitas</string>
+    <string name="show_folder">Tampilkan folder</string>
+    <string name="show_queue_place">Tampilkan posisi dalam antrean</string>
+    <string name="show_next_song">Tampilkan lagu berikutnya</string>
+
+    <!-- Lyrics -->
+    <string name="play_from_here">Putar dari sini</string>
+    <string name="find_lyrics">Cari lirik</string>
+    <string name="edit_lyrics">Edit lirik</string>
+    <string name="open_lyrics_app">Buka aplikasi lirik</string>
+    <string name="lyrics_timed">Dengan waktu</string>
+    <string name="lyrics_plain">Biasa</string>
+    <string name="title_and_artist">Judul dan artis</string>
+    <string name="search">Telusuri</string>
+    <string name="lrclib_nothing">Tidak ada yang ditemukan di LRCLIB. Coba kurangi atau ganti kata-katanya.</string>
+    <string name="use_lyrics">Gunakan lirik ini</string>
+    <string name="not_a_text_file">Ini bukan file teks, atau ukurannya terlalu besar</string>
+    <string name="lrclib_searching">Mencari di LRCLIB…</string>
+    <string name="lrclib_found">Ditemukan di LRCLIB</string>
+    <string name="other_results">Hasil lainnya</string>
+    <string name="lyrics_hint">Cari liriknya, tempel di sini, atau pilih file .lrc atau .txt. Baris dengan waktu, seperti [01:23.45], mengikuti lagu.</string>
+    <string name="find">Cari</string>
+    <string name="nothing_to_paste">Tidak ada teks untuk ditempel</string>
+    <string name="choose_file">Pilih file</string>
+    <string name="delete_lyrics">Hapus lirik?</string>
+    <string name="delete_lyrics_text">Tindakan ini menghapus file %1$s yang menyertai lagu.</string>
+
+    <!-- The equalizer -->
+    <string name="eq_graphic">Grafis</string>
+    <string name="eq_parametric">Parametrik</string>
+    <string name="eq_copy_to_parametric">Salin ke Parametrik</string>
+    <string name="eq_import">Impor ParametricEQ.txt</string>
+    <string name="more">Lainnya</string>
+    <string name="eq_replaced">Setelan Anda telah diganti</string>
+    <string name="eq_no_filters">Tidak ada filter dalam file ini</string>
+    <plurals name="eq_imported">
+        <item quantity="other">%1$s filter diimpor</item>
+    </plurals>
+    <plurals name="eq_not_supported">
+        <item quantity="other">%1$s tidak didukung</item>
+    </plurals>
+    <string name="eq_add_filter">Tambahkan filter</string>
+    <string name="eq_remove_filter">Hapus filter</string>
+    <string name="eq_filter_removed">Filter dihapus</string>
+    <string name="eq_peak">Peak</string>
+    <string name="eq_low_shelf">Low shelf</string>
+    <string name="eq_high_shelf">High shelf</string>
+    <string name="eq_frequency">Frekuensi</string>
+    <string name="eq_gain">Gain</string>
+    <string name="eq_q">Q</string>
+    <string name="eq_q_title">Q (makin tinggi makin sempit)</string>
+    <string name="eq_preamp">Preamp</string>
+    <string name="eq_automatic">Otomatis</string>
+    <string name="eq_auto">Auto</string>
+    <string name="eq_gain_at">Gain pada %1$s Hz</string>
+    <string name="eq_hertz">%1$s hertz</string>
+    <string name="eq_kilohertz">%1$s kilohertz</string>
+    <string name="eq_type_value">Ketik nilai</string>
+    <string name="eq_change_sign">Ubah tanda plus atau minus</string>
+    <string name="eq_range">%1$s hingga %2$s</string>
+
+    <!-- Presets of the equalizer -->
+    <string name="presets">Preset</string>
+    <string name="search_presets">Telusuri preset dan headphone</string>
+    <string name="presets_and_headphones">Preset dan headphone</string>
+    <string name="presets_all">Semua</string>
+    <string name="presets_mine">Milik saya</string>
+    <string name="presets_built_in">Bawaan</string>
+    <string name="presets_headphones">Headphone</string>
+    <string name="your_headphones">Headphone Anda</string>
+    <string name="no_own_presets">Preset yang Anda simpan ditampilkan di sini.</string>
+    <string name="save_as_preset">Simpan sebagai preset</string>
+    <string name="save_preset">Simpan preset</string>
+    <string name="rename_preset">Ganti nama preset</string>
+    <string name="preset_name">Nama</string>
+    <string name="preset_name_used">Nama ini sudah digunakan</string>
+    <string name="replace">Ganti</string>
+    <string name="rename_named">Ganti nama %1$s</string>
+    <string name="delete_named">Hapus %1$s</string>
+    <string name="preset_by">Oleh %1$s</string>
+    <string name="preset_based_on">Berdasarkan %1$s</string>
+    <string name="preset_custom">Kustom</string>
+    <string name="preset_flat">Datar</string>
+    <string name="preset_bass">Bass</string>
+    <string name="preset_treble">Treble</string>
+    <string name="preset_vocal">Vokal</string>
+    <string name="preset_loudness">Loudness</string>
+    <string name="opra_text">OPRA adalah direktori terbuka berisi preset equalizer untuk headphone, yang dibuat oleh komunitasnya.</string>
+    <string name="opra_more">Selengkapnya tentang OPRA</string>
+</resources>

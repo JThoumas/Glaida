@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the songs in a folder are sorted by -->
+    <string name="sort_original">元の順序</string>
+    <string name="sort_name">名前</string>
+    <string name="sort_added">追加日</string>
+    <string name="sort_length">長さ</string>
+    <string name="sort_size">サイズ</string>
+    <string name="sort_custom">カスタム</string>
+
+    <!-- How a folder shows its songs -->
+    <string name="view_list">リスト</string>
+    <string name="view_compact">コンパクトなリスト</string>
+    <string name="view_text">カバー画像なしのリスト</string>
+    <string name="view_grid">グリッド</string>
+    <string name="view_small_grid">小さいグリッド</string>
+
+    <!-- The tags of a song -->
+    <string name="tag_title">タイトル</string>
+    <string name="tag_track">トラック</string>
+    <string name="tag_disc">ディスク</string>
+    <string name="tag_year">年</string>
+    <string name="tag_genre">ジャンル</string>
+    <string name="tag_artist">アーティスト</string>
+    <string name="tag_album">アルバム</string>
+    <string name="tag_album_artist">アルバムアーティスト</string>
+    <string name="tag_composer">作曲者</string>
+    <string name="tag_comment">コメント</string>
+    <string name="tag_description">説明</string>
+    <string name="tag_link">リンク</string>
+    <string name="tag_lyrics">歌詞</string>
+
+    <!-- Moving, copying and deleting files -->
+    <string name="could_not_open">「%1$s」を開けませんでした</string>
+    <string name="not_enough_storage">空き容量が足りません。%1$s の空きが必要です。</string>
+    <string name="moving_to">「%1$s」に移動中…</string>
+    <plurals name="copied_files">
+        <item quantity="other">%1$s 件のファイルを「%2$s」にコピーしました</item>
+    </plurals>
+    <plurals name="moved_files">
+        <item quantity="other">%1$s 件のファイルを「%2$s」に移動しました</item>
+    </plurals>
+    <plurals name="copied_some_files">
+        <item quantity="other">%1$s 件中 %2$s 件のファイルを「%3$s」にコピーしました</item>
+    </plurals>
+    <plurals name="moved_some_files">
+        <item quantity="other">%1$s 件中 %2$s 件のファイルを「%3$s」に移動しました</item>
+    </plurals>
+    <plurals name="could_not_copy_files">
+        <item quantity="other">%1$s 件のファイルをコピーできませんでした</item>
+    </plurals>
+    <plurals name="could_not_move_files">
+        <item quantity="other">%1$s 件のファイルを移動できませんでした</item>
+    </plurals>
+    <plurals name="could_not_delete_files">
+        <item quantity="other">%1$s 件のファイルを削除できませんでした</item>
+    </plurals>
+    <plurals name="files_left_behind">
+        <item quantity="other">元のフォルダから %1$s 件のファイルを削除できませんでした。</item>
+    </plurals>
+
+    <string name="delete_file">「%1$s」を削除しますか？</string>
+    <plurals name="delete_files">
+        <item quantity="other">%1$s 件のファイルを削除しますか？</item>
+    </plurals>
+    <string name="delete_file_text">ファイルとそのカバー画像、字幕がデバイスから削除されます。</string>
+    <string name="delete_files_text">ファイルとそのカバー画像、字幕がデバイスから削除されます。</string>
+    <string name="delete_file_from">ファイルとそのカバー画像、字幕が「%1$s」から削除されます。</string>
+    <string name="delete_files_from">ファイルとそのカバー画像、字幕が「%1$s」から削除されます。</string>
+
+    <string name="no_app_for_file">このファイルを開けるアプリがありません</string>
+    <string name="files_gone">ファイルが移動または削除されています</string>
+    <string name="too_many_to_share">ファイルが多すぎるため、一度に共有できません</string>
+
+    <string name="cover">カバー画像</string>
+
+    <string name="synced_ago">最終同期: %1$s</string>
+    <string name="last_synced_ago">最終同期: %1$s</string>
+    <string name="not_synced_yet">まだ同期していません</string>
+
+    <!-- Editing tags and lyrics -->
+    <string name="tags_saved">タグを保存しました</string>
+    <string name="could_not_save">「%1$s」を保存できませんでした</string>
+    <string name="lyrics_saved">歌詞を保存しました</string>
+    <string name="lyrics_removed">歌詞を削除しました</string>
+    <plurals name="lyrics_saved_copies">
+        <item quantity="other">歌詞を保存しました（%1$s 件のコピーにも保存）</item>
+    </plurals>
+    <plurals name="changed_songs">
+        <item quantity="other">%1$s 曲を変更しました</item>
+    </plurals>
+    <plurals name="changed_some_songs">
+        <item quantity="other">%1$s 曲中 %2$s 曲を変更しました</item>
+    </plurals>
+    <plurals name="could_not_change_songs">
+        <item quantity="other">%1$s 曲を変更できませんでした</item>
+    </plurals>
+    <string name="no_free_storage">空き容量が足りません。</string>
+
+    <!-- The Folders tab -->
+    <string name="folders_intro">ここに登録したフォルダは、ダウンロード時に保存先として選べます。長押しで選択し、そのままドラッグすると複数選択できます。</string>
+    <string name="no_folders">フォルダはまだありません。追加するか、下の候補から選んでください。</string>
+    <string name="quick_add">クイック追加</string>
+    <string name="add_folder">フォルダを追加</string>
+    <string name="grant_access">アクセスを許可</string>
+    <string name="show_as_list">リストで表示</string>
+    <string name="show_as_grid">グリッドで表示</string>
+    <string name="folder_already_saved">このフォルダは登録済みです</string>
+    <string name="will_be_created">新しく作成されます</string>
+    <string name="new_folder">新しいフォルダ</string>
+    <string name="edit_folder">フォルダを編集</string>
+    <string name="folder_name">名前</string>
+    <string name="folder_location">場所</string>
+    <string name="folder_browse">参照</string>
+    <string name="folder_already_saved_as">「%1$s」として登録済みです</string>
+    <string name="folder_use_for">用途</string>
+    <string name="rename">名前を変更</string>
+    <string name="rename_folders">%1$s 個のフォルダの名前を変更</string>
+    <string name="rename_folders_hint">各フォルダにこの名前と番号が付きます。</string>
+    <string name="rename_folders_text">Glaida での名前だけが変わり、デバイス上のフォルダは変わりません。</string>
+    <!-- Removing folders from Glaida -->
+    <string name="remove_folder">「%1$s」を外しますか？</string>
+    <string name="remove_folders">%1$s 個のフォルダを外しますか？</string>
+    <string name="remove_folder_text">フォルダを Glaida から外すと、連携しているプレイリストは同期されなくなります。ファイルはデバイスに残ります。</string>
+    <string name="remove_folders_text">フォルダを Glaida から外すと、連携しているプレイリストは同期されなくなります。ファイルはデバイスに残ります。</string>
+    <string name="remove_folder_files_text">フォルダを Glaida から外すと、連携しているプレイリストは同期されなくなります。その他のファイルと中のフォルダはデバイスに残ります。</string>
+    <string name="remove_folders_files_text">フォルダを Glaida から外すと、連携しているプレイリストは同期されなくなります。その他のファイルと中のフォルダはデバイスに残ります。</string>
+    <string name="delete_files_too">ファイルも削除する</string>
+    <string name="counting_files">ファイルを数えています…</string>
+    <string name="remove_and_delete">外してファイルを削除</string>
+    <string name="files_and_size">%1$s、%2$s</string>
+    <string name="files_extras_and_size">%1$sと%2$s、%3$s</string>
+    <plurals name="songs_and_videos">
+        <item quantity="other">曲と動画 %1$s 件</item>
+    </plurals>
+    <plurals name="cover_or_subtitle_files">
+        <item quantity="other">カバー画像や字幕のファイル %1$s 件</item>
+    </plurals>
+    <!-- Moving the files of a folder that gets a new place -->
+    <string name="move_files_title">ファイルを新しいフォルダに移動しますか？</string>
+    <string name="move_files_text">%1$sを「%2$s」から「%3$s」に移動しますか？移動しない場合は、登録先だけが新しい場所に変わり、ファイルは今の場所に残ります。</string>
+    <plurals name="files">
+        <item quantity="other">ファイル %1$s 件</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="other">フォルダ %1$s 個</item>
+    </plurals>
+    <string name="files_and_folders">%1$sと%2$s</string>
+    <string name="folder_stays">「%1$s」は、登録済みのフォルダを含むため移動しません。</string>
+    <string name="folders_stay">「%1$s」は、登録済みのフォルダを含むため移動しません。</string>
+    <string name="move">移動</string>
+    <string name="do_not_move">移動しない</string>
+    <string name="moving_files">ファイルを移動中…</string>
+    <plurals name="moved_items">
+        <item quantity="other">%1$s 件を「%2$s」に移動しました</item>
+    </plurals>
+    <string name="moved_some_items">%2$s 件中 %1$s 件を移動しました。残りは「%3$s」にあります。</string>
+    <string name="copies_left">元のファイルの一部を削除できなかったため、「%1$s」にコピーが残っています。</string>
+
+    <!-- A folder and its songs -->
+    <string name="folder_empty">オーディオや動画のファイルはまだありません。</string>
+    <string name="view_options">表示オプション</string>
+    <string name="view_options_text">すべてのフォルダに適用されます</string>
+    <string name="custom_order_text">このフォルダのみ。曲を長押ししてから、ハンドルをドラッグします。</string>
+    <string name="layout">レイアウト</string>
+    <string name="small_title_bar">小さいタイトルバー</string>
+    <string name="hide_artist_and_length">アーティストと長さを非表示</string>
+    <string name="view">表示</string>
+    <string name="open_in_video_player">動画プレーヤーで開く</string>
+    <!-- What can be done with songs. Short, because these are below small icons -->
+    <string name="play_next">次に再生</string>
+    <string name="add_to_queue">キューに追加</string>
+    <string name="copy">コピー</string>
+    <string name="song_info">曲の情報</string>
+    <string name="edit_tags">タグを編集</string>
+    <string name="copy_to_folder">フォルダにコピー</string>
+    <string name="move_to_folder">フォルダに移動</string>
+    <string name="already_here">すでにここにあります</string>
+
+    <!-- Playlists that are linked to a folder -->
+    <string name="link_playlist">プレイリストを連携</string>
+    <string name="playlist_link">プレイリストのリンク</string>
+    <string name="next">次へ</string>
+    <string name="playlists_drag">ドラッグすると曲の順序が変わります</string>
+    <string name="sync">同期</string>
+    <string name="syncing">同期中</string>
+    <string name="cancel_sync">同期をキャンセル</string>
+    <string name="unlink">連携を解除</string>
+    <string name="unlink_playlist">「%1$s」の連携を解除しますか？</string>
+    <string name="unlink_text">ダウンロードした曲は残ります。このプレイリストが同期されなくなるだけです。</string>
+    <string name="sync_running">同期中…</string>
+    <string name="sync_failed">同期できませんでした</string>
+    <plurals name="playlists">
+        <item quantity="other">%1$s 件のプレイリスト</item>
+    </plurals>
+    <string name="playlists_syncing">同期中…</string>
+    <plurals name="playlists_failed">
+        <item quantity="other">%1$s 件を同期できませんでした</item>
+    </plurals>
+    <string name="playlist_failed">「%1$s」を同期できませんでした</string>
+    <string name="playlists_not_synced">未同期</string>
+    <string name="playlists_not_all_synced">一部は未同期</string>
+    <string name="playlists_last_synced">最終同期: %1$s</string>
+    <!-- What a sync downloads -->
+    <string name="sync_options">同期オプション</string>
+    <string name="sync_quality_best">最高品質</string>
+    <string name="sync_quality_lowest">最低品質</string>
+    <string name="sync_quality_up_to">最大 %1$s</string>
+    <string name="sync_lyrics">歌詞</string>
+    <string name="sync_subtitles">字幕</string>
+    <string name="sync_no_sponsors">スポンサーなし</string>
+    <string name="sync_options_songs">今後ダウンロードする曲に適用されます。すでにある曲は変わりません。</string>
+    <string name="sync_options_videos">今後ダウンロードする動画に適用されます。すでにある動画は変わりません。</string>
+    <!-- Downloading songs of a playlist again that were deleted from its folder -->
+    <string name="download_deleted_songs">削除した曲をダウンロード</string>
+    <string name="download_deleted_videos">削除した動画をダウンロード</string>
+    <string name="looking_for_deleted_songs">削除した曲を確認中…</string>
+    <string name="looking_for_deleted_videos">削除した動画を確認中…</string>
+    <string name="could_not_find_deleted_songs">削除した曲を確認できませんでした</string>
+    <string name="could_not_find_deleted_videos">削除した動画を確認できませんでした</string>
+    <string name="no_deleted_songs">削除した曲はありません</string>
+    <string name="no_deleted_videos">削除した動画はありません</string>
+    <string name="no_deleted_songs_text">「%1$s」には、選択できる削除済みの曲がありません。キャンセルまたは失敗したダウンロードの曲は、次回の同期でダウンロードされます。</string>
+    <string name="no_deleted_videos_text">「%1$s」には、選択できる削除済みの動画がありません。キャンセルまたは失敗したダウンロードの動画は、次回の同期でダウンロードされます。</string>
+    <string name="playlist_is_syncing">このプレイリストは同期中です。完了してからもう一度お試しください。</string>
+    <string name="download_again">もう一度ダウンロードしますか？</string>
+    <plurals name="deleted_songs_text">
+        <item quantity="other">このプレイリストの %1$s 曲がフォルダにありません。移動したファイルや名前を変更したファイルも表示されることがあります。</item>
+    </plurals>
+    <plurals name="deleted_videos_text">
+        <item quantity="other">このプレイリストの動画 %1$s 本がフォルダにありません。移動したファイルや名前を変更したファイルも表示されることがあります。</item>
+    </plurals>
+    <plurals name="download_songs">
+        <item quantity="other">%1$s 曲をダウンロード</item>
+    </plurals>
+    <plurals name="download_videos">
+        <item quantity="other">動画 %1$s 本をダウンロード</item>
+    </plurals>
+
+    <!-- The page for changing tags and covers -->
+    <string name="cannot_edit_tags">この形式のタグは変更できません</string>
+    <string name="could_not_open_picture">この画像を開けませんでした</string>
+    <plurals name="edit_songs">
+        <item quantity="other">%1$s 曲を編集</item>
+    </plurals>
+    <plurals name="files_cannot_change">
+        <item quantity="other">%1$s 件のファイルは、形式が原因で変更できません。</item>
+    </plurals>
+    <string name="changes_not_saved">変更はまだ保存されていません。</string>
+    <string name="keep_editing">編集を続ける</string>
+    <string name="separate">個別</string>
+    <string name="edit_separately">この曲を個別に編集</string>
+    <string name="changes_for_separate">変更はこの曲にのみ適用されます。オフにすると、全曲への変更がこの曲にも再び適用されます。</string>
+    <string name="changes_for_both">変更は両方の曲に適用されます。変更した項目だけが保存されます。</string>
+    <string name="changes_for_all">変更は %1$s 曲すべてに適用されます。変更した項目だけが保存されます。</string>
+    <string name="changes_for_last">他の曲は個別に編集されているため、変更はこの曲にのみ適用されます。</string>
+    <string name="changes_for_others">変更は、個別に編集していない %1$s 曲に適用されます。変更した項目だけが保存されます。</string>
+    <string name="revert">変更を元に戻す</string>
+    <string name="revert_all">全曲の変更を元に戻す</string>
+    <string name="revert_song">この曲を元に戻す</string>
+    <string name="different_values">曲によって異なります</string>
+    <string name="number_of">総数</string>
+    <string name="new_cover">新しいカバー画像</string>
+    <string name="change_cover">カバー画像を変更</string>
+    <string name="undo">元に戻す</string>
+    <string name="cover_removed">カバー画像を外します。</string>
+    <string name="cover_and_file_removed">カバー画像を外し、曲と同じ場所にあるファイル「%1$s」を削除します。</string>
+    <plurals name="covers_and_files_removed">
+        <item quantity="other">カバー画像を外し、曲と同じ場所にある画像ファイル %1$s 件を削除します。</item>
+    </plurals>
+    <string name="covers_removed">この %1$s 曲のカバー画像を外します。</string>
+    <string name="songs_get_cover">この %1$s 曲にこのカバー画像を設定します。</string>
+    <string name="songs_keep_cover">各曲のカバー画像はそのまま残ります。</string>
+
+    <!-- What is known about a song -->
+    <string name="go_to_folder">フォルダを開く</string>
+    <string name="played">再生</string>
+    <plurals name="played_times">
+        <item quantity="other">%1$s 回、最終再生: %2$s</item>
+    </plurals>
+    <string name="show_less">一部を表示</string>
+    <string name="show_more">もっと見る</string>
+    <string name="bit_depth">%1$s ビット</string>
+    <string name="mono">モノラル</string>
+    <string name="stereo">ステレオ</string>
+    <plurals name="channels">
+        <item quantity="other">%1$s チャンネル</item>
+    </plurals>
+    <string name="gapless">ギャップレス</string>
+    <string name="in_the_file">ファイル内</string>
+</resources>

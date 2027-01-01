@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The permission to save files -->
+    <string name="storage_access">ストレージへのアクセス</string>
+    <string name="all_files_access">すべてのファイルへのアクセス</string>
+    <string name="storage_access_required">ストレージへのアクセスが必要です</string>
+    <string name="all_files_access_required">すべてのファイルへのアクセスが必要です</string>
+    <string name="storage_access_why">選択したフォルダにダウンロードを保存するには、ストレージへのアクセスが必要です。</string>
+    <string name="all_files_access_why">選択したフォルダにダウンロードを保存するには、すべてのファイルへのアクセスが必要です。</string>
+    <string name="storage_access_others_optional">ストレージへのアクセスは必須です。その他は任意です。</string>
+    <string name="all_files_access_others_optional">すべてのファイルへのアクセスは必須です。その他は任意です。</string>
+
+    <!-- The first start -->
+    <string name="welcome">Glaida へようこそ</string>
+    <string name="welcome_text">オーディオや動画をダウンロードして、プレーヤーが読み込むフォルダに直接保存できます。設定を探し回らなくても、ダウンロードごとに保存先を選べます。</string>
+    <string name="permissions">権限</string>
+    <string name="permission_storage_text">選択したフォルダにダウンロードを保存するために必要です。</string>
+    <string name="permission_notifications">通知</string>
+    <string name="permission_notifications_text">ダウンロードの進行状況と完了をお知らせします。</string>
+    <string name="permission_battery">バッテリーの最適化</string>
+    <string name="permission_battery_text">アプリを最小化してもダウンロードが続くようにします。</string>
+    <string name="permission_allow">許可</string>
+    <string name="starter_folders">ダウンロードフォルダ</string>
+    <string name="starter_folders_text">作成するフォルダを選択してください。後から「フォルダ」タブで追加や変更ができます。</string>
+    <string name="own_folders_text">曲や動画をすでに保存している場所がありますか？そのフォルダを追加すると、ダウンロードの保存先としても使えます。この手順は任意です。</string>
+    <string name="add_a_folder">フォルダを追加</string>
+    <string name="pick_other_folder">内部ストレージまたは SD カードのフォルダを選択</string>
+    <string name="folder_for_anything">すべて</string>
+    <string name="continue_button">続行</string>
+    <string name="get_started">使ってみる</string>
+    <string name="skip_and_get_started">スキップして使ってみる</string>
+
+    <!-- The pages in Settings, and what is on them -->
+    <string name="page_general">全般</string>
+    <string name="page_general_text">デフォルトのフォルダ · モバイルデータ · ホーム</string>
+    <string name="page_format">形式と品質</string>
+    <string name="page_names">ファイル名とサブフォルダ</string>
+    <string name="page_storage">ストレージ管理</string>
+    <string name="page_storage_text">使用容量 · キャッシュ</string>
+    <string name="page_subtitles">字幕</string>
+    <string name="page_network">ネットワーク</string>
+    <string name="page_network_text">速度制限 · プロキシ · ログイン</string>
+    <string name="page_commands">カスタムコマンド</string>
+    <string name="page_ytdlp">yt-dlp の更新</string>
+    <string name="page_ytdlp_text">サイトが変更されてもダウンロードできるようにします</string>
+    <string name="page_app_updates">アプリの更新</string>
+    <string name="page_equalizer">イコライザ</string>
+    <string name="page_player">プレーヤー</string>
+    <string name="page_appearance">外観</string>
+    <string name="page_appearance_text">テーマ · 言語</string>
+    <string name="page_about">このアプリについて</string>
+    <string name="page_licenses">ライセンス</string>
+
+    <!-- General -->
+    <string name="group_downloading">ダウンロード</string>
+    <string name="options_before_downloading">ダウンロード前にオプションを表示</string>
+    <string name="default_download_type">デフォルトのダウンロードの種類</string>
+    <string name="whole_playlists">プレイリスト全体をダウンロード</string>
+    <string name="skip_preview">リンクのプレビューを省略</string>
+    <string name="skip_preview_text">速くなりますが、タイトルとプレイリストのオプションは表示されません</string>
+    <string name="over_mobile_data">モバイルデータでダウンロード</string>
+    <string name="download_notifications">ダウンロードの通知</string>
+    <string name="private_mode">プライベートモード</string>
+    <string name="private_mode_text">履歴と重複の確認をオフにします</string>
+    <string name="default_folders">デフォルトのフォルダ</string>
+    <string name="default_audio_folder">デフォルトのオーディオフォルダ</string>
+    <string name="default_video_folder">デフォルトの動画フォルダ</string>
+    <string name="last_used_folder">最後に使用したフォルダ</string>
+    <string name="no_audio_folders">オーディオフォルダはまだありません。「フォルダ」タブで追加してください。</string>
+    <string name="no_video_folders">動画フォルダはまだありません。「フォルダ」タブで追加してください。</string>
+    <string name="home_and_navigation">ホームとナビゲーション</string>
+    <string name="linked_playlists_on_home">ホームに連携プレイリストを表示</string>
+    <string name="recent_on_home">ホームに最近のダウンロードを表示</string>
+    <string name="navigation_bar_in_folders">フォルダ内でナビゲーションバーを表示</string>
+    <string name="avoid_duplicates">重複の回避</string>
+    <string name="skip_downloaded">ダウンロード済みのものをスキップ</string>
+    <string name="skip_downloaded_text">削除したファイルもスキップします</string>
+    <string name="remembered_downloads">ダウンロードの記録</string>
+    <string name="remembered_none">なし</string>
+    <plurals name="clear_remembered">
+        <item quantity="other">%1$s 件の記録を消去しますか？消去すると、もう一度ダウンロードできるようになります。</item>
+    </plurals>
+    <string name="covers_and_tags">カバー画像とタグ</string>
+    <string name="save_cover_file">カバー画像をファイルとして保存</string>
+    <string name="add_cover">ファイルにカバー画像を追加</string>
+    <string name="square_covers">オーディオのカバー画像を正方形にする</string>
+    <string name="add_tags">ファイルにタイトル、アーティスト、アルバムを追加</string>
+    <string name="get_lyrics">オーディオの歌詞を取得</string>
+    <string name="get_lyrics_text">各曲を lrclib.net で検索します</string>
+
+    <!-- Format and quality -->
+    <string name="video_priority">動画の優先事項</string>
+    <string name="priority_compatibility">互換性（MP4、H.264）</string>
+    <string name="priority_compatibility_text">通常は 1080p までに制限されます</string>
+    <string name="priority_quality">最高品質</string>
+    <string name="maximum_resolution">最大解像度</string>
+    <string name="resolution_best">最高</string>
+    <string name="resolution_lowest">最低</string>
+    <string name="allow_av1">AV1 動画を許可</string>
+    <string name="allow_av1_text">古いデバイスではスムーズに再生できないことがあります</string>
+    <string name="save_as_mkv">動画を MKV で保存</string>
+    <string name="keep_audio_tracks">すべての音声トラックを残す</string>
+    <string name="keep_audio_tracks_text">ファイルサイズが大きくなります</string>
+    <string name="preferred_format">優先する形式</string>
+    <string name="format_best">最高品質</string>
+    <string name="convert_to">変換後の形式</string>
+    <string name="quality">品質</string>
+    <string name="quality_original">元の品質</string>
+    <string name="group_advanced">詳細設定</string>
+    <string name="format_sorting">形式のカスタム並べ替え</string>
+    <string name="format_sorting_text">動画の優先事項の代わりに使用されます</string>
+    <string name="sorting_rule">並べ替えのルール</string>
+    <string name="custom_format">形式のカスタム指定</string>
+    <string name="custom_format_text">形式と解像度の代わりに使用されます</string>
+    <string name="format_expression">形式の指定式</string>
+    <string name="skip_larger_files">次のサイズを超えるファイルをスキップ</string>
+
+    <!-- File names and subfolders -->
+    <string name="group_file_names">ファイル名</string>
+    <string name="file_name">ファイル名</string>
+    <string name="file_name_title">タイトル</string>
+    <string name="file_name_title_id">タイトル [ID]</string>
+    <string name="file_name_custom">カスタム…</string>
+    <string name="custom_file_name">カスタムファイル名</string>
+    <string name="custom_file_name_text">%1$s などの yt-dlp フィールドを使えます。拡張子は不要です。</string>
+    <string name="restrict_file_names">スペースと特殊文字を置き換える</string>
+    <string name="number_playlist_files">プレイリストのファイルに番号を付ける</string>
+    <string name="group_subfolders">サブフォルダ</string>
+    <string name="subfolder_per_site">サイトごとのサブフォルダ</string>
+    <string name="subfolder_per_playlist">プレイリストごとのサブフォルダ</string>
+    <string name="subfolder_per_playlist_text">「フォルダ」タブでフォルダごとに設定します</string>
+
+    <!-- Storage management -->
+    <string name="use_songs">曲</string>
+    <string name="use_videos">動画</string>
+    <string name="use_engine">アプリとダウンロードエンジン</string>
+    <string name="use_covers">カバー画像と波形</string>
+    <string name="use_covers_text">必要なときに再作成されます</string>
+    <string name="use_pictures">オンラインの画像</string>
+    <string name="use_pictures_text">必要なときに再読み込みされます</string>
+    <string name="use_engine_cache">ダウンロードエンジンのキャッシュ</string>
+    <string name="use_engine_cache_text">YouTube のダウンロードを高速化します</string>
+    <string name="use_unfinished">未完了のダウンロード</string>
+    <string name="use_unfinished_text">失敗したダウンロードを途中から再開できます</string>
+    <string name="use_update">アプリの更新</string>
+    <string name="use_update_text">ダウンロードした新しいバージョン</string>
+    <string name="use_app_data">アプリのデータ</string>
+    <string name="free_on_this_phone">このデバイスの空き容量: %1$s</string>
+    <string name="measuring">計測中</string>
+    <string name="folders_need_access">フォルダのサイズを確認するために必要です</string>
+    <string name="no_folders_yet">フォルダはまだありません</string>
+    <string name="add_in_folders_tab">「フォルダ」タブで追加できます</string>
+    <string name="caches">キャッシュ</string>
+    <string name="all_caches">すべてのキャッシュ</string>
+    <string name="except_in_use">使用中のものを除く</string>
+    <string name="in_use_while_downloading">ダウンロード中のため使用中です</string>
+    <string name="clear_size">消去（%1$s）</string>
+    <string name="not_all_cleared">一部を消去できませんでした</string>
+    <string name="open_app_storage">Android のアプリのストレージを開く</string>
+    <string name="open_app_storage_text">開いた画面でデータを消去すると、設定と履歴も削除されます</string>
+    <string name="clear_unfinished">未完了のダウンロードを消去しますか？</string>
+    <string name="clear_all_caches">すべてのキャッシュを消去しますか？</string>
+    <string name="clear_caches_text">曲と動画は残ります。</string>
+    <string name="clear_unfinished_text">失敗またはキャンセルしたダウンロードは、再試行すると最初からやり直しになります。曲と動画は残ります。</string>
+
+    <!-- Subtitles -->
+    <string name="download_subtitles">字幕をダウンロード</string>
+    <string name="add_subtitles">動画ファイルに追加</string>
+    <string name="keep_subtitle_file">字幕ファイルも残す</string>
+    <string name="subtitle_languages">言語</string>
+    <string name="subtitles_english">英語</string>
+    <string name="subtitles_english_original">英語と元の言語</string>
+    <string name="auto_generated_subtitles">自動生成の字幕</string>
+    <string name="auto_translated_subtitles">自動翻訳の字幕</string>
+
+    <!-- SponsorBlock: the kinds of parts, and what happens to them -->
+    <string name="use_sponsorblock">SponsorBlock を使用</string>
+    <string name="use_sponsorblock_text">各動画を sponsor.ajay.app で検索します</string>
+    <string name="segments">セグメント</string>
+    <string name="segment_sponsor">スポンサー</string>
+    <string name="segment_intro">イントロ</string>
+    <string name="segment_credits">クレジット</string>
+    <string name="segment_self_promotion">自己宣伝</string>
+    <string name="segment_reminders">「高評価とチャンネル登録」のお願い</string>
+    <string name="segment_preview">予告またはおさらい</string>
+    <string name="segment_filler">本題から外れた話やジョーク</string>
+    <string name="segment_non_music">ミュージックビデオの音楽以外の部分</string>
+    <string name="segment_keep">残す</string>
+    <string name="segment_mark">チャプターとしてマーク</string>
+    <string name="segment_cut">カット</string>
+
+    <!-- Network -->
+    <string name="group_connection">接続</string>
+    <string name="proxy">プロキシ</string>
+    <string name="proxy_address">プロキシのアドレス</string>
+    <string name="ipv4_only">IPv4 のみを使用</string>
+    <string name="ipv4_only_text">サイトを読み込めない場合にお試しください</string>
+    <string name="other_browser">別のブラウザとして認識させる</string>
+    <string name="user_agent">ユーザーエージェント</string>
+    <string name="group_download_speed">ダウンロード速度</string>
+    <string name="speed_limit">速度制限</string>
+    <string name="speed_limit_custom">カスタム…</string>
+    <string name="custom_speed_limit">カスタム速度制限</string>
+    <string name="kb_per_second">KB/秒</string>
+    <string name="connections">ダウンロードごとの接続数</string>
+    <string name="connections_unused">aria2c では使用されません</string>
+    <string name="use_aria2c">aria2c でダウンロード</string>
+    <string name="use_aria2c_text">大きなファイルでは速くなることがあります</string>
+    <string name="group_account">アカウント</string>
+    <string name="use_account">自分のアカウントでダウンロード</string>
+    <string name="use_account_text">年齢制限のある動画やメンバー限定の動画用</string>
+    <string name="sign_in">ログイン</string>
+    <string name="cookies_saved">Cookie を保存済み</string>
+    <string name="not_signed_in">ログインしていません</string>
+    <plurals name="saved_cookies">
+        <item quantity="other">%1$s 件の Cookie を保存しました</item>
+    </plurals>
+    <string name="finish_signing_in">先にログインを完了してください</string>
+
+    <!-- Custom commands for yt-dlp -->
+    <string name="no_commands">コマンドはまだありません</string>
+    <string name="no_commands_text">保存したコマンドは、ダウンロード時に「コマンド」に表示されます</string>
+    <string name="add_command">コマンドを追加</string>
+    <string name="new_command">新しいコマンド</string>
+    <string name="edit_command">コマンドを編集</string>
+    <string name="command_name">名前</string>
+    <string name="command_arguments">yt-dlp の引数</string>
+
+    <!-- Updates of yt-dlp and of Glaida -->
+    <string name="group_installed">インストール済み</string>
+    <string name="version">バージョン</string>
+    <string name="version_number">バージョン %1$s</string>
+    <string name="version_unknown">不明</string>
+    <string name="last_updated">最終更新</string>
+    <string name="never_updated">なし</string>
+    <string name="update_now">今すぐ更新</string>
+    <string name="group_automatic_updates">自動更新</string>
+    <string name="update_automatically">自動的に更新</string>
+    <string name="update_automatically_text">モバイルデータも使用します</string>
+    <string name="update_channel">更新チャンネル</string>
+    <string name="channel_stable">安定版</string>
+    <string name="channel_nightly">Nightly（最新の修正）</string>
+    <string name="channel_master">Master（テストは最小限）</string>
+    <string name="how_often_to_check">確認の頻度</string>
+    <string name="check_daily">毎日</string>
+    <string name="check_weekly">毎週</string>
+    <string name="check_monthly">毎月</string>
+    <string name="installed_version">インストール済みのバージョン</string>
+    <string name="new_versions">新しいバージョン</string>
+    <string name="app_update_auto">Wi-Fi またはモバイルデータでダウンロード</string>
+    <string name="app_update_wifi">Wi-Fi でのみダウンロード</string>
+    <string name="app_update_tell">通知のみ</string>
+    <string name="app_update_off">確認しない</string>
+    <string name="check_for_updates">更新を確認</string>
+    <string name="never_checked">まだ確認していません</string>
+    <string name="last_checked_ago">最終確認: %1$s</string>
+    <string name="update_available">Glaida %1$s を利用できます</string>
+    <string name="update_when_finished">ダウンロードが完了したらインストールできます。</string>
+    <string name="update_closes_app">インストールすると Glaida が終了し、再生が停止します。</string>
+    <string name="install">インストール</string>
+
+    <!-- Player -->
+    <string name="player_style">スタイル</string>
+    <string name="player_modern">モダン</string>
+    <string name="player_classic">クラシック</string>
+    <string name="player_size">サイズ</string>
+    <string name="player_full_screen">全画面</string>
+    <string name="player_sheet">シート</string>
+    <string name="player_background">背景</string>
+    <string name="background_gradient">カバー画像のグラデーション</string>
+    <string name="background_solid">テーマの色</string>
+    <string name="background_black">黒</string>
+    <string name="cover_colors">カバー画像に色を合わせる</string>
+    <string name="volume_slider">音量スライダーを表示</string>
+    <string name="player_lyrics_text">プレーヤーで上にスワイプすると表示されます</string>
+
+    <!-- Appearance -->
+    <string name="theme">テーマ</string>
+    <string name="dark_mode">ダークモード</string>
+    <string name="same_as_system">システムと同じ</string>
+    <string name="black_background">ダークモードで背景を黒にする</string>
+    <string name="high_contrast">高コントラスト</string>
+    <string name="unused_with_wallpaper">壁紙の色を使用中は適用されません</string>
+    <string name="color">色</string>
+    <string name="wallpaper_colors">壁紙の色を使用</string>
+    <string name="needs_android_12">Android 12 以降が必要です</string>
+    <string name="color_style">色のスタイル</string>
+    <string name="color_soft">ソフト</string>
+    <string name="color_vibrant">鮮やか</string>
+    <string name="color_colorful">カラフル</string>
+    <string name="color_neutral">ニュートラル</string>
+    <string name="color_monochrome">モノクロ</string>
+    <string name="accent_color">アクセントカラー</string>
+    <string name="language">言語</string>
+    <string name="app_language">アプリの言語</string>
+
+    <!-- About -->
+    <string name="about_uses">使用ソフトウェア</string>
+    <string name="responsible_use">責任ある利用</string>
+    <string name="responsible_use_text">保存する権利のあるコンテンツのみをダウンロードしてください。</string>
+    <string name="license">ライセンス</string>
+    <string name="license_text">GNU General Public License バージョン 3 のみに基づくフリーソフトウェアです。このライセンスの下で共有や変更ができます。無保証です。</string>
+    <string name="open_source_licenses">オープンソースライセンス</string>
+    <string name="source_code">ソースコード</string>
+    <string name="third_party_notices">サードパーティに関する通知</string>
+    <string name="license_texts">ライセンス本文</string>
+</resources>

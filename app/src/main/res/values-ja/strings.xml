@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Japanese, です/ます in sentences and nouns or dictionary forms on buttons, no word for "you". A space between Japanese and numbers or Latin letters, as in Android. Always the same words: キュー (queue), フォルダ (folder), 登録 (saving a folder in Glaida), 外す (removing a folder or cover), 曲 (song), 歌詞 (lyrics), カバー画像 (cover), プレイリスト (playlist), 連携 (linked), 同期 (sync), ダウンロード and ダウンロードする, プリセット (preset), 履歴 (history), デバイス (phone) -->
+    <string name="language_tag">ja</string>
+
+    <string name="tab_home">ホーム</string>
+    <string name="tab_folders">フォルダ</string>
+    <string name="tab_history">履歴</string>
+    <string name="tab_settings">設定</string>
+
+    <string name="save">保存</string>
+    <string name="cancel">キャンセル</string>
+    <string name="delete">削除</string>
+    <string name="remove">外す</string>
+    <string name="edit">編集</string>
+    <string name="clear">消去</string>
+    <string name="done">完了</string>
+    <string name="close">閉じる</string>
+    <string name="share">共有</string>
+    <string name="ok">OK</string>
+    <string name="discard">破棄</string>
+    <string name="back">戻る</string>
+    <string name="paste">貼り付け</string>
+    <string name="download">ダウンロード</string>
+    <string name="retry">再試行</string>
+    <string name="try_again">もう一度試す</string>
+    <string name="dismiss">閉じる</string>
+    <string name="options">オプション</string>
+    <string name="on">オン</string>
+    <string name="off">オフ</string>
+    <string name="not_set">未設定</string>
+    <string name="no_limit">無制限</string>
+    <string name="audio">オーディオ</string>
+    <string name="video">動画</string>
+    <string name="command">コマンド</string>
+    <string name="your_folders">マイフォルダ</string>
+
+    <!-- Selecting songs or folders in a list -->
+    <plurals name="selected">
+        <item quantity="other">%1$s 件を選択中</item>
+    </plurals>
+    <string name="select">選択</string>
+    <string name="deselect">選択を解除</string>
+    <string name="select_all">すべて選択</string>
+    <string name="stop_selecting">選択を終了</string>
+
+    <!-- The Home tab -->
+    <string name="good_morning">おはようございます</string>
+    <string name="good_afternoon">こんにちは</string>
+    <string name="good_evening">こんばんは</string>
+    <string name="home_question">何をダウンロードしますか？</string>
+    <string name="link_field">動画またはプレイリストのリンク</string>
+    <string name="add_first_folder">最初のフォルダを追加</string>
+    <string name="add_first_folder_text">登録したフォルダは、ダウンロード時に保存先として選べます。</string>
+    <string name="set_up_folders">フォルダを設定</string>
+    <string name="linked_playlists">連携プレイリスト</string>
+    <string name="sync_all">すべて同期</string>
+    <string name="downloads">ダウンロード</string>
+    <string name="clear_finished">完了分を消去</string>
+    <string name="recently_downloaded">最近のダウンロード</string>
+    <string name="open_folder">フォルダを開く</string>
+
+    <string name="percent">%1$s%%</string>
+    <string name="title_and_text">%1$s: %2$s</string>
+    <string name="canceled">キャンセル済み</string>
+    <string name="cancel_all">すべてキャンセル</string>
+    <string name="no_internet">インターネットに接続していません。</string>
+    <string name="unknown_error">不明なエラー</string>
+
+    <!-- Sizes -->
+    <string name="size_b">%1$s B</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="sizes_b">%1$s / %2$s B</string>
+    <string name="sizes_kb">%1$s / %2$s KB</string>
+    <string name="sizes_mb">%1$s / %2$s MB</string>
+    <string name="sizes_gb">%1$s / %2$s GB</string>
+
+    <!-- Updates of Glaida and of the download engine -->
+    <string name="updated_to">%1$s に更新しました。</string>
+    <string name="already_up_to_date">すでに最新です（%1$s）。</string>
+    <string name="engine_not_ready">ダウンロードエンジンの準備がまだできていません。</string>
+    <string name="engine_getting_ready">ダウンロードエンジンを準備中…</string>
+    <string name="engine_failed">ダウンロードエンジンを起動できませんでした</string>
+    <string name="engine_failed_because">ダウンロードエンジンを起動できませんでした: %1$s</string>
+    <string name="update_failed">更新できませんでした: %1$s</string>
+    <string name="cannot_install_apks">このデバイスには APK をインストールできません</string>
+    <string name="github_busy">GitHub へのリクエストが多すぎます。しばらくしてからもう一度お試しください。</string>
+    <string name="github_error">GitHub からエラー %1$s が返されました</string>
+    <string name="error_unknown_version">不明なバージョン: %1$s</string>
+    <string name="error_update_gone">ダウンロードした更新ファイルが見つかりません。もう一度ダウンロードしてください。</string>
+    <string name="error_save_update">更新ファイルを保存できませんでした</string>
+    <string name="error_save_version">新しいバージョンを保存できませんでした</string>
+    <string name="error_no_apk">バージョン %1$s には、このデバイス用の APK がありません</string>
+    <string name="error_no_checksum">GitHub にこの更新のチェックサムがありません</string>
+    <string name="error_download_larger">ダウンロードしたファイルが想定より大きくなっています</string>
+    <string name="error_download_incomplete">ダウンロードしたファイルが不完全です</string>
+    <string name="error_download_checksum">ダウンロードしたファイルがチェックサムと一致しません</string>
+
+    <string name="discard_changes">変更を破棄しますか？</string>
+    <string name="select_none">すべて選択解除</string>
+    <string name="move_up">上に移動</string>
+    <string name="move_down">下に移動</string>
+    <string name="place_of">%1$s / %2$s</string>
+    <string name="internal_storage">内部ストレージ</string>
+    <string name="just_now">たった今</string>
+    <string name="untitled_item">アイテム %1$s</string>
+    <string name="list_separator">"、"</string>
+</resources>

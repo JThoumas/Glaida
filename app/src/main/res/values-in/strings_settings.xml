@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The permission to save files -->
+    <string name="storage_access">Akses penyimpanan</string>
+    <string name="all_files_access">Akses semua file</string>
+    <string name="storage_access_required">Akses penyimpanan diperlukan</string>
+    <string name="all_files_access_required">Akses semua file diperlukan</string>
+    <string name="storage_access_why">Glaida memerlukan akses penyimpanan untuk menyimpan hasil download ke folder yang Anda pilih.</string>
+    <string name="all_files_access_why">Glaida memerlukan akses semua file untuk menyimpan hasil download ke folder yang Anda pilih.</string>
+    <string name="storage_access_others_optional">Akses penyimpanan wajib diberikan. Yang lain opsional.</string>
+    <string name="all_files_access_others_optional">Akses semua file wajib diberikan. Yang lain opsional.</string>
+
+    <!-- The first start -->
+    <string name="welcome">Selamat datang di Glaida</string>
+    <string name="welcome_text">Download audio dan video langsung ke folder yang dipindai pemutar Anda. Pilih tujuan untuk setiap download, tanpa perlu mencari-cari di setelan.</string>
+    <string name="permissions">Izin</string>
+    <string name="permission_storage_text">Diperlukan untuk menyimpan hasil download ke folder yang Anda pilih.</string>
+    <string name="permission_notifications">Notifikasi</string>
+    <string name="permission_notifications_text">Menampilkan progres download dan download yang selesai.</string>
+    <string name="permission_battery">Pengoptimalan baterai</string>
+    <string name="permission_battery_text">Menjaga download tetap berjalan saat aplikasi diperkecil.</string>
+    <string name="permission_allow">Izinkan</string>
+    <string name="starter_folders">Folder download</string>
+    <string name="starter_folders_text">Pilih folder yang akan dibuat. Anda dapat menambahkan atau mengubah folder nanti di tab Folder.</string>
+    <string name="own_folders_text">Sudah menyimpan lagu atau video di tempat lain? Tambahkan foldernya agar hasil download juga dapat disimpan di sana. Langkah ini opsional.</string>
+    <string name="add_a_folder">Tambahkan folder</string>
+    <string name="pick_other_folder">Pilih folder di penyimpanan internal atau kartu SD</string>
+    <string name="folder_for_anything">Apa saja</string>
+    <string name="continue_button">Lanjutkan</string>
+    <string name="get_started">Mulai</string>
+    <string name="skip_and_get_started">Lewati dan mulai</string>
+
+    <!-- The pages in Settings, and what is on them -->
+    <string name="page_general">Umum</string>
+    <string name="page_general_text">Folder default · Data seluler · Beranda</string>
+    <string name="page_format">Format &amp; kualitas</string>
+    <string name="page_names">Nama file &amp; subfolder</string>
+    <string name="page_storage">Pengelolaan penyimpanan</string>
+    <string name="page_storage_text">Ruang terpakai · Cache</string>
+    <string name="page_subtitles">Subtitel</string>
+    <string name="page_network">Jaringan</string>
+    <string name="page_network_text">Batas kecepatan · Proxy · Login</string>
+    <string name="page_commands">Perintah kustom</string>
+    <string name="page_ytdlp">Update yt-dlp</string>
+    <string name="page_ytdlp_text">Menjaga download tetap berfungsi saat situs berubah</string>
+    <string name="page_app_updates">Update aplikasi</string>
+    <string name="page_equalizer">Equalizer</string>
+    <string name="page_player">Pemutar</string>
+    <string name="page_appearance">Tampilan</string>
+    <string name="page_appearance_text">Tema · Bahasa</string>
+    <string name="page_about">Tentang</string>
+    <string name="page_licenses">Lisensi</string>
+
+    <!-- General -->
+    <string name="group_downloading">Download</string>
+    <string name="options_before_downloading">Tampilkan opsi sebelum mendownload</string>
+    <string name="default_download_type">Jenis download default</string>
+    <string name="whole_playlists">Download playlist utuh</string>
+    <string name="skip_preview">Lewati pratinjau link</string>
+    <string name="skip_preview_text">Lebih cepat, tetapi judul dan opsi playlist tidak ditampilkan</string>
+    <string name="over_mobile_data">Download melalui data seluler</string>
+    <string name="download_notifications">Notifikasi download</string>
+    <string name="private_mode">Mode pribadi</string>
+    <string name="private_mode_text">Menonaktifkan histori dan pemeriksaan duplikat</string>
+    <string name="default_folders">Folder default</string>
+    <string name="default_audio_folder">Folder audio default</string>
+    <string name="default_video_folder">Folder video default</string>
+    <string name="last_used_folder">Folder yang terakhir digunakan</string>
+    <string name="no_audio_folders">Belum ada folder audio. Tambahkan di tab Folder.</string>
+    <string name="no_video_folders">Belum ada folder video. Tambahkan di tab Folder.</string>
+    <string name="home_and_navigation">Beranda &amp; navigasi</string>
+    <string name="linked_playlists_on_home">Playlist tertaut di Beranda</string>
+    <string name="recent_on_home">Baru didownload di Beranda</string>
+    <string name="navigation_bar_in_folders">Tampilkan bilah navigasi di dalam folder</string>
+    <string name="avoid_duplicates">Hindari duplikat</string>
+    <string name="skip_downloaded">Lewati yang sudah didownload</string>
+    <string name="skip_downloaded_text">Juga melewati file yang sudah Anda hapus</string>
+    <string name="remembered_downloads">Download yang diingat</string>
+    <string name="remembered_none">Tidak ada</string>
+    <plurals name="clear_remembered">
+        <item quantity="other">Hapus %1$s item yang diingat? Setelah itu, item dapat didownload lagi.</item>
+    </plurals>
+    <string name="covers_and_tags">Sampul &amp; tag</string>
+    <string name="save_cover_file">Simpan sampul sebagai file gambar</string>
+    <string name="add_cover">Tambahkan sampul ke file</string>
+    <string name="square_covers">Sampul persegi untuk audio</string>
+    <string name="add_tags">Tambahkan judul, artis, dan album ke file</string>
+    <string name="get_lyrics">Ambil lirik untuk audio</string>
+    <string name="get_lyrics_text">Mencari setiap lagu di lrclib.net</string>
+
+    <!-- Format and quality -->
+    <string name="video_priority">Prioritas video</string>
+    <string name="priority_compatibility">Kompatibilitas (MP4, H.264)</string>
+    <string name="priority_compatibility_text">Biasanya terbatas hingga 1080p</string>
+    <string name="priority_quality">Kualitas terbaik</string>
+    <string name="maximum_resolution">Resolusi maksimum</string>
+    <string name="resolution_best">Terbaik yang tersedia</string>
+    <string name="resolution_lowest">Terendah</string>
+    <string name="allow_av1">Izinkan video AV1</string>
+    <string name="allow_av1_text">Ponsel lama mungkin tidak dapat memutarnya dengan lancar</string>
+    <string name="save_as_mkv">Simpan video sebagai MKV</string>
+    <string name="keep_audio_tracks">Simpan semua trek audio</string>
+    <string name="keep_audio_tracks_text">Membuat file lebih besar</string>
+    <string name="preferred_format">Format pilihan</string>
+    <string name="format_best">Terbaik yang tersedia</string>
+    <string name="convert_to">Konversi ke</string>
+    <string name="quality">Kualitas</string>
+    <string name="quality_original">Asli</string>
+    <string name="group_advanced">Lanjutan</string>
+    <string name="format_sorting">Pengurutan format kustom</string>
+    <string name="format_sorting_text">Menggantikan prioritas video</string>
+    <string name="sorting_rule">Aturan pengurutan</string>
+    <string name="custom_format">Ekspresi format kustom</string>
+    <string name="custom_format_text">Menggantikan format dan resolusi</string>
+    <string name="format_expression">Ekspresi format</string>
+    <string name="skip_larger_files">Lewati file yang lebih besar dari</string>
+
+    <!-- File names and subfolders -->
+    <string name="group_file_names">Nama file</string>
+    <string name="file_name">Nama file</string>
+    <string name="file_name_title">Judul</string>
+    <string name="file_name_title_id">Judul [ID]</string>
+    <string name="file_name_custom">Kustom…</string>
+    <string name="custom_file_name">Nama file kustom</string>
+    <string name="custom_file_name_text">Kolom yt-dlp seperti %1$s. Tanpa ekstensi.</string>
+    <string name="restrict_file_names">Ganti spasi dan karakter khusus</string>
+    <string name="number_playlist_files">Beri nomor pada file playlist</string>
+    <string name="group_subfolders">Subfolder</string>
+    <string name="subfolder_per_site">Subfolder untuk setiap situs</string>
+    <string name="subfolder_per_playlist">Subfolder untuk setiap playlist</string>
+    <string name="subfolder_per_playlist_text">Disetel untuk setiap folder di tab Folder</string>
+
+    <!-- Storage management -->
+    <string name="use_songs">Lagu</string>
+    <string name="use_videos">Video</string>
+    <string name="use_engine">Aplikasi dan mesin download</string>
+    <string name="use_covers">Sampul dan bentuk gelombang</string>
+    <string name="use_covers_text">Dibuat lagi saat diperlukan</string>
+    <string name="use_pictures">Gambar online</string>
+    <string name="use_pictures_text">Dimuat lagi saat diperlukan</string>
+    <string name="use_engine_cache">Cache mesin download</string>
+    <string name="use_engine_cache_text">Mempercepat download YouTube</string>
+    <string name="use_unfinished">Download yang belum selesai</string>
+    <string name="use_unfinished_text">Agar download yang gagal dapat dilanjutkan</string>
+    <string name="use_update">Update aplikasi</string>
+    <string name="use_update_text">Versi baru yang sudah didownload</string>
+    <string name="use_app_data">Data aplikasi</string>
+    <string name="free_on_this_phone">Tersisa %1$s di ponsel ini</string>
+    <string name="measuring">Mengukur</string>
+    <string name="folders_need_access">Diperlukan untuk melihat ukuran folder Anda</string>
+    <string name="no_folders_yet">Belum ada folder</string>
+    <string name="add_in_folders_tab">Tambahkan di tab Folder</string>
+    <string name="caches">Cache</string>
+    <string name="all_caches">Semua cache</string>
+    <string name="except_in_use">Kecuali yang sedang digunakan</string>
+    <string name="in_use_while_downloading">Digunakan selama mendownload</string>
+    <string name="clear_size">Hapus (%1$s)</string>
+    <string name="not_all_cleared">Tidak semuanya dapat dihapus</string>
+    <string name="open_app_storage">Buka penyimpanan aplikasi Android</string>
+    <string name="open_app_storage_text">Menghapus data di sana juga menghapus setelan dan histori</string>
+    <string name="clear_unfinished">Hapus download yang belum selesai?</string>
+    <string name="clear_all_caches">Hapus semua cache?</string>
+    <string name="clear_caches_text">Lagu dan video Anda tetap ada.</string>
+    <string name="clear_unfinished_text">Download yang gagal dan dibatalkan akan dimulai dari awal saat Anda mencobanya lagi. Lagu dan video Anda tetap ada.</string>
+
+    <!-- Subtitles -->
+    <string name="download_subtitles">Download subtitel</string>
+    <string name="add_subtitles">Tambahkan ke file video</string>
+    <string name="keep_subtitle_file">Simpan juga file subtitel</string>
+    <string name="subtitle_languages">Bahasa</string>
+    <string name="subtitles_english">Inggris</string>
+    <string name="subtitles_english_original">Inggris dan bahasa asli</string>
+    <string name="auto_generated_subtitles">Subtitel yang dibuat otomatis</string>
+    <string name="auto_translated_subtitles">Subtitel yang diterjemahkan otomatis</string>
+
+    <!-- SponsorBlock -->
+    <string name="use_sponsorblock">Gunakan SponsorBlock</string>
+    <string name="use_sponsorblock_text">Mencari setiap video di sponsor.ajay.app</string>
+    <string name="segments">Segmen</string>
+    <string name="segment_sponsor">Sponsor</string>
+    <string name="segment_intro">Intro</string>
+    <string name="segment_credits">Kredit penutup</string>
+    <string name="segment_self_promotion">Promosi diri</string>
+    <string name="segment_reminders">Ajakan “like dan subscribe”</string>
+    <string name="segment_preview">Pratinjau atau rangkuman</string>
+    <string name="segment_filler">Bagian di luar topik dan lelucon</string>
+    <string name="segment_non_music">Bagian tanpa musik di video musik</string>
+    <string name="segment_keep">Pertahankan</string>
+    <string name="segment_mark">Tandai sebagai bab</string>
+    <string name="segment_cut">Potong</string>
+
+    <!-- Network -->
+    <string name="group_connection">Koneksi</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_address">Alamat proxy</string>
+    <string name="ipv4_only">Gunakan IPv4 saja</string>
+    <string name="ipv4_only_text">Coba ini jika situs tidak dapat dimuat</string>
+    <string name="other_browser">Tampil sebagai browser lain</string>
+    <string name="user_agent">User agent</string>
+    <string name="group_download_speed">Kecepatan download</string>
+    <string name="speed_limit">Batas kecepatan</string>
+    <string name="speed_limit_custom">Kustom…</string>
+    <string name="custom_speed_limit">Batas kecepatan kustom</string>
+    <string name="kb_per_second">KB/s</string>
+    <string name="connections">Koneksi per download</string>
+    <string name="connections_unused">Tidak digunakan dengan aria2c</string>
+    <string name="use_aria2c">Download dengan aria2c</string>
+    <string name="use_aria2c_text">Bisa lebih cepat untuk file besar</string>
+    <string name="group_account">Akun</string>
+    <string name="use_account">Download dengan akun Anda</string>
+    <string name="use_account_text">Untuk video yang dibatasi usia dan khusus anggota</string>
+    <string name="sign_in">Login</string>
+    <string name="cookies_saved">Cookie disimpan</string>
+    <string name="not_signed_in">Belum login</string>
+    <plurals name="saved_cookies">
+        <item quantity="other">%1$s cookie disimpan</item>
+    </plurals>
+    <string name="finish_signing_in">Selesaikan login dahulu</string>
+
+    <!-- Custom commands for yt-dlp -->
+    <string name="no_commands">Belum ada perintah</string>
+    <string name="no_commands_text">Perintah tersimpan muncul di bagian Perintah saat Anda mendownload</string>
+    <string name="add_command">Tambahkan perintah</string>
+    <string name="new_command">Perintah baru</string>
+    <string name="edit_command">Edit perintah</string>
+    <string name="command_name">Nama</string>
+    <string name="command_arguments">Argumen yt-dlp</string>
+
+    <!-- Updates of yt-dlp and of Glaida -->
+    <string name="group_installed">Terinstal</string>
+    <string name="version">Versi</string>
+    <string name="version_number">Versi %1$s</string>
+    <string name="version_unknown">tidak diketahui</string>
+    <string name="last_updated">Terakhir diupdate</string>
+    <string name="never_updated">Belum pernah</string>
+    <string name="update_now">Update sekarang</string>
+    <string name="group_automatic_updates">Update otomatis</string>
+    <string name="update_automatically">Update secara otomatis</string>
+    <string name="update_automatically_text">Juga menggunakan data seluler</string>
+    <string name="update_channel">Saluran update</string>
+    <string name="channel_stable">Stabil</string>
+    <string name="channel_nightly">Nightly (perbaikan terbaru)</string>
+    <string name="channel_master">Master (paling sedikit diuji)</string>
+    <string name="how_often_to_check">Frekuensi pemeriksaan</string>
+    <string name="check_daily">Harian</string>
+    <string name="check_weekly">Mingguan</string>
+    <string name="check_monthly">Bulanan</string>
+    <string name="installed_version">Versi terinstal</string>
+    <string name="new_versions">Versi baru</string>
+    <string name="app_update_auto">Download melalui Wi-Fi atau data seluler</string>
+    <string name="app_update_wifi">Download melalui Wi-Fi saja</string>
+    <string name="app_update_tell">Hanya beri tahu saya</string>
+    <string name="app_update_off">Jangan periksa</string>
+    <string name="check_for_updates">Periksa update</string>
+    <string name="never_checked">Belum pernah diperiksa</string>
+    <string name="last_checked_ago">Terakhir diperiksa %1$s</string>
+    <string name="update_available">Glaida %1$s tersedia</string>
+    <string name="update_when_finished">Anda dapat menginstalnya setelah semua download Anda selesai.</string>
+    <string name="update_closes_app">Penginstalan akan menutup Glaida dan menghentikan pemutaran.</string>
+    <string name="install">Instal</string>
+
+    <!-- Player -->
+    <string name="player_style">Gaya</string>
+    <string name="player_modern">Modern</string>
+    <string name="player_classic">Klasik</string>
+    <string name="player_size">Ukuran</string>
+    <string name="player_full_screen">Layar penuh</string>
+    <string name="player_sheet">Panel bawah</string>
+    <string name="player_background">Latar belakang</string>
+    <string name="background_gradient">Gradasi sampul</string>
+    <string name="background_solid">Warna tema</string>
+    <string name="background_black">Hitam</string>
+    <string name="cover_colors">Sesuaikan warna dengan sampul</string>
+    <string name="volume_slider">Tampilkan penggeser volume</string>
+    <string name="player_lyrics_text">Geser ke atas di pemutar untuk melihatnya</string>
+
+    <!-- Appearance -->
+    <string name="theme">Tema</string>
+    <string name="dark_mode">Mode gelap</string>
+    <string name="same_as_system">Sama seperti sistem</string>
+    <string name="black_background">Latar belakang hitam dalam mode gelap</string>
+    <string name="high_contrast">Kontras tinggi</string>
+    <string name="unused_with_wallpaper">Tidak digunakan dengan warna wallpaper</string>
+    <string name="color">Warna</string>
+    <string name="wallpaper_colors">Gunakan warna wallpaper</string>
+    <string name="needs_android_12">Memerlukan Android 12</string>
+    <string name="color_style">Gaya warna</string>
+    <string name="color_soft">Lembut</string>
+    <string name="color_vibrant">Cerah</string>
+    <string name="color_colorful">Penuh warna</string>
+    <string name="color_neutral">Netral</string>
+    <string name="color_monochrome">Monokrom</string>
+    <string name="accent_color">Warna aksen</string>
+    <string name="language">Bahasa</string>
+    <string name="app_language">Bahasa aplikasi</string>
+
+    <!-- About -->
+    <string name="about_uses">Menggunakan</string>
+    <string name="responsible_use">Penggunaan yang bertanggung jawab</string>
+    <string name="responsible_use_text">Hanya download konten yang berhak Anda simpan.</string>
+    <string name="license">Lisensi</string>
+    <string name="license_text">Perangkat lunak bebas di bawah GNU General Public License, hanya versi 3. Anda boleh membagikan dan mengubahnya berdasarkan lisensi tersebut. Tanpa jaminan.</string>
+    <string name="open_source_licenses">Lisensi open source</string>
+    <string name="source_code">Kode sumber</string>
+    <string name="third_party_notices">Pemberitahuan pihak ketiga</string>
+    <string name="license_texts">Teks lisensi</string>
+</resources>

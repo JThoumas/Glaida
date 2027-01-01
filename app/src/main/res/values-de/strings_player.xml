@@ -86,7 +86,7 @@
     <string name="eq_gain">Pegel</string>
     <string name="eq_q">Q</string>
     <string name="eq_q_title">Q (höher ist schmaler)</string>
-    <string name="eq_preamp">Vorverstärkung</string>
+    <string name="eq_preamp">Preamp</string>
     <string name="eq_automatic">Automatisch</string>
     <string name="eq_auto">Auto</string>
     <string name="eq_gain_at">Pegel bei %1$s Hz</string>

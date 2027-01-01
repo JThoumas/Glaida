@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- When a song ends -->
+    <string name="play_song_once">Одна песня, затем стоп</string>
+    <string name="play_folder_once">Одна папка, затем стоп</string>
+    <string name="play_all_once">Все папки, затем стоп</string>
+    <string name="repeat_song">Повторять песню</string>
+    <string name="repeat_folder">Повторять папку</string>
+    <string name="repeat_all">Повторять все папки</string>
+
+    <string name="now_playing">Сейчас играет</string>
+    <string name="plays_next">Прозвучит далее</string>
+    <string name="added_to_queue">Добавлено в очередь</string>
+    <plurals name="songs_play_next">
+        <item quantity="one">Далее прозвучит %1$s песня</item>
+        <item quantity="few">Далее прозвучат %1$s песни</item>
+        <item quantity="many">Далее прозвучат %1$s песен</item>
+        <item quantity="other">Далее прозвучит %1$s песни</item>
+    </plurals>
+    <plurals name="added_songs_to_queue">
+        <item quantity="one">В очередь добавлена %1$s песня</item>
+        <item quantity="few">В очередь добавлены %1$s песни</item>
+        <item quantity="many">В очередь добавлено %1$s песен</item>
+        <item quantity="other">В очередь добавлено %1$s песни</item>
+    </plurals>
+    <string name="file_gone">Файл перемещён или удалён</string>
+
+    <!-- The player, for screen readers -->
+    <string name="player_play">Воспроизвести</string>
+    <string name="player_pause">Приостановить</string>
+    <string name="player_previous">Предыдущая</string>
+    <string name="player_next">Следующая</string>
+    <string name="player_shuffle">Перемешать</string>
+    <string name="repeat_mode">Режим повтора</string>
+    <string name="song_position">Позиция в песне</string>
+    <string name="volume">Громкость</string>
+    <string name="open_player">Открыть плеер</string>
+    <string name="close_player">Закрыть плеер</string>
+    <string name="minimize_player">Свернуть плеер</string>
+    <string name="song_menu">Меню песни</string>
+    <string name="show_lyrics">Показать текст песни</string>
+    <string name="info_queue">Место в очереди</string>
+    <string name="info_next">Следующая песня</string>
+    <string name="show_quality">Показать качество</string>
+    <string name="show_folder">Показать папку</string>
+    <string name="show_queue_place">Показать место в очереди</string>
+    <string name="show_next_song">Показать следующую песню</string>
+
+    <!-- Lyrics -->
+    <string name="play_from_here">Играть отсюда</string>
+    <string name="find_lyrics">Найти текст песни</string>
+    <string name="edit_lyrics">Изменить текст песни</string>
+    <string name="open_lyrics_app">Открыть приложение с текстами</string>
+    <string name="lyrics_timed">С таймкодами</string>
+    <string name="lyrics_plain">Без таймкодов</string>
+    <string name="title_and_artist">Название и исполнитель</string>
+    <string name="search">Поиск</string>
+    <string name="lrclib_nothing">На LRCLIB ничего не найдено. Введите меньше слов или другие слова.</string>
+    <string name="use_lyrics">Выбрать этот текст</string>
+    <string name="not_a_text_file">Это не текстовый файл, или он слишком большой</string>
+    <string name="lrclib_searching">Поиск на LRCLIB…</string>
+    <string name="lrclib_found">Найдено на LRCLIB</string>
+    <string name="other_results">Другие результаты</string>
+    <string name="lyrics_hint">Найдите текст песни, вставьте его сюда или выберите файл .lrc или .txt. Строки с таймкодами, например [01:23.45], сменяются по ходу песни.</string>
+    <string name="find">Найти</string>
+    <string name="nothing_to_paste">Нет текста для вставки</string>
+    <string name="choose_file">Выбрать файл</string>
+    <string name="delete_lyrics">Удалить текст песни?</string>
+    <string name="delete_lyrics_text">Файл %1$s рядом с песней будет удалён.</string>
+
+    <!-- The equalizer -->
+    <string name="eq_graphic">Графический</string>
+    <string name="eq_parametric">Параметрический</string>
+    <string name="eq_copy_to_parametric">Скопировать в параметрический</string>
+    <string name="eq_import">Импортировать ParametricEQ.txt</string>
+    <string name="more">Ещё</string>
+    <string name="eq_replaced">Ваши настройки заменены</string>
+    <string name="eq_no_filters">В этом файле нет фильтров</string>
+    <plurals name="eq_imported">
+        <item quantity="one">Импортирован %1$s фильтр</item>
+        <item quantity="few">Импортированы %1$s фильтра</item>
+        <item quantity="many">Импортировано %1$s фильтров</item>
+        <item quantity="other">Импортировано %1$s фильтра</item>
+    </plurals>
+    <plurals name="eq_not_supported">
+        <item quantity="one">%1$s не поддерживается</item>
+        <item quantity="few">%1$s не поддерживаются</item>
+        <item quantity="many">%1$s не поддерживаются</item>
+        <item quantity="other">%1$s не поддерживается</item>
+    </plurals>
+    <string name="eq_add_filter">Добавить фильтр</string>
+    <string name="eq_remove_filter">Убрать фильтр</string>
+    <string name="eq_filter_removed">Фильтр убран</string>
+    <string name="eq_peak">Пик</string>
+    <string name="eq_low_shelf">НЧ-полка</string>
+    <string name="eq_high_shelf">ВЧ-полка</string>
+    <string name="eq_frequency">Частота</string>
+    <string name="eq_gain">Усиление</string>
+    <string name="eq_q">Q</string>
+    <string name="eq_q_title">Q (чем выше, тем уже)</string>
+    <string name="eq_preamp">Преамп</string>
+    <string name="eq_automatic">Автоматически</string>
+    <string name="eq_auto">Авто</string>
+    <string name="eq_gain_at">Усиление на %1$s Гц</string>
+    <string name="eq_hertz">%1$s Гц</string>
+    <string name="eq_kilohertz">%1$s кГц</string>
+    <string name="eq_type_value">Ввести значение</string>
+    <string name="eq_change_sign">Сменить знак</string>
+    <string name="eq_range">От %1$s до %2$s</string>
+
+    <!-- Presets of the equalizer -->
+    <string name="presets">Пресеты</string>
+    <string name="search_presets">Поиск пресетов и наушников</string>
+    <string name="presets_and_headphones">Пресеты и наушники</string>
+    <string name="presets_all">Все</string>
+    <string name="presets_mine">Мои</string>
+    <string name="presets_built_in">Встроенные</string>
+    <string name="presets_headphones">Наушники</string>
+    <string name="your_headphones">Ваши наушники</string>
+    <string name="no_own_presets">Здесь появятся сохранённые вами пресеты.</string>
+    <string name="save_as_preset">Сохранить как пресет</string>
+    <string name="save_preset">Сохранить пресет</string>
+    <string name="rename_preset">Переименовать пресет</string>
+    <string name="preset_name">Название</string>
+    <string name="preset_name_used">Это название уже занято</string>
+    <string name="replace">Заменить</string>
+    <string name="rename_named">Переименовать «%1$s»</string>
+    <string name="delete_named">Удалить «%1$s»</string>
+    <string name="preset_by">Автор: %1$s</string>
+    <string name="preset_based_on">На основе: %1$s</string>
+    <string name="preset_custom">Свой</string>
+    <string name="preset_flat">Ровный</string>
+    <string name="preset_bass">Басы</string>
+    <string name="preset_treble">Высокие</string>
+    <string name="preset_vocal">Вокал</string>
+    <string name="preset_loudness">Тонкомпенсация</string>
+    <string name="opra_text">OPRA — открытый каталог пресетов эквалайзера для наушников, который составляет его сообщество.</string>
+    <string name="opra_more">Подробнее об OPRA</string>
+</resources>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What happens when a song ends -->
+    <string name="play_song_once">곡 재생 후 정지</string>
+    <string name="play_folder_once">폴더 재생 후 정지</string>
+    <string name="play_all_once">모든 폴더 재생 후 정지</string>
+    <string name="repeat_song">곡 반복</string>
+    <string name="repeat_folder">폴더 반복</string>
+    <string name="repeat_all">모든 폴더 반복</string>
+
+    <string name="now_playing">지금 재생 중</string>
+    <string name="plays_next">다음에 재생돼요</string>
+    <string name="added_to_queue">대기열에 추가했어요</string>
+    <plurals name="songs_play_next">
+        <item quantity="other">%1$s곡이 다음에 재생돼요</item>
+    </plurals>
+    <plurals name="added_songs_to_queue">
+        <item quantity="other">대기열에 %1$s곡을 추가했어요</item>
+    </plurals>
+    <string name="file_gone">파일이 이동되었거나 삭제되었어요</string>
+
+    <!-- The buttons and bars of the player -->
+    <string name="player_play">재생</string>
+    <string name="player_pause">일시중지</string>
+    <string name="player_previous">이전</string>
+    <string name="player_next">다음</string>
+    <string name="player_shuffle">셔플</string>
+    <string name="repeat_mode">반복 모드</string>
+    <string name="song_position">곡 재생 위치</string>
+    <string name="volume">볼륨</string>
+    <string name="open_player">플레이어 열기</string>
+    <string name="close_player">플레이어 닫기</string>
+    <string name="minimize_player">플레이어 최소화</string>
+    <string name="song_menu">곡 메뉴</string>
+    <string name="show_lyrics">가사 표시</string>
+    <string name="info_queue">대기열 순서</string>
+    <string name="info_next">다음 곡</string>
+    <string name="show_quality">음질 표시</string>
+    <string name="show_folder">폴더 표시</string>
+    <string name="show_queue_place">대기열 순서 표시</string>
+    <string name="show_next_song">다음 곡 표시</string>
+
+    <!-- Lyrics -->
+    <string name="play_from_here">여기서부터 재생</string>
+    <string name="find_lyrics">가사 찾기</string>
+    <string name="edit_lyrics">가사 수정</string>
+    <string name="open_lyrics_app">가사 앱 열기</string>
+    <string name="lyrics_timed">싱크 가사</string>
+    <string name="lyrics_plain">일반 가사</string>
+    <string name="title_and_artist">제목 및 아티스트</string>
+    <string name="search">검색</string>
+    <string name="lrclib_nothing">LRCLIB에서 찾을 수 없어요. 검색어를 줄이거나 바꿔 보세요.</string>
+    <string name="use_lyrics">이 가사 사용</string>
+    <string name="not_a_text_file">텍스트 파일이 아니거나 파일이 너무 커요</string>
+    <string name="lrclib_searching">LRCLIB에서 검색 중…</string>
+    <string name="lrclib_found">LRCLIB에서 찾음</string>
+    <string name="other_results">다른 결과</string>
+    <string name="lyrics_hint">가사를 찾아서 여기에 붙여넣거나 .lrc 또는 .txt 파일을 선택하세요. [01:23.45]처럼 시간이 있는 줄은 곡에 맞춰 표시돼요.</string>
+    <string name="find">찾기</string>
+    <string name="nothing_to_paste">붙여넣을 텍스트가 없어요</string>
+    <string name="choose_file">파일 선택</string>
+    <string name="delete_lyrics">가사를 삭제할까요?</string>
+    <string name="delete_lyrics_text">곡과 같은 위치에 있는 %1$s 파일이 삭제돼요.</string>
+
+    <!-- The equalizer -->
+    <string name="eq_graphic">그래픽</string>
+    <string name="eq_parametric">파라메트릭</string>
+    <string name="eq_copy_to_parametric">파라메트릭으로 복사</string>
+    <string name="eq_import">ParametricEQ.txt 가져오기</string>
+    <string name="more">더보기</string>
+    <string name="eq_replaced">기존 설정이 바뀌었어요</string>
+    <string name="eq_no_filters">이 파일에 필터가 없어요</string>
+    <plurals name="eq_imported">
+        <item quantity="other">필터 %1$s개 가져옴</item>
+    </plurals>
+    <plurals name="eq_not_supported">
+        <item quantity="other">%1$s개 지원되지 않음</item>
+    </plurals>
+    <string name="eq_add_filter">필터 추가</string>
+    <string name="eq_remove_filter">필터 제거</string>
+    <string name="eq_filter_removed">필터를 제거했어요</string>
+    <string name="eq_peak">피크</string>
+    <string name="eq_low_shelf">로우 셸프</string>
+    <string name="eq_high_shelf">하이 셸프</string>
+    <string name="eq_frequency">주파수</string>
+    <string name="eq_gain">게인</string>
+    <string name="eq_q">Q</string>
+    <string name="eq_q_title">Q(높을수록 좁아짐)</string>
+    <string name="eq_preamp">프리앰프</string>
+    <string name="eq_automatic">자동</string>
+    <string name="eq_auto">자동</string>
+    <string name="eq_gain_at">%1$s Hz 게인</string>
+    <string name="eq_hertz">%1$s헤르츠</string>
+    <string name="eq_kilohertz">%1$s킬로헤르츠</string>
+    <string name="eq_type_value">값 입력</string>
+    <string name="eq_change_sign">부호 변경</string>
+    <string name="eq_range">%1$s ~ %2$s</string>
+
+    <!-- Presets of the equalizer -->
+    <string name="presets">프리셋</string>
+    <string name="search_presets">프리셋 및 헤드폰 검색</string>
+    <string name="presets_and_headphones">프리셋 및 헤드폰</string>
+    <string name="presets_all">전체</string>
+    <string name="presets_mine">내 프리셋</string>
+    <string name="presets_built_in">기본 제공</string>
+    <string name="presets_headphones">헤드폰</string>
+    <string name="your_headphones">내 헤드폰</string>
+    <string name="no_own_presets">저장한 프리셋이 여기에 표시돼요.</string>
+    <string name="save_as_preset">프리셋으로 저장</string>
+    <string name="save_preset">프리셋 저장</string>
+    <string name="rename_preset">프리셋 이름 변경</string>
+    <string name="preset_name">이름</string>
+    <string name="preset_name_used">이미 사용 중인 이름이에요</string>
+    <string name="replace">바꾸기</string>
+    <string name="rename_named">%1$s 이름 변경</string>
+    <string name="delete_named">%1$s 삭제</string>
+    <string name="preset_by">측정: %1$s</string>
+    <string name="preset_based_on">기반: %1$s</string>
+    <string name="preset_custom">사용자 지정</string>
+    <string name="preset_flat">플랫</string>
+    <string name="preset_bass">저음</string>
+    <string name="preset_treble">고음</string>
+    <string name="preset_vocal">보컬</string>
+    <string name="preset_loudness">라우드니스</string>
+    <string name="opra_text">OPRA는 커뮤니티가 함께 만드는 헤드폰용 이퀄라이저 프리셋 공개 목록이에요.</string>
+    <string name="opra_more">OPRA 자세히 알아보기</string>
+</resources>

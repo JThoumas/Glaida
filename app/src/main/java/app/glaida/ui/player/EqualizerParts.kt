@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.glaida.R
 import app.glaida.player.eq.EqCurve
 import app.glaida.player.eq.EqProfile
@@ -237,7 +239,7 @@ internal fun GainBar(
             for (side in listOf(-1, 1)) drawLine(zero, Offset(x + side * wide * 0.6f, y(0.0)), Offset(x + side * wide * 0.8f, y(0.0)), 1.5.dp.toPx())
         }
         Column(Modifier.fillMaxWidth().clickable(onClick = onType).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(6.sp, MaterialTheme.typography.labelMedium.fontSize))
             Text(listOfNotNull(note, signedNumber(db).removePrefix("+").takeIf { note == null || db != 0.0 }).joinToString(" "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
         }
     }

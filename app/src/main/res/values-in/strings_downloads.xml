@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The names of the notification channels -->
+    <string name="channel_active">Download aktif</string>
+    <string name="channel_started">Download yang dimulai</string>
+    <string name="channel_finished">Download yang selesai</string>
+
+    <!-- What a download is doing -->
+    <string name="download_waiting">Menunggu…</string>
+    <string name="progress_starting">Memulai…</string>
+    <string name="progress_reading">Membaca halaman…</string>
+    <string name="progress_preparing">Menyiapkan download…</string>
+    <string name="progress_checking">Mencari item baru…</string>
+    <string name="progress_downloading">Mendownload…</string>
+    <string name="progress_converting">Mengonversi…</string>
+    <string name="progress_saving">Menyimpan…</string>
+    <string name="progress_song">Lagu %1$s dari %2$s</string>
+    <string name="progress_video">Video %1$s dari %2$s</string>
+    <string name="progress_speed">%1$s/s</string>
+    <string name="progress_time_left">sisa %1$s</string>
+    <string name="progress_under_a_minute_left">sisa kurang dari satu menit</string>
+    <string name="progress_minutes_left">sisa sekitar %1$s mnt</string>
+    <string name="progress_hours_left">sisa sekitar %1$s j %2$s mnt</string>
+    <string name="copying_to">Menyalin ke %1$s…</string>
+    <string name="copying_to_place">Menyalin ke %1$s… %2$s dari %3$s</string>
+    <string name="looking_for_lyrics">Mencari lirik…</string>
+    <string name="looking_for_lyrics_place">Mencari lirik… %1$s dari %2$s</string>
+
+    <string name="downloading_percent">Mendownload… %1$s%%</string>
+
+    <!-- The card of a download, and the songs in its list -->
+    <string name="show_list">Tampilkan daftar</string>
+    <string name="hide_list">Sembunyikan daftar</string>
+    <string name="item_waiting">Menunggu</string>
+    <string name="item_downloading">Mendownload</string>
+    <string name="item_skipped">Dilewati</string>
+    <string name="item_unavailable">Tidak tersedia</string>
+    <string name="item_failed">Gagal</string>
+    <string name="add_lyrics">Tambahkan lirik</string>
+    <string name="no_lyrics_found">Lirik tidak ditemukan</string>
+    <string name="none_found">Tidak ditemukan</string>
+    <string name="could_not_get_lyrics">Tidak dapat mengambil lirik</string>
+
+    <!-- How a download ended -->
+    <string name="saved">Disimpan</string>
+    <string name="saved_to">Disimpan ke %1$s</string>
+    <plurals name="saved_files">
+        <item quantity="other">%1$s file disimpan</item>
+    </plurals>
+    <string name="download_failed">Download gagal</string>
+    <string name="already_downloaded">Sudah didownload</string>
+    <string name="already_in_archive">Sudah ada di arsip download Anda</string>
+    <string name="already_in_this_folder">Sudah ada di folder ini</string>
+    <string name="already_in">Sudah ada di %1$s</string>
+    <string name="already_in_some_failed">Sudah ada di %1$s, beberapa item gagal</string>
+    <string name="also_copied_to">disalin ke %1$s</string>
+    <string name="could_not_copy_to">tidak dapat menyalin ke %1$s</string>
+    <string name="could_not_copy_some_to">tidak dapat menyalin %1$s dari %2$s file ke %3$s</string>
+    <string name="some_items_skipped">beberapa item dilewati</string>
+    <plurals name="songs_unavailable">
+        <item quantity="other">%1$s tidak tersedia</item>
+    </plurals>
+    <plurals name="songs_failed">
+        <item quantity="other">%1$s gagal</item>
+    </plurals>
+    <plurals name="songs_failed_because">
+        <item quantity="other">%1$s gagal: %2$s</item>
+    </plurals>
+    <plurals name="songs_skipped">
+        <item quantity="other">%1$s dilewati</item>
+    </plurals>
+    <plurals name="songs_deleted">
+        <item quantity="other">%1$s dihapus</item>
+    </plurals>
+    <plurals name="songs_already_in_folder">
+        <item quantity="other">%1$s sudah ada di folder</item>
+    </plurals>
+    <string name="lyrics_none">lirik tidak ditemukan</string>
+    <string name="lyrics_failed">tidak dapat mengambil lirik</string>
+    <plurals name="songs_without_lyrics">
+        <item quantity="other">%1$s tanpa lirik</item>
+    </plurals>
+    <plurals name="songs_lyrics_failed">
+        <item quantity="other">tidak dapat mengambil lirik untuk %1$s lagu</item>
+    </plurals>
+
+    <!-- The notification for several downloads -->
+    <plurals name="downloads_running">
+        <item quantity="other">%1$s download</item>
+    </plurals>
+    <plurals name="downloads_saved">
+        <item quantity="other">%1$s disimpan</item>
+    </plurals>
+    <plurals name="downloads_up_to_date">
+        <item quantity="other">%1$s sudah terbaru</item>
+    </plurals>
+    <plurals name="downloads_already_there">
+        <item quantity="other">%1$s sudah didownload</item>
+    </plurals>
+    <plurals name="downloads_failed">
+        <item quantity="other">%1$s gagal</item>
+    </plurals>
+
+    <!-- How the sync of a linked playlist ended -->
+    <string name="up_to_date">Sudah terbaru</string>
+    <plurals name="sync_new_songs">
+        <item quantity="other">%1$s lagu baru</item>
+    </plurals>
+    <plurals name="sync_new_videos">
+        <item quantity="other">%1$s video baru</item>
+    </plurals>
+    <string name="sync_no_new_songs">Tidak ada lagu baru</string>
+    <string name="sync_no_new_videos">Tidak ada video baru</string>
+    <plurals name="sync_songs_failed">
+        <item quantity="other">%1$s lagu gagal: %2$s</item>
+    </plurals>
+    <plurals name="sync_videos_failed">
+        <item quantity="other">%1$s video gagal: %2$s</item>
+    </plurals>
+
+    <string name="error_prepare_deleted">Tidak dapat menyiapkan lagu yang dihapus untuk didownload. Pastikan ponsel Anda memiliki ruang penyimpanan kosong, lalu coba lagi.</string>
+    <string name="error_no_media_info">Tidak ada informasi media yang diterima.</string>
+    <string name="error_saved_options">Opsi tersimpan untuk playlist ini tidak dapat dibaca. Tautkan lagi playlist ini.</string>
+    <string name="error_storage_access">Glaida memerlukan akses penyimpanan untuk menyimpan ke %1$s. Berikan akses di tab Folder.</string>
+    <string name="error_open_path">Tidak dapat membuat atau membuka %1$s</string>
+    <string name="error_no_longer_playlist">Link ini bukan lagi playlist.</string>
+    <string name="error_no_longer_linked">Playlist ini tidak lagi tertaut ke folder.</string>
+    <string name="error_mobile_data">Download melalui data seluler dinonaktifkan di Setelan.</string>
+
+    <string name="preview_unavailable">Pratinjau tidak tersedia: %1$s</string>
+
+    <string name="lrclib_error">LRCLIB merespons dengan error %1$s. Coba lagi nanti.</string>
+    <string name="lrclib_no_answer">Tidak ada respons dari LRCLIB.</string>
+    <string name="lrclib_busy">LRCLIB menerima terlalu banyak permintaan. Coba lagi dalam %1$s dtk.</string>
+
+    <!-- The sheet with the options for a download -->
+    <string name="save_to">Simpan ke</string>
+    <string name="choose_folder_first">Pilih folder dahulu</string>
+    <string name="choose_songs_first">Pilih lagu dahulu</string>
+    <string name="choose_videos_first">Pilih video dahulu</string>
+    <string name="download_to">Download ke %1$s</string>
+    <string name="download_to_folders">Download ke %1$s folder</string>
+    <string name="checking_folder">Memeriksa %1$s…</string>
+    <string name="checking_folders">Memeriksa %1$s folder…</string>
+    <string name="keep_linked_to">Tetap tautkan ke %1$s</string>
+    <string name="keep_linked_to_folders">Tetap tautkan ke %1$s folder</string>
+    <string name="keep_linked_text">Sinkronisasi mendownload lagu yang ditambahkan nanti</string>
+    <string name="link_whole_playlist">Hanya playlist utuh yang dapat ditautkan</string>
+    <string name="link_no_playlist">Bukan playlist, jadi tidak dapat ditautkan</string>
+    <string name="link_mix">Mix YouTube tidak dapat ditautkan</string>
+    <string name="link_private_mode">Tidak dapat ditautkan dalam mode pribadi</string>
+    <string name="link_impossible">Playlist ini tidak dapat ditautkan</string>
+    <string name="looking_up_link">Memeriksa link…</string>
+    <string name="looking_up">Memeriksa…</string>
+    <string name="lrclib_has_lyrics">LRCLIB memiliki lirik untuk lagu ini</string>
+    <string name="no_lyrics_for_song">Lirik untuk lagu ini tidak ditemukan</string>
+    <string name="could_not_check_for_lyrics">Tidak dapat memeriksa ketersediaan lirik</string>
+    <string name="saved_commands">Perintah tersimpan</string>
+    <string name="choose">Pilih</string>
+    <string name="download_part">Download sebagian saja</string>
+    <string name="part_from">Dari</string>
+    <string name="part_to">Sampai</string>
+    <plurals name="items">
+        <item quantity="other">%1$s item</item>
+    </plurals>
+    <string name="cut_out_sponsors">Potong sponsor (SponsorBlock)</string>
+    <string name="get_lyrics_lrclib">Ambil lirik (LRCLIB)</string>
+    <string name="quality_kbps">Kualitas (kbps)</string>
+    <string name="quality_best">Terbaik</string>
+
+    <!-- Choosing the songs of a playlist -->
+    <string name="songs">Lagu</string>
+    <string name="videos">Video</string>
+    <string name="choose_songs">Pilih lagu</string>
+    <string name="choose_videos">Pilih video</string>
+    <string name="search_in">Telusuri %1$s</string>
+    <string name="songs_stay_chosen">Lagu yang sebelumnya Anda pilih tetap terpilih.</string>
+    <string name="videos_stay_chosen">Video yang sebelumnya Anda pilih tetap terpilih.</string>
+    <string name="keep_choosing">Lanjutkan memilih</string>
+    <string name="select_this">Pilih yang ini</string>
+    <string name="select_these">Pilih %1$s hasil ini</string>
+    <string name="close_list">Tutup daftar</string>
+    <string name="has_lyrics">Ada lirik</string>
+    <string name="checking_lyrics">memeriksa lirik %1$s dari %2$s</string>
+    <string name="could_not_check_lyrics">tidak dapat memeriksa lirik</string>
+    <string name="none_with_lyrics">tidak ada yang memiliki lirik</string>
+    <plurals name="songs_with_lyrics">
+        <item quantity="other">%1$s dengan lirik</item>
+    </plurals>
+    <plurals name="songs_not_checked">
+        <item quantity="other">%1$s belum diperiksa</item>
+    </plurals>
+
+    <!-- Songs that look like files in the folder -->
+    <string name="already_in_folder">Sudah ada di %1$s?</string>
+    <plurals name="songs_already_there">
+        <item quantity="other">%1$s lagu sudah ada di sana.</item>
+    </plurals>
+    <string name="similar_songs_text">Ini mirip dengan lagu yang sudah Anda miliki. Hapus centang pada lagu yang berbeda agar didownload.</string>
+    <string name="similar_file">File: %1$s</string>
+
+    <!-- What a download will save -->
+    <string name="size_about">sekitar %1$s</string>
+    <plurals name="audio_tracks">
+        <item quantity="other">%1$s trek audio</item>
+    </plurals>
+    <string name="video_sound">suara</string>
+    <string name="with_sound">dengan suara</string>
+    <string name="converted_from">dari %1$s</string>
+    <string name="quality_custom">Sesuai format atau pengurutan kustom Anda</string>
+    <string name="quality_suggested">Yang terbaik yang tersedia</string>
+    <string name="suggested">Disarankan</string>
+    <string name="sound">Suara</string>
+    <string name="video_has_sound">Video yang dipilih sudah memiliki suara sendiri</string>
+    <string name="video_surround_text">Jika video memiliki suara surround, suara itu yang disimpan</string>
+    <string name="surround">Surround</string>
+    <string name="stable_volume">Volume stabil</string>
+</resources>

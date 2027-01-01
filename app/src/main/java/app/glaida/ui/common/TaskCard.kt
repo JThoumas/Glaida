@@ -107,7 +107,7 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                 Text(
                     stringResource(if (t.options.isAudio) R.string.audio else if (t.options.type == "video") R.string.video else R.string.command) +
-                        " → " + t.options.folders.joinToString { it.name },
+                        " → " + t.options.folders.map { it.name }.joinToString(stringResource(R.string.list_separator)),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -171,7 +171,7 @@ private fun DeleteDialog(t: TaskState, onDismiss: () -> Unit) {
     val app = LocalApp.current
     // With the names and paths they have now, which can be others than when the download started.
     val folders by remember { app.db.destinations().observeAll() }.collectAsState(null)
-    val from = if (t.options.alsoTo.isEmpty()) null else t.deletesFrom(folders?.map(::Target) ?: return)
+    val from = if (t.options.alsoTo.isEmpty()) null else t.deletesFrom(folders?.map(::Target) ?: return)?.string()
     DeleteFilesDialog(t.deletable.map(::File), from, onDismiss) { app.deleteDownload(t.id); onDismiss() }
 }
 

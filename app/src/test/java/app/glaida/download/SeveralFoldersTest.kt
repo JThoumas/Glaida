@@ -58,8 +58,8 @@ class SeveralFoldersTest {
     @Test fun `a copy in a folder inside the other is only in that one`() {
         val inner = Target(4, "Inner", "/m/Inner", playlistSubfolder = false)
         val both = task("/m/A.m4a", "/M/inner/A.m4a", to = listOf(music, inner))
-        assertEquals("Music, Inner", both.savedTo)
-        assertEquals("Music, Inner", both.deletesFrom(all + inner))
+        assertEquals("Music, Inner", both.savedTo.english())
+        assertEquals("Music, Inner", both.deletesFrom(all + inner)?.english())
         assertTrue(both.isIn(1, all + inner)); assertTrue(both.isIn(4, all + inner))
         val one = listOf(both).without(setOf("/m/A.m4a")).single()
         assertFalse(one.isIn(1, all + inner)); assertTrue(one.isIn(4, all + inner))
@@ -72,11 +72,11 @@ class SeveralFoldersTest {
 
     @Test fun `the question names the folders that the files to delete are in now`() {
         val both = task("/m/A.m4a", "/p/A.m4a")
-        assertEquals("Music, Shows", both.deletesFrom(listOf(music, podcasts.copy(name = "Shows"), mixes)))
+        assertEquals("Music, Shows", both.deletesFrom(listOf(music, podcasts.copy(name = "Shows"), mixes))?.english())
         // It was in the first one already.
-        assertEquals("Podcasts", both.copy(created = listOf("/p/A.m4a")).deletesFrom(all))
+        assertEquals("Podcasts", both.copy(created = listOf("/p/A.m4a")).deletesFrom(all)?.english())
         // Moved to a folder that the download wasn't meant for.
-        assertEquals("Music, Mixes", listOf(both).moved(mapOf("/p/A.m4a" to "/x/A.m4a")).single().deletesFrom(all))
+        assertEquals("Music, Mixes", listOf(both).moved(mapOf("/p/A.m4a" to "/x/A.m4a")).single().deletesFrom(all)?.english())
         // Naming only one of them would hide that the other is deleted too.
         assertNull(both.deletesFrom(listOf(music)))
     }

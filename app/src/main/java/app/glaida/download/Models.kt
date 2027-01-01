@@ -244,12 +244,14 @@ data class TaskState(
         (active || options.alsoTo.isEmpty() || files.isEmpty() || having(all).any { it.id == id })
 
     /** The names of the folders that got it, which can be fewer than it was meant for. */
-    val savedTo get() = if (options.alsoTo.isEmpty()) options.destinationName else having(options.folders).joinToString { it.name }.ifEmpty { options.destinationName }
+    val savedTo: UiText get() = UiText.Names(
+        having(options.folders).takeIf { options.alsoTo.isNotEmpty() }?.map { it.name }?.ifEmpty { null } ?: listOf(options.destinationName),
+    )
 
     /** The names of the folders that the [deletable] files are in now, or null if one of them is in none of [all], the saved folders. */
-    fun deletesFrom(all: List<Target>): String? {
+    fun deletesFrom(all: List<Target>): UiText? {
         val holders = deletable.map { all.holding(it) ?: return null }
-        return all.filter { it in holders }.joinToString { it.name }.ifEmpty { null }
+        return all.filter { it in holders }.map { it.name }.ifEmpty { null }?.let(UiText::Names)
     }
 
     /** Its folders among [all] that have any of its files. */

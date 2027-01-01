@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab -->
+    <string name="history_search">履歴を検索</string>
+    <string name="history_downloaded">ダウンロード済み</string>
+    <string name="history_played">再生済み</string>
+    <string name="history_all">すべて</string>
+    <string name="no_matches">一致するものはありません。</string>
+    <string name="history_empty">まだ何もありません。ダウンロードまたは再生したものがここに表示されます。</string>
+    <string name="history_empty_downloaded">まだ何もありません。完了したダウンロードがここに表示されます。</string>
+    <string name="history_empty_played">まだ何もありません。再生した曲がここに表示されます。</string>
+    <string name="filter">フィルタ</string>
+    <string name="filter_on">フィルタ、オン</string>
+    <string name="filter_and_sort">フィルタと並べ替え</string>
+    <string name="reset">リセット</string>
+    <string name="filter_type">種類</string>
+    <string name="filter_any_type">すべて</string>
+    <string name="sort_by">並べ替え</string>
+    <string name="sort_date">日付</string>
+    <string name="sort_title">タイトル</string>
+    <string name="reverse_order">逆順</string>
+    <string name="filter_time">期間</string>
+    <string name="filter_any_time">全期間</string>
+    <string name="filter_today">今日</string>
+    <string name="filter_week">過去 7 日間</string>
+    <string name="filter_month">過去 30 日間</string>
+    <string name="filter_folder">フォルダ</string>
+    <string name="filter_any_folder">すべて</string>
+    <!-- Deleting from the history, or the files too -->
+    <string name="history_delete_file_text">履歴からのみ削除しますか？それとも、デバイスからファイルも削除しますか？</string>
+    <string name="history_delete_files_text">履歴からのみ削除しますか？それとも、デバイスからファイルも削除しますか？</string>
+    <string name="history_only">履歴のみ</string>
+    <string name="delete_file_button">ファイルを削除</string>
+    <string name="delete_files_button">ファイルを削除</string>
+</resources>

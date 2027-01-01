@@ -14,8 +14,9 @@ Glaida can update itself. This can be changed in Settings > App updates.
 
 ## Languages
 
-Glaida is available in English, French, German, Portuguese (Brazil) and Spanish. It follows the language of the phone,
-which can be changed in Settings > Appearance.
+Glaida is available in Chinese (Simplified and Traditional), English, French, German, Indonesian, Italian, Japanese,
+Korean, Portuguese (Brazil), Russian, Spanish and Turkish. It follows the language of the phone, which can be changed in
+Settings > Appearance.
 
 The translations were made with AI (Claude), not by native speakers. Corrections are welcome as an issue or a pull
 request. The texts are in `app/src/main/res/values-*/`.

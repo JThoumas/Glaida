@@ -104,4 +104,5 @@
     <string name="internal_storage">Almacenamiento interno</string>
     <string name="just_now">ahora mismo</string>
     <string name="untitled_item">Elemento %1$s</string>
+    <string name="list_separator">", "</string>
 </resources>

@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The permission to save files -->
+    <string name="storage_access">儲存空間存取權</string>
+    <string name="all_files_access">所有檔案存取權</string>
+    <string name="storage_access_required">需要儲存空間存取權</string>
+    <string name="all_files_access_required">需要所有檔案存取權</string>
+    <string name="storage_access_why">Glaida 需要儲存空間存取權，才能將下載項目儲存到你選擇的資料夾。</string>
+    <string name="all_files_access_why">Glaida 需要所有檔案存取權，才能將下載項目儲存到你選擇的資料夾。</string>
+    <string name="storage_access_others_optional">儲存空間存取權為必要權限，其他則可自行選擇。</string>
+    <string name="all_files_access_others_optional">所有檔案存取權為必要權限，其他則可自行選擇。</string>
+
+    <!-- The first start -->
+    <string name="welcome">歡迎使用 Glaida</string>
+    <string name="welcome_text">下載音訊和影片，直接送進播放器會掃描的資料夾。每次下載都能選擇儲存位置，不必在設定中翻找。</string>
+    <string name="permissions">權限</string>
+    <string name="permission_storage_text">必要權限，用於將下載項目儲存到你選擇的資料夾。</string>
+    <string name="permission_notifications">通知</string>
+    <string name="permission_notifications_text">顯示下載進度和已完成的下載項目。</string>
+    <string name="permission_battery">電池效能最佳化</string>
+    <string name="permission_battery_text">讓應用程式縮到最小時仍可繼續下載。</string>
+    <string name="permission_allow">允許</string>
+    <string name="starter_folders">下載資料夾</string>
+    <string name="starter_folders_text">選取要建立的資料夾。你之後可以在「資料夾」分頁中新增或變更。</string>
+    <string name="own_folders_text">已經有存放歌曲或影片的地方嗎？新增那些資料夾，就能將下載項目也存到那裡。這個步驟可以略過。</string>
+    <string name="add_a_folder">新增資料夾</string>
+    <string name="pick_other_folder">選擇內部儲存空間或 SD 卡上的資料夾</string>
+    <string name="folder_for_anything">任何檔案</string>
+    <string name="continue_button">繼續</string>
+    <string name="get_started">開始使用</string>
+    <string name="skip_and_get_started">略過並開始使用</string>
+
+    <!-- The pages in Settings, and what is on them -->
+    <string name="page_general">一般</string>
+    <string name="page_general_text">預設資料夾 · 行動數據 · 首頁</string>
+    <string name="page_format">格式與品質</string>
+    <string name="page_names">檔案名稱與子資料夾</string>
+    <string name="page_storage">儲存空間管理</string>
+    <string name="page_storage_text">已使用空間 · 快取</string>
+    <string name="page_subtitles">字幕</string>
+    <string name="page_network">網路</string>
+    <string name="page_network_text">速度限制 · Proxy · 登入</string>
+    <string name="page_commands">自訂指令</string>
+    <string name="page_ytdlp">yt-dlp 更新</string>
+    <string name="page_ytdlp_text">網站變更時仍能正常下載</string>
+    <string name="page_app_updates">應用程式更新</string>
+    <string name="page_equalizer">等化器</string>
+    <string name="page_player">播放器</string>
+    <string name="page_appearance">外觀</string>
+    <string name="page_appearance_text">主題 · 語言</string>
+    <string name="page_about">關於</string>
+    <string name="page_licenses">授權</string>
+
+    <!-- General -->
+    <string name="group_downloading">下載</string>
+    <string name="options_before_downloading">下載前顯示選項</string>
+    <string name="default_download_type">預設下載類型</string>
+    <string name="whole_playlists">下載整個播放清單</string>
+    <string name="skip_preview">略過網址預覽</string>
+    <string name="skip_preview_text">速度較快，但不會顯示標題和播放清單選項</string>
+    <string name="over_mobile_data">透過行動數據下載</string>
+    <string name="download_notifications">下載通知</string>
+    <string name="private_mode">私密模式</string>
+    <string name="private_mode_text">關閉歷史記錄和重複檢查</string>
+    <string name="default_folders">預設資料夾</string>
+    <string name="default_audio_folder">預設音訊資料夾</string>
+    <string name="default_video_folder">預設影片資料夾</string>
+    <string name="last_used_folder">上次使用的資料夾</string>
+    <string name="no_audio_folders">目前沒有音訊資料夾。請在「資料夾」分頁中新增。</string>
+    <string name="no_video_folders">目前沒有影片資料夾。請在「資料夾」分頁中新增。</string>
+    <string name="home_and_navigation">首頁與導覽</string>
+    <string name="linked_playlists_on_home">在首頁顯示已連結的播放清單</string>
+    <string name="recent_on_home">在首頁顯示最近下載</string>
+    <string name="navigation_bar_in_folders">在資料夾中顯示導覽列</string>
+    <string name="avoid_duplicates">避免重複</string>
+    <string name="skip_downloaded">略過先前已下載的項目</string>
+    <string name="skip_downloaded_text">也會略過你已刪除的檔案</string>
+    <string name="remembered_downloads">記住的下載項目</string>
+    <string name="remembered_none">無</string>
+    <plurals name="clear_remembered">
+        <item quantity="other">要清除 %1$s 個項目嗎？清除後即可重新下載。</item>
+    </plurals>
+    <string name="covers_and_tags">封面與標籤</string>
+    <string name="save_cover_file">將封面儲存為圖片檔案</string>
+    <string name="add_cover">將封面加入檔案</string>
+    <string name="square_covers">音訊使用正方形封面</string>
+    <string name="add_tags">將標題、演出者和專輯加入檔案</string>
+    <string name="get_lyrics">取得音訊的歌詞</string>
+    <string name="get_lyrics_text">在 lrclib.net 上查詢每首歌曲</string>
+
+    <!-- Format and quality -->
+    <string name="video_priority">影片優先考量</string>
+    <string name="priority_compatibility">相容性（MP4、H.264）</string>
+    <string name="priority_compatibility_text">通常最高為 1080p</string>
+    <string name="priority_quality">最佳品質</string>
+    <string name="maximum_resolution">最高解析度</string>
+    <string name="resolution_best">可用的最佳解析度</string>
+    <string name="resolution_lowest">最低</string>
+    <string name="allow_av1">允許 AV1 影片</string>
+    <string name="allow_av1_text">較舊的手機可能無法流暢播放</string>
+    <string name="save_as_mkv">將影片儲存為 MKV</string>
+    <string name="keep_audio_tracks">保留所有音軌</string>
+    <string name="keep_audio_tracks_text">檔案會變大</string>
+    <string name="preferred_format">偏好格式</string>
+    <string name="format_best">可用的最佳格式</string>
+    <string name="convert_to">轉換為</string>
+    <string name="quality">品質</string>
+    <string name="quality_original">原始</string>
+    <string name="group_advanced">進階</string>
+    <string name="format_sorting">自訂格式排序</string>
+    <string name="format_sorting_text">取代影片優先考量</string>
+    <string name="sorting_rule">排序規則</string>
+    <string name="custom_format">自訂格式運算式</string>
+    <string name="custom_format_text">取代格式和解析度</string>
+    <string name="format_expression">格式運算式</string>
+    <string name="skip_larger_files">略過大於此大小的檔案</string>
+
+    <!-- File names and subfolders -->
+    <string name="group_file_names">檔案名稱</string>
+    <string name="file_name">檔案名稱</string>
+    <string name="file_name_title">標題</string>
+    <string name="file_name_title_id">標題 [ID]</string>
+    <string name="file_name_custom">自訂…</string>
+    <string name="custom_file_name">自訂檔案名稱</string>
+    <string name="custom_file_name_text">yt-dlp 欄位，例如 %1$s。不含副檔名。</string>
+    <string name="restrict_file_names">取代空格和特殊字元</string>
+    <string name="number_playlist_files">為播放清單檔案編號</string>
+    <string name="group_subfolders">子資料夾</string>
+    <string name="subfolder_per_site">每個網站各用一個子資料夾</string>
+    <string name="subfolder_per_playlist">每個播放清單各用一個子資料夾</string>
+    <string name="subfolder_per_playlist_text">在「資料夾」分頁中為每個資料夾設定</string>
+
+    <!-- Storage management -->
+    <string name="use_songs">歌曲</string>
+    <string name="use_videos">影片</string>
+    <string name="use_engine">應用程式和下載引擎</string>
+    <string name="use_covers">封面和波形</string>
+    <string name="use_covers_text">需要時會重新產生</string>
+    <string name="use_pictures">線上圖片</string>
+    <string name="use_pictures_text">需要時會重新載入</string>
+    <string name="use_engine_cache">下載引擎快取</string>
+    <string name="use_engine_cache_text">加快 YouTube 下載速度</string>
+    <string name="use_unfinished">未完成的下載項目</string>
+    <string name="use_unfinished_text">讓失敗的下載項目可以繼續</string>
+    <string name="use_update">應用程式更新</string>
+    <string name="use_update_text">已下載的新版本</string>
+    <string name="use_app_data">應用程式資料</string>
+    <string name="free_on_this_phone">這支手機還有 %1$s 可用</string>
+    <string name="measuring">正在計算</string>
+    <string name="folders_need_access">需要此權限才能查看資料夾大小</string>
+    <string name="no_folders_yet">目前沒有資料夾</string>
+    <string name="add_in_folders_tab">請在「資料夾」分頁中新增</string>
+    <string name="caches">快取</string>
+    <string name="all_caches">所有快取</string>
+    <string name="except_in_use">使用中的除外</string>
+    <string name="in_use_while_downloading">下載時使用中</string>
+    <string name="clear_size">清除（%1$s）</string>
+    <string name="not_all_cleared">部分內容無法清除</string>
+    <string name="open_app_storage">開啟 Android 應用程式儲存空間</string>
+    <string name="open_app_storage_text">在那裡清除資料也會刪除設定和歷史記錄</string>
+    <string name="clear_unfinished">要清除未完成的下載項目嗎？</string>
+    <string name="clear_all_caches">要清除所有快取嗎？</string>
+    <string name="clear_caches_text">你的歌曲和影片會保留。</string>
+    <string name="clear_unfinished_text">重試失敗或已取消的下載項目時，會從頭開始下載。你的歌曲和影片會保留。</string>
+
+    <!-- Subtitles -->
+    <string name="download_subtitles">下載字幕</string>
+    <string name="add_subtitles">加入影片檔案</string>
+    <string name="keep_subtitle_file">同時保留字幕檔案</string>
+    <string name="subtitle_languages">語言</string>
+    <string name="subtitles_english">英文</string>
+    <string name="subtitles_english_original">英文和原文</string>
+    <string name="auto_generated_subtitles">自動產生的字幕</string>
+    <string name="auto_translated_subtitles">自動翻譯的字幕</string>
+
+    <!-- SponsorBlock -->
+    <string name="use_sponsorblock">使用 SponsorBlock</string>
+    <string name="use_sponsorblock_text">在 sponsor.ajay.app 上查詢每部影片</string>
+    <string name="segments">片段</string>
+    <string name="segment_sponsor">贊助</string>
+    <string name="segment_intro">片頭</string>
+    <string name="segment_credits">片尾名單</string>
+    <string name="segment_self_promotion">自我宣傳</string>
+    <string name="segment_reminders">「按讚訂閱」提醒</string>
+    <string name="segment_preview">預告或回顧</string>
+    <string name="segment_filler">離題內容和玩笑</string>
+    <string name="segment_non_music">音樂影片中的非音樂片段</string>
+    <string name="segment_keep">保留</string>
+    <string name="segment_mark">標記為章節</string>
+    <string name="segment_cut">剪掉</string>
+
+    <!-- Network -->
+    <string name="group_connection">連線</string>
+    <string name="proxy">Proxy</string>
+    <string name="proxy_address">Proxy 位址</string>
+    <string name="ipv4_only">僅使用 IPv4</string>
+    <string name="ipv4_only_text">網站無法載入時可以試試</string>
+    <string name="other_browser">識別為其他瀏覽器</string>
+    <string name="user_agent">使用者代理程式</string>
+    <string name="group_download_speed">下載速度</string>
+    <string name="speed_limit">速度限制</string>
+    <string name="speed_limit_custom">自訂…</string>
+    <string name="custom_speed_limit">自訂速度限制</string>
+    <string name="kb_per_second">KB/s</string>
+    <string name="connections">每個下載項目的連線數</string>
+    <string name="connections_unused">使用 aria2c 時不適用</string>
+    <string name="use_aria2c">使用 aria2c 下載</string>
+    <string name="use_aria2c_text">下載大型檔案時可能較快</string>
+    <string name="group_account">帳戶</string>
+    <string name="use_account">使用你的帳戶下載</string>
+    <string name="use_account_text">適用於有年齡限制和會員專屬的影片</string>
+    <string name="sign_in">登入</string>
+    <string name="cookies_saved">已儲存 Cookie</string>
+    <string name="not_signed_in">未登入</string>
+    <plurals name="saved_cookies">
+        <item quantity="other">已儲存 %1$s 個 Cookie</item>
+    </plurals>
+    <string name="finish_signing_in">請先完成登入</string>
+
+    <!-- Custom commands for yt-dlp -->
+    <string name="no_commands">目前沒有指令</string>
+    <string name="no_commands_text">下載時，已儲存的指令會顯示在「指令」下方</string>
+    <string name="add_command">新增指令</string>
+    <string name="new_command">新指令</string>
+    <string name="edit_command">編輯指令</string>
+    <string name="command_name">名稱</string>
+    <string name="command_arguments">yt-dlp 引數</string>
+
+    <!-- Updates of yt-dlp and of Glaida -->
+    <string name="group_installed">已安裝</string>
+    <string name="version">版本</string>
+    <string name="version_number">版本 %1$s</string>
+    <string name="version_unknown">不明</string>
+    <string name="last_updated">上次更新</string>
+    <string name="never_updated">從未</string>
+    <string name="update_now">立即更新</string>
+    <string name="group_automatic_updates">自動更新</string>
+    <string name="update_automatically">自動更新</string>
+    <string name="update_automatically_text">也會使用行動數據</string>
+    <string name="update_channel">更新管道</string>
+    <string name="channel_stable">穩定版</string>
+    <string name="channel_nightly">Nightly（最新修正）</string>
+    <string name="channel_master">Master（測試最少）</string>
+    <string name="how_often_to_check">檢查頻率</string>
+    <string name="check_daily">每天</string>
+    <string name="check_weekly">每週</string>
+    <string name="check_monthly">每月</string>
+    <string name="installed_version">已安裝的版本</string>
+    <string name="new_versions">新版本</string>
+    <string name="app_update_auto">透過 Wi-Fi 或行動數據下載</string>
+    <string name="app_update_wifi">僅透過 Wi-Fi 下載</string>
+    <string name="app_update_tell">僅通知我</string>
+    <string name="app_update_off">不檢查</string>
+    <string name="check_for_updates">檢查更新</string>
+    <string name="never_checked">從未檢查</string>
+    <string name="last_checked_ago">上次檢查：%1$s</string>
+    <string name="update_available">Glaida %1$s 已推出</string>
+    <string name="update_when_finished">下載完成後即可安裝。</string>
+    <string name="update_closes_app">安裝時會關閉 Glaida 並停止播放。</string>
+    <string name="install">安裝</string>
+
+    <!-- Player -->
+    <string name="player_style">樣式</string>
+    <string name="player_modern">現代</string>
+    <string name="player_classic">經典</string>
+    <string name="player_size">大小</string>
+    <string name="player_full_screen">全螢幕</string>
+    <string name="player_sheet">底部面板</string>
+    <string name="player_background">背景</string>
+    <string name="background_gradient">封面漸層</string>
+    <string name="background_solid">主題顏色</string>
+    <string name="background_black">黑色</string>
+    <string name="cover_colors">顏色與封面相配</string>
+    <string name="volume_slider">顯示音量滑桿</string>
+    <string name="player_lyrics_text">在播放器中向上滑動即可查看</string>
+
+    <!-- Appearance -->
+    <string name="theme">主題</string>
+    <string name="dark_mode">深色模式</string>
+    <string name="same_as_system">與系統相同</string>
+    <string name="black_background">深色模式使用黑色背景</string>
+    <string name="high_contrast">高對比</string>
+    <string name="unused_with_wallpaper">使用桌布顏色時不適用</string>
+    <string name="color">顏色</string>
+    <string name="wallpaper_colors">使用桌布顏色</string>
+    <string name="needs_android_12">需要 Android 12</string>
+    <string name="color_style">顏色風格</string>
+    <string name="color_soft">柔和</string>
+    <string name="color_vibrant">鮮明</string>
+    <string name="color_colorful">繽紛</string>
+    <string name="color_neutral">中性</string>
+    <string name="color_monochrome">單色</string>
+    <string name="accent_color">強調色</string>
+    <string name="language">語言</string>
+    <string name="app_language">應用程式語言</string>
+
+    <!-- About -->
+    <string name="about_uses">採用</string>
+    <string name="responsible_use">負責任地使用</string>
+    <string name="responsible_use_text">請只下載你有權儲存的內容。</string>
+    <string name="license">授權</string>
+    <string name="license_text">依 GNU 通用公共授權條款第 3 版（僅限此版本）發布的自由軟體。你可以依該授權條款分享及修改。不提供任何擔保。</string>
+    <string name="open_source_licenses">開放原始碼授權</string>
+    <string name="source_code">原始碼</string>
+    <string name="third_party_notices">第三方聲明</string>
+    <string name="license_texts">授權條款全文</string>
+</resources>

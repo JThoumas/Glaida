@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History tab -->
+    <string name="history_search">Telusuri histori</string>
+    <string name="history_downloaded">Didownload</string>
+    <string name="history_played">Diputar</string>
+    <string name="history_all">Semua</string>
+    <string name="no_matches">Tidak ada yang cocok.</string>
+    <string name="history_empty">Belum ada apa pun di sini. Yang Anda download atau putar akan muncul di daftar ini.</string>
+    <string name="history_empty_downloaded">Belum ada apa pun di sini. Download yang selesai akan muncul di daftar ini.</string>
+    <string name="history_empty_played">Belum ada apa pun di sini. Lagu yang Anda putar akan muncul di daftar ini.</string>
+    <!-- Filters -->
+    <string name="filter">Filter</string>
+    <string name="filter_on">Filter, aktif</string>
+    <string name="filter_and_sort">Filter dan urutkan</string>
+    <string name="reset">Reset</string>
+    <string name="filter_type">Jenis</string>
+    <string name="filter_any_type">Semua</string>
+    <string name="sort_by">Urutkan menurut</string>
+    <string name="sort_date">Tanggal</string>
+    <string name="sort_title">Judul</string>
+    <string name="reverse_order">Balik urutan</string>
+    <string name="filter_time">Waktu</string>
+    <string name="filter_any_time">Kapan saja</string>
+    <string name="filter_today">Hari ini</string>
+    <string name="filter_week">7 hari terakhir</string>
+    <string name="filter_month">30 hari terakhir</string>
+    <string name="filter_folder">Folder</string>
+    <string name="filter_any_folder">Semua</string>
+    <!-- Deleting from the history, or the files too -->
+    <string name="history_delete_file_text">Hapus dari histori saja, atau hapus juga filenya dari perangkat Anda?</string>
+    <string name="history_delete_files_text">Hapus semua item ini dari histori saja, atau hapus juga filenya dari perangkat Anda?</string>
+    <string name="history_only">Histori saja</string>
+    <string name="delete_file_button">Hapus file</string>
+    <string name="delete_files_button">Hapus file</string>
+</resources>
