@@ -51,4 +51,24 @@ class WaveformTest {
         val v = FloatArray(240) { it / 239f }
         assertArrayEquals(v, Waveform.fromBytes(Waveform.toBytes(v)), 1 / 255f)
     }
+
+    private val low = floatArrayOf(0f, 0.2f, 1f)
+    private val high = floatArrayOf(1f, 0.6f, 0f)
+
+    @Test fun `bars move from one song's heights to the next one's`() {
+        assertArrayEquals("start", low, Waveform.between(low, high, 0f), 1e-6f)
+        assertArrayEquals("halfway", floatArrayOf(0.5f, 0.4f, 0.5f), Waveform.between(low, high, 0.5f), 1e-6f)
+        assertArrayEquals("end", high, Waveform.between(low, high, 1f), 1e-6f)
+    }
+
+    @Test fun `bars grow out of a flat line for the first song`() {
+        assertArrayEquals(FloatArray(3), Waveform.between(null, high, 0f), 0f)
+        assertArrayEquals(floatArrayOf(0.5f, 0.3f, 0f), Waveform.between(null, high, 0.5f), 1e-6f)
+    }
+
+    @Test fun `another song halfway goes on from the heights on the screen`() {
+        val shown = Waveform.between(low, high, 0.5f)
+        assertArrayEquals(shown, Waveform.between(shown, low, 0f), 0f)
+        assertArrayEquals(low, Waveform.between(shown, low, 1f), 1e-6f)
+    }
 }
