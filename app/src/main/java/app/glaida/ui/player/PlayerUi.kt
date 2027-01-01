@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -78,16 +79,17 @@ fun Artwork(
     fallbackUrl: String? = null,
 ) {
     val ctx = LocalContext.current
-    val art by produceState(path?.let { MediaInfo.peek(File(it))?.art }, path, MediaInfo.version(path)) {
-        value = path?.let { MediaInfo.load(ctx, File(it)).art }
+    val info by produceState(path?.let { MediaInfo.peek(File(it)) }, path, MediaInfo.version(path)) {
+        value = path?.let { MediaInfo.load(ctx, File(it)) }
     }
     val shape = RoundedCornerShape(corner)
     Box(
         modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        val a = art ?: fallbackUrl
-        if (a != null) AsyncImage(a, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        val a = info?.art ?: fallbackUrl
+        // A picture that was deleted and made again has the same name, and wouldn't be loaded a second time.
+        if (a != null) key(info?.artMade ?: 0L) { AsyncImage(a, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         else Icon(fallback, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(size / 2))
     }
 }

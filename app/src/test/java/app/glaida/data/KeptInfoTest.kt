@@ -1,6 +1,7 @@
 package app.glaida.data
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import kotlinx.coroutines.async
@@ -8,7 +9,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -90,5 +93,37 @@ class KeptInfoTest {
         val one = song("1.mp3", MediaMetadataRetriever.METADATA_KEY_TITLE to "One")
         val (a, b) = List(2) { async { MediaInfo.load(ctx, one) } }.awaitAll()
         assertSame(a, b)
+    }
+
+    /** The cover that was made for a song with a picture next to it. */
+    private suspend fun coverOf(song: File): File {
+        val picture = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        File(song.parentFile, song.nameWithoutExtension + ".jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        return MediaInfo.load(ctx, song).art!!
+    }
+
+    @Test fun `a cover that was made again can be told from the one that Android deleted`() = runTest {
+        val song = song("1.mp3")
+        val art = coverOf(song)
+        val before = MediaInfo.load(ctx, song)
+        assertSame("nothing changed", before, MediaInfo.load(ctx, song))
+        art.delete()
+        Thread.sleep(20) // The time of a file is in milliseconds at best.
+        val after = MediaInfo.load(ctx, song)
+        assertEquals(before.art, after.art)
+        assertNotEquals(before.artMade, after.artMade)
+    }
+
+    @Test fun `a deleted cover is made again for the notification`() = runTest {
+        val art = coverOf(song("1.mp3"))
+        art.delete()
+        MediaInfo.restore(ctx, art)
+        assertTrue(art.exists())
+    }
+
+    @Test fun `a picture that belongs to no song is left alone`() = runTest {
+        val other = File(tmp.root, "other.jpg")
+        MediaInfo.restore(ctx, other)
+        assertFalse(other.exists())
     }
 }
