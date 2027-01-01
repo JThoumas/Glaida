@@ -44,6 +44,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -164,9 +165,10 @@ private fun CoverArt(path: String, square: Boolean, modifier: Modifier) {
     Box(modifier.padding(horizontal = CoverSpace.Horizontal, vertical = CoverSpace.Vertical), contentAlignment = Alignment.Center) {
         val l = loaded ?: return@Box
         val cover = l.cover
-        if (cover != null) AsyncImage(
-            cover.file, null, Modifier.aspectRatio(if (square) 1f else cover.width.toFloat() / cover.height).clip(shape), contentScale = ContentScale.Crop,
-        ) else Box(
+        // By the cover, because its file has the same name after it was deleted and made again.
+        if (cover != null) key(cover) {
+            AsyncImage(cover.file, null, Modifier.aspectRatio(if (square) 1f else cover.width.toFloat() / cover.height).clip(shape), contentScale = ContentScale.Crop)
+        } else Box(
             Modifier.aspectRatio(1f).clip(shape).background(LocalContentColor.current.copy(alpha = 0.08f)), contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.MusicNote, null, Modifier.size(96.dp), tint = LocalContentColor.current.copy(alpha = 0.5f)) }
     }

@@ -184,7 +184,7 @@ internal fun FlyingCover(path: String, square: Boolean, content: Color, flight: 
     val aspect = if (square || cover == null) 1f else cover.width.toFloat() / cover.height
     SideEffect { flight.aspect = aspect }
     if (loaded != null && cover == null) FlyingNote(content, flight)
-    if (cover != null) {
+    if (cover != null) key(cover) {
         // In full size, or it would wait for its first drawing.
         val painter = rememberAsyncImagePainter(ImageRequest.Builder(ctx).data(cover.file).size(CoilSize.ORIGINAL).build())
         val success = painter.state is AsyncImagePainter.State.Success

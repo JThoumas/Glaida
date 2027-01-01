@@ -1,7 +1,9 @@
 package app.glaida.player
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.OptIn
@@ -10,7 +12,9 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -20,6 +24,7 @@ import androidx.media3.session.SessionResult
 import app.glaida.GlaidaApp
 import app.glaida.MainActivity
 import app.glaida.data.MediaFiles
+import app.glaida.data.MediaInfo
 import app.glaida.data.P
 import app.glaida.player.eq.EqAudioProcessor
 import app.glaida.player.eq.EqRenderersFactory
@@ -29,14 +34,28 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+
+/** Loads the covers for the notification and the lock screen. Android can delete them from the cache, and then they're made again. */
+@OptIn(UnstableApi::class)
+private class CoverLoader(
+    private val ctx: Context,
+    private val loader: BitmapLoader = DataSourceBitmapLoader.Builder(ctx).setMaximumOutputDimension(1920).build(),
+) : BitmapLoader by loader {
+    override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
+        val file = uri.takeIf { it.scheme == "file" }?.path?.let(::File) ?: return loader.loadBitmap(uri)
+        return Futures.submitAsync({ runBlocking { MediaInfo.restore(ctx, file) }; loader.loadBitmap(uri) }, Dispatchers.IO.asExecutor())
+    }
+}
 
 /**
  * Plays folder queues in the background (D5). Media3 handles audio focus, the media notification and
@@ -104,6 +123,7 @@ class PlaybackService : MediaSessionService() {
         )
         session = MediaSession.Builder(this, player)
             .setSessionActivity(open)
+            .setBitmapLoader(CoverLoader(this))
             .setCallback(Callback(packageName, queue, fileChecks, ContextCompat.getMainExecutor(this)))
             .build()
     }

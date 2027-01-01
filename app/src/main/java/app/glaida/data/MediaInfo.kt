@@ -29,7 +29,11 @@ import java.util.concurrent.ConcurrentHashMap
  * time it's needed.
  */
 object MediaInfo {
-    data class Info(val title: String, val artist: String?, val durationMs: Long, val art: File?, val quality: Quality? = null)
+    /** [artMade] is when [art] was made. Android can delete it, and then it's made again under the same name. */
+    data class Info(
+        val title: String, val artist: String?, val durationMs: Long, val art: File?, val quality: Quality? = null,
+        val artMade: Long = art?.lastModified() ?: 0L,
+    )
 
     /** What [read] found in a file. Without a title in the file [title] is null, because the file's name can change. */
     @Serializable
@@ -66,6 +70,12 @@ object MediaInfo {
             if (file.exists() && key(file) == key) memory[file.path] = key to info
             info
         }
+    }
+
+    /** Makes the picture [art] of a song again if it's gone. The queue still points at it, for the notification. */
+    suspend fun restore(ctx: Context, art: File) {
+        if (art.exists()) return
+        memory.entries.firstOrNull { (_, kept) -> kept.second.art == art }?.let { (path) -> load(ctx, File(path)) }
     }
 
     /** The cover art of [file] in the full player's size, or null when it has none. */
