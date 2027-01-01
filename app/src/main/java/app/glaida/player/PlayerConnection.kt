@@ -45,6 +45,8 @@ data class NowPlaying(
     /** The songs that a swipe on the cover goes to. */
     val previousPath: String? = null,
     val nextPath: String? = null,
+    /** Whether the player was asked for the previous song to get to this one. Only known if this app asked. */
+    val wentBack: Boolean = false,
     /** Which song of the queue it is, counted from 1 in the order they play, and how many there are. */
     val place: Int = 0,
     val count: Int = 0,
@@ -82,6 +84,7 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     private var sent: List<String>? = null
 
     private var jumps = 0
+    private var goingBack = false
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -165,10 +168,10 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     }
 
     fun togglePlay() { controller?.run { if (isPlaying) pause() else { if (playbackState == Player.STATE_ENDED) seekTo(0); recover(); play() } } }
-    fun next() { controller?.run { seekToNextMediaItem(); recover() } }
+    fun next() { controller?.run { goingBack = false; seekToNextMediaItem(); recover() } }
     /** Goes back to the start of the song, or to the previous one when it has only just started. */
-    fun previous() { controller?.run { seekToPrevious(); recover() } }
-    fun previousSong() { controller?.run { seekToPreviousMediaItem(); recover() } }
+    fun previous() { controller?.run { goingBack = true; seekToPrevious(); recover() } }
+    fun previousSong() { controller?.run { goingBack = true; seekToPreviousMediaItem(); recover() } }
     fun seekTo(ms: Long) { controller?.seekTo(ms) }
     fun toggleShuffle() { controller?.run { shuffleModeEnabled = !shuffleModeEnabled } }
 
@@ -251,12 +254,14 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
             durationMs = p.duration.takeIf { it > 0 } ?: 0L,
             previousPath = pathAt(p.previousMediaItemIndex),
             nextPath = pathAt(p.nextMediaItemIndex),
+            wentBack = if (item.mediaId == _state.value.path) _state.value.wentBack else goingBack,
             place = placeInQueue(p),
             count = p.mediaItemCount,
             shuffle = p.shuffleModeEnabled,
             jumps = jumps,
             connected = true,
         )
+        goingBack = false // Also when it only went back to the start of the song.
     }
 }
 

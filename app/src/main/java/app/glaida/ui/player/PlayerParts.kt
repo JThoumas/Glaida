@@ -148,7 +148,7 @@ internal object CoverSpace {
 /** The covers of this song and its neighbors in a row, for swiping to another song. [square] crops them. */
 @Composable
 internal fun CoverPager(np: NowPlaying, flight: CoverFlight, square: Boolean, modifier: Modifier) {
-    val swipe = rememberSongSwipe(np.path)
+    val swipe = rememberSongSwipe(np, hidden = { flight.flying })
     SongRow(
         np, swipe,
         modifier.onPlaced(flight::pagerIsAt).swipesSongs(swipe, np).graphicsLayer { alpha = if (flight.flying) 0f else 1f - part(flight.lyricsProgress, 0f, 0.4f) },
