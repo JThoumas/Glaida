@@ -18,6 +18,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
@@ -47,6 +48,8 @@ object MediaInfo {
     private const val ART_PX = 512
     private const val COVER_PX = 1080
     private val memory = ConcurrentHashMap<String, Pair<String, Info>>()
+    /** Where the song of each picture is. The queue can still point at a picture after [clear], or after its song was moved. */
+    private val songs = ConcurrentHashMap<File, String>()
     private val versions = mutableStateMapOf<String, Int>()
     /** How often [clear] was used. */
     private var cleared by mutableIntStateOf(0)
@@ -64,7 +67,10 @@ object MediaInfo {
             val key = key(file)
             // Its picture can be gone, because the cache can be cleared here or by Android.
             memory[file.path]?.let { (k, info) -> if (k == key && info.art?.exists() != false) return@withContext info }
-            val info = read(ctx, file, key)
+            // Not kept when the file can't be read, which may only be for a moment.
+            val info = read(ctx, file, key) ?: return@withContext memory[file.path]?.takeIf { (k) -> k == key }?.second?.copy(art = null, artMade = 0L)
+                ?: Info(MediaFiles.baseName(file.name), null, 0L, null)
+            info.art?.let { songs[it] = file.path }
             // Of a file that's gone only its name is known, which mustn't replace a better title. If the file was changed
             // meanwhile, this is about the old one.
             if (file.exists() && key(file) == key) memory[file.path] = key to info
@@ -75,7 +81,9 @@ object MediaInfo {
     /** Makes the picture [art] of a song again if it's gone. The queue still points at it, for the notification. */
     suspend fun restore(ctx: Context, art: File) {
         if (art.exists()) return
-        memory.entries.firstOrNull { (_, kept) -> kept.second.art == art }?.let { (path) -> load(ctx, File(path)) }
+        val made = songs[art]?.let { load(ctx, File(it)).art } ?: return
+        // The song was moved, and its picture has another name since then.
+        if (made != art) runCatching { write(art) { made.inputStream().use { from -> from.copyTo(it) } } }
     }
 
     /** The cover art of [file] in the full player's size, or null when it has none. */
@@ -116,6 +124,7 @@ object MediaInfo {
             File(ctx.cacheDir, name).listFiles { f -> f.name.startsWith(old) && (sameName || !f.name.endsWith(KEPT)) }.orEmpty()
                 .forEach { f -> runCatching { f.copyTo(File(f.parentFile, new + f.name.removePrefix(old)), overwrite = true) } }
         }
+        songs.replaceAll { _, path -> if (path == from.path) to.path else path }
         val info = memory[from.path]?.takeIf { (key) -> key == old }?.second ?: return
         // Without a title in the file it's the file's name, which can have changed.
         val title = if (info.title == MediaFiles.baseName(from.name)) MediaFiles.baseName(to.name) else info.title
@@ -153,7 +162,8 @@ object MediaInfo {
     /** After a file with the lyrics of [song] was changed. */
     fun lyricsChanged(song: File) { versions[song.path] = (versions[song.path] ?: 0) + 1 }
 
-    private fun read(ctx: Context, file: File, key: String): Info {
+    /** Null when the file can't be read and has no picture from before. */
+    private fun read(ctx: Context, file: File, key: String): Info? {
         val dir = File(ctx.cacheDir, "artwork").apply { mkdirs() }
         val art = File(dir, "$key.jpg")
         val none = File(dir, "$key.none")
@@ -179,7 +189,7 @@ object MediaInfo {
             return Info(tags.title, tags.artist, tags.lengthMs, art.takeIf { it.exists() }, quality)
         } catch (_: Exception) {
             // Unreadable or not really media: show the file name and the folder icon.
-            return Info(name, null, 0L, art.takeIf { it.exists() })
+            return if (art.exists()) Info(name, null, 0L, art) else null
         } finally {
             runCatching { r.release() }
         }
@@ -267,10 +277,12 @@ object MediaInfo {
         return Bitmap.createScaledBitmap(b, (b.width * f).toInt().coerceAtLeast(1), (b.height * f).toInt().coerceAtLeast(1), true)
     }
 
-    private fun save(b: Bitmap, to: File) {
+    private fun save(b: Bitmap, to: File) = write(to) { b.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+
+    private inline fun write(to: File, block: (OutputStream) -> Unit) {
         // Its own name each time, because a list and the player can save the same picture at once.
         val tmp = File.createTempFile("save", ".tmp", to.parentFile)
-        tmp.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        tmp.outputStream().use(block)
         tmp.renameTo(to)
     }
 }

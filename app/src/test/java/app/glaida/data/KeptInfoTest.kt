@@ -2,6 +2,7 @@ package app.glaida.data
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import kotlinx.coroutines.async
@@ -118,8 +119,61 @@ class KeptInfoTest {
         val art = coverOf(song("1.mp3"))
         art.delete()
         MediaInfo.restore(ctx, art)
-        assertTrue(art.exists())
+        assertDecodes(art)
     }
+
+    @Test fun `a deleted cover is made again after the covers were cleared in the app`() = runTest {
+        val art = coverOf(song("1.mp3"))
+        MediaInfo.clear(ctx, emptyList())
+        assertFalse(art.exists())
+        MediaInfo.restore(ctx, art)
+        assertDecodes(art)
+    }
+
+    @Test fun `a deleted cover is made again under the name the queue knows after its song was moved twice`() = runTest {
+        val first = song("1.mp3")
+        val art = coverOf(first)
+        fun move(from: File, name: String) = File(tmp.newFolder(), name).also {
+            from.renameTo(it)
+            File(from.parentFile, from.nameWithoutExtension + ".jpg").renameTo(File(it.parentFile, it.nameWithoutExtension + ".jpg"))
+            MediaInfo.moved(ctx, from, it)
+        }
+        val last = move(move(first, "2.mp3"), "3.mp3")
+        for (clear in listOf(false, true)) {
+            File(ctx.cacheDir, "artwork").listFiles().orEmpty().forEach { it.delete() }
+            if (clear) MediaInfo.clear(ctx, emptyList())
+            MediaInfo.restore(ctx, art)
+            assertDecodes(art)
+            assertNotEquals("the song has its own", art, MediaInfo.load(ctx, last).art)
+        }
+    }
+
+    @Test fun `a song that can't be read for a moment keeps its title and gets its cover back`() = runTest {
+        val song = song("1.mp3", MediaMetadataRetriever.METADATA_KEY_TITLE to "One")
+        val art = coverOf(song)
+        art.delete()
+        unreadable(song)
+        val during = MediaInfo.load(ctx, song)
+        assertEquals("One", during.title)
+        assertEquals(null, during.art)
+        ShadowMediaMetadataRetriever.reset()
+        MediaInfo.restore(ctx, art)
+        assertDecodes(art)
+        assertEquals(art, MediaInfo.load(ctx, song).art)
+    }
+
+    @Test fun `a song that couldn't be read the first time is read again`() = runTest {
+        val song = song("1.mp3")
+        unreadable(song)
+        assertEquals(0L, MediaInfo.load(ctx, song).durationMs)
+        ShadowMediaMetadataRetriever.reset()
+        ShadowMediaMetadataRetriever.addMetadata(song.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "61000")
+        assertEquals(61000L, MediaInfo.load(ctx, song).durationMs)
+    }
+
+    private fun unreadable(song: File) = ShadowMediaMetadataRetriever.addException(DataSource.toDataSource(song.path), RuntimeException("busy"))
+
+    private fun assertDecodes(picture: File) = assertTrue(picture.exists() && BitmapFactory.decodeFile(picture.path) != null)
 
     @Test fun `a picture that belongs to no song is left alone`() = runTest {
         val other = File(tmp.root, "other.jpg")
