@@ -61,9 +61,9 @@ class GlaidaApp : Application() {
 
         appScope.launch(Dispatchers.IO) {
             runCatching {
-                // Only some sites need it, so the engine starts without it too.
-                runCatching { configureOpenSsl(this@GlaidaApp) }
                 YoutubeDL.getInstance().init(this@GlaidaApp)
+                // Only some sites need it, so the engine starts without it too.
+                runCatching { configureOpenSsl(this@GlaidaApp) }.onFailure { Log.w("GlaidaApp", "OpenSSL stays as it is", it) }
                 FFmpeg.getInstance().init(this@GlaidaApp)
                 Aria2c.getInstance().init(this@GlaidaApp)
             }.onSuccess {

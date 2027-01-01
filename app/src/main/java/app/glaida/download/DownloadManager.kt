@@ -395,8 +395,7 @@ class DownloadManager(
         if (e is UiException) return e.text
         val raw = e.message ?: e.javaClass.simpleName
         if (PlaylistSync.isOffline(raw)) return UiText(R.string.no_internet)
-        val line = raw.lines().lastOrNull { it.contains("ERROR", true) } ?: raw.lines().lastOrNull { it.isNotBlank() } ?: raw
-        return UiText.Plain(line.substringAfter("ERROR:").trim().take(300))
+        return ErrorLines.reason(raw)?.let { UiText.Plain(it.take(300)) } ?: UiText(R.string.unknown_error)
     }
 
     /** Resolves the folders by id now, so a retry after a path edit uses the new path. One that was removed gets no copy any more. */
@@ -491,9 +490,10 @@ class DownloadManager(
         }
 
         fun execute(request: YoutubeDLRequest): String {
+            val errors = ErrorLines()
             // Errors come in between the rest here, and not at the end, so a song can be marked as soon as it fails.
             val resp = YtDlpEngine.execute(ctx, request, task.id, redirectErrorStream = tracker != null, keepBoth = link == null && tracker != null) { progress, _, raw ->
-                val line = raw.trim()
+                val line = errors.next(raw).orEmpty()
                 val saved = line.startsWith("/") && File(line).exists()
                 if (saved) printed += line
                 if (tracker == null) {
