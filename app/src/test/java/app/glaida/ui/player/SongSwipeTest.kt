@@ -1,6 +1,7 @@
 package app.glaida.ui.player
 
 import androidx.compose.runtime.mutableIntStateOf
+import app.glaida.player.NowPlaying
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -34,5 +35,37 @@ class SongSwipeTest {
         s.dragBy(-40f, previous = true, next = false)
         s.dragBy(-40f, previous = true, next = false)
         assertEquals(-10f, s.shift, 0f)
+    }
+
+    private val middle = NowPlaying(path = "b", previousPath = "a", nextPath = "c")
+    private fun NowPlaying.start(from: String?, shift: Float = 0f) = startOf(this, from, shift, width = 400f)
+
+    @Test fun `a song that comes by itself or with a button slides in from its side`() {
+        assertEquals("the next one", 400f, middle.start(from = "a"), 0f)
+        assertEquals("the previous one", -400f, middle.start(from = "c"), 0f)
+    }
+
+    @Test fun `after a swipe it is in the middle already`() {
+        assertEquals(0f, middle.start(from = "a", shift = -400f), 0f)
+        assertEquals(0f, middle.start(from = "c", shift = 400f), 0f)
+    }
+
+    @Test fun `it goes on from where the row is`() {
+        assertEquals("the song ended under the finger", 300f, middle.start(from = "a", shift = -100f), 0f)
+        assertEquals("back while the next one slides in", -150f, middle.start(from = "c", shift = 250f), 0f)
+        assertEquals("quick taps leave no gap", 400f, middle.start(from = "a", shift = 250f), 0f)
+    }
+
+    @Test fun `a song from somewhere else is there at once`() {
+        assertEquals(0f, middle.start(from = "x", shift = 100f), 0f)
+        assertEquals("the first song", 0f, middle.start(from = null), 0f)
+        assertEquals("no neighbors", 0f, NowPlaying(path = "b").start(from = null), 0f)
+    }
+
+    @Test fun `with two songs on repeat, the player knows the way`() {
+        val two = NowPlaying(path = "b", previousPath = "a", nextPath = "a")
+        assertEquals(400f, two.start(from = "a"), 0f)
+        assertEquals(-400f, two.copy(wentBack = true).start(from = "a"), 0f)
+        assertEquals("swiped back", 0f, two.copy(wentBack = true).start(from = "a", shift = 400f), 0f)
     }
 }

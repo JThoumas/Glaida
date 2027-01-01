@@ -145,7 +145,7 @@ internal fun rememberPosition(player: PlayerConnection, np: NowPlaying, smooth: 
 internal fun PlayerBar(np: NowPlaying, state: PlayerOverlayState, flight: CoverFlight, onOpen: () -> Unit) {
     val player = LocalPlayer.current
     val pos = rememberPosition(player, np, smooth = false, active = !state.settled)
-    val swipe = rememberSongSwipe(np.path)
+    val swipe = rememberSongSwipe(np, hidden = { flight.flying })
     val close = stringResource(R.string.close_player)
     Column(
         Modifier.graphicsLayer { alpha = 1f - part(state.progress, 0f, CoverFlight.BAR_GONE); compositingStrategy = CompositingStrategy.ModulateAlpha }

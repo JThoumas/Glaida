@@ -96,7 +96,7 @@ internal fun LyricsPage(
     np: NowPlaying, path: String, colors: PlayerColors, state: PlayerOverlayState, flight: CoverFlight, sheet: Boolean,
     onEqualizer: () -> Unit, onMenu: () -> Unit, onAdd: (find: Boolean) -> Unit, onClose: () -> Unit,
 ) {
-    val swipe = rememberSongSwipe(np.path)
+    val swipe = rememberSongSwipe(np, hidden = { flight.flying })
     val comes = Modifier.graphicsLayer {
         translationY = (1f - state.progress) * 24.dp.toPx()
         alpha = part(state.progress, 0.65f, 1f) // The title has almost arrived by then.
@@ -106,7 +106,7 @@ internal fun LyricsPage(
     val title = stringResource(R.string.tag_lyrics)
     Box(Modifier.fillMaxSize().windowInsetsPadding(playerInsets(sheet)).semantics { paneTitle = title; dismiss { onClose(); true } }) {
         val text = @Composable { modifier: Modifier ->
-            SongRow(np, swipe, modifier.then(comes).swipesSongs(swipe, np)) { song, current -> SongLyrics(np, song, current, colors, state, onAdd) }
+            SongRow(np, swipe, modifier.then(comes).swipesSongs(swipe, np)) { song, current -> SongLyrics(np, song, current, swipe, colors, state, onAdd) }
         }
         val picture = @Composable { size: Dp, corner: Dp ->
             SideEffect { flight.pageCorner = corner }
@@ -151,7 +151,7 @@ private val BUTTON = 48.dp
  * start of its lyrics, and keeps what it has loaded when it becomes the current song.
  */
 @Composable
-private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: PlayerColors, state: PlayerOverlayState, onAdd: (find: Boolean) -> Unit) {
+private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, swipe: SongSwipe, colors: PlayerColors, state: PlayerOverlayState, onAdd: (find: Boolean) -> Unit) {
     // Null while loading. Read again each time the page opens, because a file next to the song can be new.
     var loaded by remember { mutableStateOf<Loaded?>(null) }
     val saving = savingLyrics(path)
@@ -161,8 +161,8 @@ private fun SongLyrics(np: NowPlaying, path: String, current: Boolean, colors: P
         val now = loaded ?: return@Box
         val l = now.lyrics
         if (l == null) NoLyrics(np, current, saving || now.whileSaving, colors, state, onAdd)
-        else if (l.timed) TimedLines(np, l, current, colors, state)
-        else PlainLines(l, current, state)
+        else if (l.timed) TimedLines(np, l, current, swipe, colors, state)
+        else PlainLines(l, current, swipe, state)
     }
 }
 
@@ -194,7 +194,7 @@ private fun Modifier.softEdges() = graphicsLayer(compositingStrategy = Compositi
 
 /** Follows the [playing] song, except for a moment after a finger scrolled it. Tapping a line jumps to it. */
 @Composable
-private fun TimedLines(np: NowPlaying, lyrics: Lyrics, playing: Boolean, colors: PlayerColors, state: PlayerOverlayState) = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun TimedLines(np: NowPlaying, lyrics: Lyrics, playing: Boolean, swipe: SongSwipe, colors: PlayerColors, state: PlayerOverlayState) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val player = LocalPlayer.current
     val pos = rememberPosition(player, np, smooth = true, active = playing && state.visible)
     // The position still belongs to the song before it when a neighbor becomes the current one.
@@ -212,7 +212,11 @@ private fun TimedLines(np: NowPlaying, lyrics: Lyrics, playing: Boolean, colors:
         }
     }
     LaunchedEffect(current, byHand, lyrics, playing) {
-        if (!playing) { byHand = false; list.scrollToItem(0) }
+        if (!playing) {
+            byHand = false
+            swipe.rest() // It may still be sliding out.
+            list.scrollToItem(0)
+        }
         else if (!byHand) list.animateScrollToItem(current.coerceAtLeast(0))
     }
 
@@ -240,9 +244,9 @@ private fun TimedLines(np: NowPlaying, lyrics: Lyrics, playing: Boolean, colors:
 }
 
 @Composable
-private fun PlainLines(lyrics: Lyrics, playing: Boolean, state: PlayerOverlayState) {
+private fun PlainLines(lyrics: Lyrics, playing: Boolean, swipe: SongSwipe, state: PlayerOverlayState) {
     val list = rememberLazyListState()
-    LaunchedEffect(playing) { if (!playing) list.scrollToItem(0) }
+    LaunchedEffect(playing) { if (!playing) { swipe.rest(); list.scrollToItem(0) } }
     LazyColumn(
         Modifier.fillMaxSize().scrollsPlayer(state).softEdges(), list,
         contentPadding = PaddingValues(horizontal = Dimens.Gutter + Dimens.Inner, vertical = 32.dp),
