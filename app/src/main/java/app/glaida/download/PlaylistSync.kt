@@ -14,6 +14,15 @@ object PlaylistSync {
 
     fun parseArchive(text: String): Set<String> = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
+    /** Comes before the key of a song that the folder had when the playlist was linked. yt-dlp skips those lines. */
+    private const val BEFORE = "before "
+
+    /** What the archive gets for songs that the folder already has, by their [keys]. */
+    fun linesForExisting(keys: List<String>): String = keys.joinToString("") { "$it\n$BEFORE$it\n" }
+
+    /** The songs in the [archive] that the folder had when the playlist was linked. */
+    fun hadBefore(archive: Set<String>): Set<String> = archive.filter { it.startsWith(BEFORE) }.mapTo(hashSetOf()) { it.removePrefix(BEFORE) }
+
     /** YouTube Mixes (list=RD…) are made up on each visit. RDCLAK… are YouTube Music's own fixed playlists. */
     fun isMix(url: String): Boolean {
         val list = Regex("[?&]list=([^&#]+)").find(url)?.groupValues?.get(1) ?: return false
@@ -71,18 +80,18 @@ object PlaylistSync {
         fun left() = entries.filter { it.archiveKey !in known && it.archiveKey !in found }
         val free = files.filter { it.name !in taken }
         // The names are mostly enough. Reading the tags of a big folder takes a while.
-        if (missing().isNotEmpty()) found += ExistingSongs.filesOf(left(), free.map { ExistingSongs.SavedFile(it, null, null, 0) })
+        if (missing().isNotEmpty()) found += ExistingSongs.filesOf(left(), free.map { ExistingSongs.SavedFile(it, null, null, 0) }, archive)
         // Without a title, tags are no help either.
         if (read != null && missing().any { !it.isUntitled && !isHidden(it) }) {
             // By tags a file can also be only similar, so one that another playlist has isn't for a song that was deleted here.
             val used = found.values.mapTo(hashSetOf()) { it.name } + theirs.values
-            found += ExistingSongs.filesOf(left(), free.filter { it.name !in used }.map { read(it) })
+            found += ExistingSongs.filesOf(left(), free.filter { it.name !in used }.map { read(it) }, archive)
         }
         return songs.mapNotNull { e -> e.archiveKey?.let { key -> (known[key] ?: found[key]?.name)?.let { LinkedSong(key, it) } } }
     }
 
     /** The text of an archive without [keys], so that the next sync downloads those again. */
-    fun forget(archive: String, keys: Set<String>): String = (parseArchive(archive) - keys).joinToString("") { "$it\n" }
+    fun forget(archive: String, keys: Set<String>): String = (parseArchive(archive) - keys - keys.map { BEFORE + it }.toSet()).joinToString("") { "$it\n" }
 
     /** Does the same in the file. Either all of it changes or, if this throws, nothing. */
     fun forget(archive: File, keys: Set<String>) {

@@ -18,7 +18,6 @@
     <string name="progress_video">Video %1$s dari %2$s</string>
     <string name="progress_speed">%1$s/s</string>
     <string name="progress_time_left">sisa %1$s</string>
-    <string name="progress_under_a_minute_left">sisa kurang dari satu menit</string>
     <string name="progress_minutes_left">sisa sekitar %1$s mnt</string>
     <string name="progress_hours_left">sisa sekitar %1$s j %2$s mnt</string>
     <string name="copying_to">Menyalin ke %1$s…</string>
@@ -166,6 +165,7 @@
     <plurals name="items">
         <item quantity="other">%1$s item</item>
     </plurals>
+    <string name="sponsorblock_settings">Setelan SponsorBlock</string>
     <string name="cut_out_sponsors">Potong sponsor (SponsorBlock)</string>
     <string name="get_lyrics_lrclib">Ambil lirik (LRCLIB)</string>
     <string name="quality_kbps">Kualitas (kbps)</string>

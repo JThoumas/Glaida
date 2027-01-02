@@ -225,6 +225,14 @@
     <string name="unlink">Scollega</string>
     <string name="unlink_playlist">Scollegare “%1$s”?</string>
     <string name="unlink_text">I brani scaricati vengono conservati. Glaida smette solo di sincronizzare questa playlist.</string>
+    <string name="delete_playlist">Eliminare “%1$s” e i suoi file?</string>
+    <string name="delete_playlist_text">I file provenienti da questa playlist verranno eliminati dal dispositivo, con le copertine e i sottotitoli. L\'operazione non può essere annullata. La playlist stessa resta online.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="one">%1$s file viene conservato, perché lo avevi già o è anche in un\'altra playlist collegata.</item>
+        <item quantity="many">%1$s di file vengono conservati, perché li avevi già o sono anche in un\'altra playlist collegata.</item>
+        <item quantity="other">%1$s file vengono conservati, perché li avevi già o sono anche in un\'altra playlist collegata.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">Non ci sono suoi file da eliminare. Glaida smette solo di sincronizzare questa playlist.</string>
     <string name="sync_running">Sincronizzazione…</string>
     <string name="sync_failed">Sincronizzazione non riuscita</string>
     <plurals name="playlists">

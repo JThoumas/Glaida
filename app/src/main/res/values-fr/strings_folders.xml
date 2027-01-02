@@ -213,6 +213,14 @@
     <string name="unlink">Dissocier</string>
     <string name="unlink_playlist">Dissocier « %1$s » ?</string>
     <string name="unlink_text">Les morceaux téléchargés sont conservés. Glaida cesse seulement de synchroniser cette playlist.</string>
+    <string name="delete_playlist">Supprimer « %1$s » et ses fichiers ?</string>
+    <string name="delete_playlist_text">Les fichiers provenant de cette playlist sont supprimés de votre appareil, avec leurs pochettes et leurs sous-titres. Cette action est irréversible. La playlist elle-même reste en ligne.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="one">%1$s fichier est conservé, car vous l’aviez déjà ou une autre playlist liée le contient aussi.</item>
+        <item quantity="many">%1$s de fichiers sont conservés, car vous les aviez déjà ou une autre playlist liée les contient aussi.</item>
+        <item quantity="other">%1$s fichiers sont conservés, car vous les aviez déjà ou une autre playlist liée les contient aussi.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">Il n’y a aucun de ses fichiers à supprimer. Glaida cesse seulement de synchroniser cette playlist.</string>
     <string name="sync_running">Synchronisation…</string>
     <string name="sync_failed">Échec de la synchronisation</string>
     <plurals name="playlists">

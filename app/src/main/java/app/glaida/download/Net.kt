@@ -17,6 +17,8 @@ object Files {
     /** See [NoLyrics]. */
     fun noLyrics(ctx: Context) = File(ctx.filesDir, "no_lyrics.txt")
     fun tempDir(ctx: Context) = File(ctx.cacheDir, "ytdl-tmp").also { it.mkdirs() }
+    /** What the next sync of a linked playlist can go on with. */
+    fun playlistTemp(ctx: Context, id: Long) = File(tempDir(ctx), "playlist-$id")
 }
 
 /** Whether the phone is online through mobile data only. */

@@ -5,6 +5,7 @@ import android.widget.Toast
 import app.glaida.GlaidaApp
 import app.glaida.R
 import app.glaida.data.db.HistoryItem
+import app.glaida.data.db.LinkedPlaylist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -26,6 +27,9 @@ fun GlaidaApp.deleteSongs(files: Collection<File>, entries: List<HistoryItem> = 
 fun GlaidaApp.deleteDownload(id: String): Job = appScope.launch {
     fileWork.withLock { delete(downloads.tasks.value.firstOrNull { it.id == id }?.deletable.orEmpty().map(::File), emptyList()) }
 }
+
+/** Unlinks the playlist [link] and deletes the songs that came from it. */
+fun GlaidaApp.deletePlaylist(link: LinkedPlaylist): Job = appScope.launch { downloads.deleteWith(link) { delete(it, emptyList()) } }
 
 private suspend fun GlaidaApp.delete(files: Collection<File>, entries: List<HistoryItem>) {
     val result = withContext(Dispatchers.IO) { MediaDelete.run(files) }

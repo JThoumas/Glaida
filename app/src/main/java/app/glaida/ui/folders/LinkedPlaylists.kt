@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -52,11 +57,14 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.glaida.R
+import app.glaida.data.MediaDelete
 import app.glaida.data.P
 import app.glaida.data.UiText
 import app.glaida.data.db.LinkedPlaylist
+import app.glaida.data.deletePlaylist
 import app.glaida.data.string
 import app.glaida.download.DownloadOptions
+import app.glaida.download.PlaylistFiles
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
 import app.glaida.ui.common.Dimens
@@ -64,18 +72,22 @@ import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LinkKeyboard
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
+import app.glaida.ui.common.keepDrag
+import app.glaida.ui.common.keptIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * The playlists linked to a folder: their last result or live progress, what a sync downloads, Sync, Unlink, and their
- * deleted songs. Two or more can be dragged into the order that the folder's "Original" sort shows their songs in.
- * [onLink] adds one.
+ * The playlists linked to a folder: their last result or live progress, what a sync downloads, Sync, Unlink, Delete, and
+ * their deleted songs. Two or more can be dragged into the order that the folder's "Original" sort shows their songs in.
+ * [onLink] adds one, and [onSponsorBlock] opens the settings for what a sync cuts out.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onLink: () -> Unit, onDismiss: () -> Unit) {
+fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, onLink: () -> Unit, onSponsorBlock: () -> Unit, onDismiss: () -> Unit) {
     val app = LocalApp.current
     // The ids as on the screen, which is ahead of the saved order while a playlist is dragged. Only the ids, because a sync
     // can change the links meanwhile.
@@ -110,12 +122,13 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
             )
         }
         // Only as high as its rows, and never so high that the button below leaves the screen.
-        LazyColumn(Modifier.weight(1f, fill = false), rows) {
+        var list by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        LazyColumn(Modifier.weight(1f, fill = false).onPlaced { list = it }, rows) {
             itemsIndexed(shown, key = { _, link -> link.id }) { i, link ->
                 ReorderableItem(drag, key = link.id) { dragging ->
                     PlaylistRow(
-                        link, tasks.syncOf(link), lifted = dragging, onOptions = { editing = link.id },
-                        handle = if (shown.size > 1) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
+                        link, tasks.syncOf(link), lifted = dragging, Modifier.keptIn({ list }, dragging), onOptions = { editing = link.id },
+                        handle = if (shown.size > 1) Modifier.keepDrag().draggableHandle(onDragStopped = { saveDragged() }) else null,
                         actions = listOfNotNull(
                             if (i > 0) CustomAccessibilityAction(moveUp) { move(link.id, shown[i - 1].id); saveOrder(); true } else null,
                             if (i < shown.lastIndex) CustomAccessibilityAction(moveDown) { move(link.id, shown[i + 1].id); saveOrder(); true } else null,
@@ -132,7 +145,7 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
     }
 
     links.find { it.id == editing }?.let { link ->
-        DownloadOptions.fromJson(link.options)?.let { SyncOptionsSheet(link, it, onDismiss = { editing = null }) }
+        DownloadOptions.fromJson(link.options)?.let { SyncOptionsSheet(link, it, onSponsorBlock, onDismiss = { editing = null }) }
     }
 }
 
@@ -142,7 +155,8 @@ internal fun List<LinkedPlaylist>.inOrder(ids: List<Long>): List<LinkedPlaylist>
 /** With a [handle] it can be dragged by that. It's [lifted] while it is, and TalkBack also offers the [actions]. */
 @Composable
 private fun PlaylistRow(
-    link: LinkedPlaylist, task: TaskState?, lifted: Boolean, onOptions: () -> Unit, handle: Modifier?, actions: List<CustomAccessibilityAction>,
+    link: LinkedPlaylist, task: TaskState?, lifted: Boolean, modifier: Modifier, onOptions: () -> Unit, handle: Modifier?,
+    actions: List<CustomAccessibilityAction>,
 ) {
     val app = LocalApp.current
     // Null if they can't be read. A sync then says so.
@@ -151,10 +165,11 @@ private fun PlaylistRow(
     val customFormat = st[P.customFormat] && st[P.customFormatValue].isNotBlank()
     var menu by remember { mutableStateOf(false) }
     var unlinking by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     val failed = task?.status == TaskStatus.Failed
 
     ListItem(
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
             .then(if (options != null) Modifier.clickable(onClickLabel = stringResource(R.string.sync_options), onClick = onOptions) else Modifier)
             .semantics { customActions = actions },
         colors = ListItemDefaults.colors(containerColor = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
@@ -181,19 +196,54 @@ private fun PlaylistRow(
                     DropdownMenu(menu, { menu = false }) {
                         if (options != null) DropdownMenuItem({ Text(stringResource(R.string.sync_options)) }, { menu = false; onOptions() })
                         DropdownMenuItem({ Text(stringResource(R.string.unlink)) }, { menu = false; unlinking = true })
+                        DropdownMenuItem({ Text(stringResource(R.string.delete)) }, { menu = false; deleting = true })
                     }
                 }
             }
         },
     )
 
+    // Not this row's scope, which ends as soon as the link is gone and would skip the rest of the cleanup.
+    fun unlink() { app.appScope.launch { app.downloads.unlink(link) } }
     if (unlinking) AlertDialog(
         onDismissRequest = { unlinking = false },
         title = { Text(stringResource(R.string.unlink_playlist, link.title)) },
         text = { Text(stringResource(R.string.unlink_text)) },
-        // Not this row's scope, which ends as soon as the link is gone and would skip the rest of the cleanup.
-        confirmButton = { TextButton({ unlinking = false; app.appScope.launch { app.downloads.unlink(link) } }) { Text(stringResource(R.string.unlink)) } },
+        confirmButton = { TextButton({ unlinking = false; unlink() }) { Text(stringResource(R.string.unlink)) } },
         dismissButton = { TextButton({ unlinking = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    if (deleting) DeletePlaylistDialog(link, task, { deleting = false }, onUnlink = ::unlink) { app.deletePlaylist(link) }
+}
+
+/** Says what goes with the playlist [link] and what stays. Without a file to delete, it can only be unlinked. */
+@Composable
+private fun DeletePlaylistDialog(link: LinkedPlaylist, sync: TaskState?, onDismiss: () -> Unit, onUnlink: () -> Unit, onDelete: () -> Unit) {
+    val app = LocalApp.current
+    // Counted again when a [sync] has added songs.
+    val found by produceState<Pair<PlaylistFiles, MediaDelete.Size>?>(null, link, sync?.created?.size, sync?.active) {
+        value = withContext(Dispatchers.IO) { app.downloads.filesOf(link).let { it to MediaDelete.size(it.files) } }
+    }
+    val (files, size) = found ?: (null to null)
+    // A sync that's running can still add some.
+    val none = files?.files?.isEmpty() == true && sync?.active != true
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (none) R.string.unlink_playlist else R.string.delete_playlist, link.title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                Text(stringResource(if (none) R.string.delete_playlist_no_files else R.string.delete_playlist_text))
+                if (size == null) Text(stringResource(R.string.counting_files))
+                else if (size.media > 0) Text(filesText(size).string(), style = MaterialTheme.typography.titleMedium)
+                files?.staying?.takeIf { it > 0 }?.let { Text(pluralStringResource(R.plurals.delete_playlist_staying, it, it)) }
+            }
+        },
+        confirmButton = {
+            TextButton({ onDismiss(); if (none) onUnlink() else onDelete() }, enabled = files != null) {
+                if (none) Text(stringResource(R.string.unlink))
+                else Text(stringResource(R.string.delete), color = if (files != null) MaterialTheme.colorScheme.error else Color.Unspecified)
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

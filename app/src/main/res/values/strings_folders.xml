@@ -217,6 +217,14 @@
     <string name="unlink">Unlink</string>
     <string name="unlink_playlist">Unlink “%1$s”?</string>
     <string name="unlink_text">The songs you downloaded are kept. Glaida only stops syncing this playlist.</string>
+    <!-- Deleting a linked playlist with the songs and videos that came from it -->
+    <string name="delete_playlist">Delete “%1$s” and its files?</string>
+    <string name="delete_playlist_text">The files that came from this playlist are deleted from your device, with their covers and subtitles. This can\'t be undone. The playlist itself stays online.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="one">%1$s file stays, because you already had it or another linked playlist has it too.</item>
+        <item quantity="other">%1$s files stay, because you already had them or another linked playlist has them too.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">There are no files of it to delete. Glaida only stops syncing this playlist.</string>
     <!-- The state of the only playlist of a folder -->
     <string name="sync_running">Syncing…</string>
     <string name="sync_failed">Couldn\'t be synced</string>

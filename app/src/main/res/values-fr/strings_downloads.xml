@@ -16,7 +16,6 @@
     <string name="progress_video">Vidéo %1$s sur %2$s</string>
     <string name="progress_speed">%1$s/s</string>
     <string name="progress_time_left">encore %1$s</string>
-    <string name="progress_under_a_minute_left">encore moins d’une minute</string>
     <string name="progress_minutes_left">encore environ %1$s min</string>
     <string name="progress_hours_left">encore environ %1$s h %2$s min</string>
     <string name="copying_to">Copie vers %1$s…</string>
@@ -199,6 +198,7 @@
         <item quantity="many">%1$s éléments</item>
         <item quantity="other">%1$s éléments</item>
     </plurals>
+    <string name="sponsorblock_settings">Paramètres de SponsorBlock</string>
     <string name="cut_out_sponsors">Couper les sponsors (SponsorBlock)</string>
     <string name="get_lyrics_lrclib">Récupérer les paroles (LRCLIB)</string>
     <string name="quality_kbps">Qualité (kbps)</string>

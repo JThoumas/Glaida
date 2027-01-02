@@ -213,6 +213,14 @@
     <string name="unlink">Desvincular</string>
     <string name="unlink_playlist">¿Desvincular «%1$s»?</string>
     <string name="unlink_text">Las canciones que descargaste se conservan. Glaida solo deja de sincronizar esta lista.</string>
+    <string name="delete_playlist">¿Eliminar «%1$s» y sus archivos?</string>
+    <string name="delete_playlist_text">Los archivos que vinieron de esta lista se eliminan de tu dispositivo, junto con sus portadas y subtítulos. Esto no se puede deshacer. La lista en sí sigue en línea.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="one">%1$s archivo se conserva, porque ya lo tenías o también está en otra lista vinculada.</item>
+        <item quantity="many">%1$s de archivos se conservan, porque ya los tenías o también están en otra lista vinculada.</item>
+        <item quantity="other">%1$s archivos se conservan, porque ya los tenías o también están en otra lista vinculada.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">No hay archivos suyos que eliminar. Glaida solo deja de sincronizar esta lista.</string>
     <string name="sync_running">Sincronizando…</string>
     <string name="sync_failed">No se pudo sincronizar</string>
     <plurals name="playlists">

@@ -32,11 +32,15 @@ object ExistingSongs {
         return Matches(sure.map { it.key }, near.map { Near(it.song, it.file) })
     }
 
-    /** The file of each song that has one, also when it's only similar, by archive key. */
-    fun filesOf(songs: List<PlaylistEntry>, files: List<SavedFile>): Map<String, File> = pairs(songs, files).associate { it.key to it.file.file }
+    /**
+     * The file of each song that has one, also when it's only similar, by archive key. A playlist can have two videos of the same
+     * title, and then the file is the one that was [downloaded].
+     */
+    fun filesOf(songs: List<PlaylistEntry>, files: List<SavedFile>, downloaded: Set<String> = emptySet()): Map<String, File> =
+        pairs(songs, files, downloaded).associate { it.key to it.file.file }
 
-    /** Each file matches one song at most, and the surest match gets it. In the order of the playlist. */
-    private fun pairs(songs: List<PlaylistEntry>, files: List<SavedFile>): List<Candidate> {
+    /** Each file matches one song at most, and the surest match gets it, or the [preferred] of two. In the order of the playlist. */
+    private fun pairs(songs: List<PlaylistEntry>, files: List<SavedFile>, preferred: Set<String> = emptySet()): List<Candidate> {
         val named = files.map { it to names(it) }
         val candidates = songs.flatMap { song ->
             val key = song.archiveKey ?: return@flatMap emptyList()
@@ -49,7 +53,7 @@ object ExistingSongs {
         }
         val songsDone = hashSetOf<String>()
         val filesDone = hashSetOf<File>()
-        return candidates.sortedWith(compareBy({ it.kind }, { it.apart }, { it.song.index })).filter { p ->
+        return candidates.sortedWith(compareBy({ it.kind }, { it.key !in preferred }, { it.apart }, { it.song.index })).filter { p ->
             (p.key !in songsDone && p.file.file !in filesDone).also { if (it) { songsDone += p.key; filesDone += p.file.file } }
         }.sortedBy { it.song.index }
     }

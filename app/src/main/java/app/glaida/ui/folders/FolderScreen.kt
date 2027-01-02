@@ -71,6 +71,7 @@ import app.glaida.ui.common.TaskCard
 import app.glaida.ui.common.bar
 import app.glaida.ui.common.dragSelect
 import app.glaida.ui.common.formatDuration
+import app.glaida.ui.common.keepDrag
 import app.glaida.ui.common.openFile
 import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.player.LocalPlayer
@@ -91,7 +92,7 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 /** The media files in one saved folder (D5). Tapping a file queues the whole folder from there. [onSelecting] says whether any are selected. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
+fun FolderScreen(id: Long, onBack: () -> Unit, onSponsorBlock: () -> Unit, onSelecting: (Boolean) -> Unit) {
     val app = LocalApp.current
     val player = LocalPlayer.current
     val opener = LocalPlayerOpener.current
@@ -234,7 +235,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
                             onClick = { player.playFolder(list.orEmpty(), i) },
                             onCover = { opener.open(f.path) { player.playFolder(list.orEmpty(), i) } },
                             lifted = dragging,
-                            handle = if (custom && selecting) Modifier.draggableHandle(onDragStopped = { saveDragged() }) else null,
+                            handle = if (custom && selecting) Modifier.keepDrag().draggableHandle(onDragStopped = { saveDragged() }) else null,
                             actions = if (!custom) emptyList() else listOfNotNull(
                                 if (i > 0) CustomAccessibilityAction(moveUp) { swap(i, i - 1); saveOrder(); true } else null,
                                 if (i < list.orEmpty().lastIndex) CustomAccessibilityAction(moveDown) { swap(i, i + 1); saveOrder(); true } else null,
@@ -259,7 +260,7 @@ fun FolderScreen(id: Long, onBack: () -> Unit, onSelecting: (Boolean) -> Unit) {
     // Closes once the last one is unlinked, and stays closed when another is linked.
     LaunchedEffect(linked?.isEmpty()) { if (linked?.isEmpty() == true) showLinks = false }
     if (showLinks && links.isNotEmpty()) LinkedPlaylistsSheet(
-        links, tasks, onLink = { showLinks = false; askLink = true }, onDismiss = { showLinks = false },
+        links, tasks, onLink = { showLinks = false; askLink = true }, onSponsorBlock, onDismiss = { showLinks = false },
     )
     if (askLink) LinkDialog(onDismiss = { askLink = false }, onLink = { askLink = false; linkSheet.open(it) })
     // Once the folder has loaded, because the sheet only looks at it when it opens.

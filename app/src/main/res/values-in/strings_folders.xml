@@ -189,6 +189,12 @@
     <string name="unlink">Batalkan tautan</string>
     <string name="unlink_playlist">Batalkan tautan “%1$s”?</string>
     <string name="unlink_text">Lagu yang sudah Anda download tetap disimpan. Glaida hanya berhenti menyinkronkan playlist ini.</string>
+    <string name="delete_playlist">Hapus “%1$s” beserta filenya?</string>
+    <string name="delete_playlist_text">File yang berasal dari playlist ini akan dihapus dari perangkat Anda, beserta sampul dan subtitelnya. Tindakan ini tidak dapat diurungkan. Playlist itu sendiri tetap ada secara online.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="other">%1$s file tetap disimpan, karena sudah Anda miliki sebelumnya atau juga ada di playlist tertaut lain.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">Tidak ada file untuk dihapus. Glaida hanya berhenti menyinkronkan playlist ini.</string>
     <string name="sync_running">Menyinkronkan…</string>
     <string name="sync_failed">Tidak dapat disinkronkan</string>
     <plurals name="playlists">

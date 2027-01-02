@@ -241,6 +241,15 @@
     <string name="unlink">Отвязать</string>
     <string name="unlink_playlist">Отвязать «%1$s»?</string>
     <string name="unlink_text">Скачанные песни останутся. Glaida только перестанет синхронизировать этот плейлист.</string>
+    <string name="delete_playlist">Удалить «%1$s» и файлы из него?</string>
+    <string name="delete_playlist_text">Файлы из этого плейлиста будут удалены с устройства вместе с обложками и субтитрами. Это действие нельзя отменить. Сам плейлист останется в интернете.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="one">%1$s файл останется: он уже был у вас или есть и в другом привязанном плейлисте.</item>
+        <item quantity="few">%1$s файла останутся: они уже были у вас или есть и в другом привязанном плейлисте.</item>
+        <item quantity="many">%1$s файлов останутся: они уже были у вас или есть и в другом привязанном плейлисте.</item>
+        <item quantity="other">%1$s файла останутся: они уже были у вас или есть и в другом привязанном плейлисте.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">Файлов для удаления нет. Glaida только перестанет синхронизировать этот плейлист.</string>
     <string name="sync_running">Синхронизация…</string>
     <string name="sync_failed">Не удалось синхронизировать</string>
     <plurals name="playlists">

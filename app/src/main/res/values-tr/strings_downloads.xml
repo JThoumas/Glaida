@@ -18,7 +18,6 @@
     <string name="progress_video">Video %1$s/%2$s</string>
     <string name="progress_speed">%1$s/sn</string>
     <string name="progress_time_left">%1$s kaldı</string>
-    <string name="progress_under_a_minute_left">bir dakikadan az kaldı</string>
     <string name="progress_minutes_left">yaklaşık %1$s dk kaldı</string>
     <string name="progress_hours_left">yaklaşık %1$s sa %2$s dk kaldı</string>
     <string name="copying_to">%1$s klasörüne kopyalanıyor…</string>
@@ -187,6 +186,7 @@
         <item quantity="one">%1$s öğe</item>
         <item quantity="other">%1$s öğe</item>
     </plurals>
+    <string name="sponsorblock_settings">SponsorBlock ayarları</string>
     <string name="cut_out_sponsors">Sponsorları kes (SponsorBlock)</string>
     <string name="get_lyrics_lrclib">Şarkı sözlerini al (LRCLIB)</string>
     <string name="quality_kbps">Kalite (kbps)</string>

@@ -18,7 +18,6 @@
     <string name="progress_video">동영상 %1$s/%2$s</string>
     <string name="progress_speed">%1$s/초</string>
     <string name="progress_time_left">%1$s 남음</string>
-    <string name="progress_under_a_minute_left">1분 미만 남음</string>
     <string name="progress_minutes_left">약 %1$s분 남음</string>
     <string name="progress_hours_left">약 %1$s시간 %2$s분 남음</string>
     <string name="copying_to">%1$s에 복사 중…</string>
@@ -167,6 +166,7 @@
     <plurals name="items">
         <item quantity="other">항목 %1$s개</item>
     </plurals>
+    <string name="sponsorblock_settings">SponsorBlock 설정</string>
     <string name="cut_out_sponsors">스폰서 광고 잘라내기(SponsorBlock)</string>
     <string name="get_lyrics_lrclib">가사 가져오기(LRCLIB)</string>
     <string name="quality_kbps">음질(kbps)</string>

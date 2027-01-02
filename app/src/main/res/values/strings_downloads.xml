@@ -19,7 +19,6 @@
     <string name="progress_speed">%1$s/s</string>
     <!-- %1$s is a time, such as 1:20 -->
     <string name="progress_time_left">%1$s left</string>
-    <string name="progress_under_a_minute_left">less than a minute left</string>
     <string name="progress_minutes_left">about %1$s min left</string>
     <string name="progress_hours_left">about %1$s h %2$s min left</string>
     <!-- %1$s is a folder. The second one also says how many songs are done -->
@@ -199,6 +198,7 @@
         <item quantity="one">%1$s item</item>
         <item quantity="other">%1$s items</item>
     </plurals>
+    <string name="sponsorblock_settings">SponsorBlock settings</string>
     <string name="cut_out_sponsors">Cut out sponsors (SponsorBlock)</string>
     <string name="get_lyrics_lrclib">Get lyrics (LRCLIB)</string>
     <string name="quality_kbps">Quality (kbps)</string>
