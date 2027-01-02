@@ -29,17 +29,7 @@ fun GlaidaApp.deleteDownload(id: String): Job = appScope.launch {
 }
 
 /** Unlinks the playlist [link] and deletes the songs that came from it. */
-fun GlaidaApp.deletePlaylist(link: LinkedPlaylist): Job = appScope.launch {
-    val before = downloads.filesOf(link).files
-    // Not with the lock, because a sync takes it for its last steps.
-    downloads.stopSync(link)
-    fileWork.withLock {
-        // Unlinking forgets which ones they are.
-        val files = (before + downloads.filesOf(link).files).distinct()
-        downloads.unlink(link)
-        delete(files, emptyList())
-    }
-}
+fun GlaidaApp.deletePlaylist(link: LinkedPlaylist): Job = appScope.launch { downloads.deleteWith(link) { delete(it, emptyList()) } }
 
 private suspend fun GlaidaApp.delete(files: Collection<File>, entries: List<HistoryItem>) {
     val result = withContext(Dispatchers.IO) { MediaDelete.run(files) }

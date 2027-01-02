@@ -72,6 +72,9 @@ class DownloadManager(
     /** The jobs that use the archive of a linked playlist, by its id. A canceled one uses it until it has stopped. */
     private val syncJobs = ConcurrentHashMap<Long, List<Job>>()
 
+    /** The file names that yt-dlp told running syncs, by playlist and archive key. The links only get them at the end. */
+    internal val syncNames = ConcurrentHashMap<Long, Map<String, String>>()
+
     private val noLyrics = NoLyrics(Files.noLyrics(ctx))
 
     private val _tasks = MutableStateFlow<List<TaskState>>(emptyList())
@@ -227,31 +230,50 @@ class DownloadManager(
 
     private fun TaskState.isSyncOf(playlistId: Long) = this.playlistId == playlistId
 
-    /** What deleting [link] with its songs deletes. */
-    suspend fun filesOf(link: LinkedPlaylist): PlaylistFiles = withContext(Dispatchers.IO) {
+    /** What deleting [link] with its songs deletes. [made] are files of a canceled sync of it, which only its task knew. */
+    suspend fun filesOf(link: LinkedPlaylist, made: List<File> = emptyList()): PlaylistFiles = withContext(Dispatchers.IO) {
         val folders = db.destinations().getAll()
         val root = folders.find { it.id == link.destinationId }?.let { File(it.path) } ?: return@withContext PlaylistFiles(emptyList(), 0)
         // Folders in this one that are saved in Glaida on their own. What was moved there isn't the playlist's any more.
-        val apart = folders.mapTo(hashSetOf()) { it.path } - root.path
+        fun isHere(path: String) = Folders.holding(path, folders)?.let { File(it.path) } == root
         val links = db.playlists().forDestination(link.destinationId).map { l ->
             val sites = l.songs.mapTo(hashSetOf()) { it.key.substringBefore(' ') }
-            val dirs = ExistingSongs.dirs(root, l.title, sites, subfolder = true, bySite = true).filter { it.path !in apart }
+            val dirs = ExistingSongs.dirs(root, l.title, sites, subfolder = true, bySite = true).filter { isHere("${it.path}/") }
             val inSubfolder = DownloadOptions.fromJson(l.options)?.playlistSubfolder == true
-            PlaylistFiles.of(l, (if (inSubfolder) dirs.reversed() else dirs).map(MediaFiles::list))
+            // What a sync of another playlist has found by now is that one's too.
+            val found = if (l.id == link.id) emptyList() else syncNames[l.id].orEmpty().map { (key, name) -> LinkedSong(key, name) }
+            PlaylistFiles.of(l.copy(songs = l.songs + found), (if (inSubfolder) dirs.reversed() else dirs).map(MediaFiles::list))
         }
         val (own, others) = links.partition { it.link.id == link.id }
         if (own.isEmpty()) return@withContext PlaylistFiles(emptyList(), 0)
         // A sync that's running only tells the history and the link at its end.
         val syncing = links.flatMap { l -> _tasks.value.filter { it.isSyncOf(l.link.id) }.flatMap { it.created }.map { File(it) to l.link.url } }
-        val saved = (db.history().inDir(root.path).map { File(it.filePath!!) to it.url } + syncing)
-            .filter { (f, _) -> f.parent !in apart && MediaFiles.isMedia(f.name) && f.isFile }
+        val saved = (db.history().inDir(root.path).map { File(it.filePath!!) to it.url } + syncing + made.map { it to link.url })
+            .filter { (f, _) -> isHere(f.path) && MediaFiles.isMedia(f.name) && f.isFile }
         PlaylistFiles.choose(own.single(), others, saved, PlaylistSync.hadBefore(archived(Files.playlistArchive(ctx, link.id))))
     }
 
-    /** Cancels the syncs of [link] and waits until they have stopped, so none saves a file afterwards. */
-    suspend fun stopSync(link: LinkedPlaylist) {
+    /** Unlinks [link] and has [delete] delete the songs that came from it. */
+    suspend fun deleteWith(link: LinkedPlaylist, delete: suspend (List<File>) -> Unit) {
+        // Not with the lock, because a sync takes it for its last steps.
+        val made = stopSync(link)
+        fileWork.withLock {
+            delete(filesOf(link, made).files)
+            // Last, because it forgets which ones they are. If the app is closed before, the playlist can be deleted again.
+            unlink(link)
+        }
+    }
+
+    /**
+     * Cancels the syncs of [link] and returns the files they made. It waits until they have stopped, however long that takes, so
+     * none saves a file afterwards.
+     */
+    suspend fun stopSync(link: LinkedPlaylist): List<File> {
+        _tasks.value.filter { it.isSyncOf(link.id) && it.active }.forEach { cancel(it.id) }
+        syncJobs[link.id].orEmpty().joinAll()
+        val made = _tasks.value.filter { it.isSyncOf(link.id) }.flatMap { it.created }.map(::File)
         dropSyncs(listOf(link.id))
-        syncsStopped(listOf(link.id))
+        return made
     }
 
     /** Stops syncing [link] and forgets what it downloaded. The files stay. */
@@ -375,7 +397,13 @@ class DownloadManager(
                     // Done with, so a retry doesn't download those that it got.
                     patch(task.id) { it.copy(again = emptySet()) }
                 }
-                semaphore.withPermit { run(task) }
+                semaphore.withPermit {
+                    try {
+                        run(task)
+                    } finally {
+                        task.playlistId?.let(syncNames::remove)
+                    }
+                }
             } catch (e: Throwable) {
                 // Once a retry has taken over, what's shown is about that one.
                 if (jobs[task.id] !== coroutineContext.job) return@launch
@@ -497,7 +525,8 @@ class DownloadManager(
 
         val started = System.currentTimeMillis()
         val printed = linkedSetOf<String>()
-        val names = hashMapOf<String, String>()
+        val names = ConcurrentHashMap<String, String>()
+        if (link != null) syncNames[link.id] = names
         // The same files with their paths, because two folders can have one with the same name.
         val paths = hashMapOf<String, String>()
         // One playlist can be linked to two folders. Their own temp folders keep parallel syncs of it apart.

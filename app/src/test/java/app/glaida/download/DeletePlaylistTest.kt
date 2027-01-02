@@ -2,6 +2,7 @@ package app.glaida.download
 
 import android.app.Application
 import androidx.room.Room
+import app.glaida.data.MediaDelete
 import app.glaida.data.SettingsRepository
 import app.glaida.data.db.AppDatabase
 import app.glaida.data.db.Destination
@@ -52,6 +53,15 @@ class DeletePlaylistTest {
         return db.playlists().get(link.id)!!
     }
 
+    private suspend fun history(link: LinkedPlaylist, vararg files: File) = db.history().insertAll(
+        files.map {
+            HistoryItem(title = "", url = link.url, thumbnail = null, filePath = it.path, destinationName = "", isAudio = true, sizeBytes = 0, createdAt = 0)
+        },
+    )
+
+    /** What is left in the folder. */
+    private fun left() = tmp.root.walkTopDown().filter { it.isFile }.map { it.relativeTo(tmp.root).path }.sorted().toList()
+
     private suspend fun paths(link: LinkedPlaylist) = manager.filesOf(link).files.map { it.relativeTo(tmp.root).path }.sorted()
 
     @Test fun `each playlist has the files of its own subfolder`() = runBlocking(Dispatchers.IO) {
@@ -70,12 +80,48 @@ class DeletePlaylistTest {
         listOf("a.m4a", "gone.m4a").forEach(::file)
         File(tmp.root, "gone.m4a").delete()
         val link = link(folder, "One", false, "a", "b")
-        db.history().insertAll(
-            listOf(moved.path, File(tmp.root, "gone.m4a").path).map {
-                HistoryItem(title = "", url = link.url, thumbnail = null, filePath = it, destinationName = "", isAudio = true, sizeBytes = 0, createdAt = 0)
-            },
-        )
+        history(link, moved, File(tmp.root, "gone.m4a"))
         assertEquals(listOf("a.m4a"), paths(link))
+    }
+
+    @Test fun `songs inside a folder of another saved folder stay too`() = runBlocking(Dispatchers.IO) {
+        val folder = folder()
+        folder("Best")
+        file("a.m4a")
+        val link = link(folder, "One", false, "a", "b")
+        history(link, file("Best/Album/b.m4a"), file("Sorted/c.m4a"))
+        assertEquals("one in a folder that isn't saved on its own goes", listOf("Sorted/c.m4a", "a.m4a"), paths(link))
+    }
+
+    @Test fun `its songs are deleted, and then the link`() = runBlocking(Dispatchers.IO) {
+        val folder = folder()
+        listOf("a.m4a", "b.m4a", "shared.m4a", "own.m4a").forEach(::file)
+        val link = link(folder, "One", false, "a", "b", "shared")
+        link(folder, "Two", false, "shared")
+        var linked = false
+        manager.deleteWith(link) { files ->
+            linked = db.playlists().get(link.id) != null
+            MediaDelete.run(files)
+        }
+        assertEquals(listOf("own.m4a", "shared.m4a"), left())
+        assertTrue("if it's interrupted, it can be done again", linked)
+        assertEquals(listOf("Two"), db.playlists().forDestination(folder).map { it.title })
+    }
+
+    @Test fun `what a canceled sync made goes, unless another playlist has it too`() = runBlocking(Dispatchers.IO) {
+        val folder = folder()
+        val made = listOf("new.m4a", "shared.m4a").map(::file)
+        val link = link(folder, "One", false)
+        link(folder, "Two", false, "shared")
+        assertEquals(listOf("new.m4a"), manager.filesOf(link, made).files.map { it.name })
+    }
+
+    @Test fun `a song that another playlist's sync has just found stays`() = runBlocking(Dispatchers.IO) {
+        val folder = folder()
+        listOf("a.m4a", "b.m4a").forEach(::file)
+        val (one, two) = link(folder, "One", false, "a", "b") to link(folder, "Two", false)
+        manager.syncNames[two.id] = mapOf("youtube b" to "b.m4a")
+        assertEquals(listOf("a.m4a"), paths(one))
     }
 
     @Test fun `what the folder had when it was linked stays`() = runBlocking(Dispatchers.IO) {
@@ -91,7 +137,12 @@ class DeletePlaylistTest {
         val manager = DownloadManager(context, SettingsRepository(context), db, StandardTestDispatcher(testScheduler))
         val link = link(folder(), "One", false, "a")
         manager.sync(link)
-        assertTrue(manager.tasks.value.single().active)
+        // It reads the settings on a thread of their own.
+        while (manager.tasks.value.single().status == TaskStatus.Queued) {
+            testScheduler.runCurrent()
+            Thread.sleep(1)
+        }
+        assertEquals(TaskStatus.Running, manager.tasks.value.single().status)
         manager.stopSync(link)
         assertTrue(manager.tasks.value.isEmpty())
         assertTrue("nothing of it runs any more", manager.whenIdle {})
