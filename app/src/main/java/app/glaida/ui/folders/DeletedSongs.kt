@@ -3,7 +3,6 @@ package app.glaida.ui.folders
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +27,7 @@ import app.glaida.data.uiText
 import app.glaida.download.DownloadOptions
 import app.glaida.download.PlaylistEntry
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.LineButton
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.sheet.CheckRow
 import app.glaida.ui.sheet.withLength
@@ -44,7 +44,11 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
     var found by remember { mutableStateOf<List<PlaylistEntry>?>(null) }
     var problem by remember { mutableStateOf<UiText?>(null) }
 
-    TextButton(
+    LineButton(
+        stringResource(
+            if (looking) { if (videos) R.string.looking_for_deleted_videos else R.string.looking_for_deleted_songs }
+            else if (videos) R.string.download_deleted_videos else R.string.download_deleted_songs,
+        ),
         {
             looking = true
             scope.launch {
@@ -59,15 +63,8 @@ internal fun DownloadAgain(link: LinkedPlaylist, enabled: Boolean) {
                 }
             }
         },
-        enabled = enabled && !looking, contentPadding = PaddingValues(0.dp),
-    ) {
-        Text(
-            stringResource(
-                if (looking) { if (videos) R.string.looking_for_deleted_videos else R.string.looking_for_deleted_songs }
-                else if (videos) R.string.download_deleted_videos else R.string.download_deleted_songs,
-            ),
-        )
-    }
+        enabled = enabled && !looking,
+    )
 
     val message = problem?.string() ?: if (found?.isEmpty() != true) null
     else stringResource(if (videos) R.string.no_deleted_videos_text else R.string.no_deleted_songs_text, link.title)
@@ -105,9 +102,10 @@ private fun DeletedSongsDialog(songs: List<PlaylistEntry>, videos: Boolean, onDi
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Inner)) {
                 Text(pluralStringResource(if (videos) R.plurals.deleted_videos_text else R.plurals.deleted_songs_text, songs.size, songs.size))
-                if (songs.size > 1) TextButton({ chosen = if (chosen == all) emptySet() else all }, contentPadding = PaddingValues(0.dp)) {
-                    Text(if (chosen == all) stringResource(R.string.select_none) else stringResource(R.string.select_all))
-                }
+                if (songs.size > 1) LineButton(
+                    stringResource(if (chosen == all) R.string.select_none else R.string.select_all),
+                    { chosen = if (chosen == all) emptySet() else all },
+                )
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(songs, key = { it.index }) { song ->
                         val key = song.archiveKey ?: return@items

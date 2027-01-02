@@ -66,13 +66,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.glaida.GlaidaApp
 import app.glaida.R
 import app.glaida.data.Pref
@@ -338,6 +341,25 @@ internal fun keepLeftovers(active: () -> Boolean) = object : NestedScrollConnect
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity) = if (active()) available else Velocity.Zero
 }
+
+/**
+ * A [TextButton] whose text lines up with the lines above and below it. Its background reaches past them on both sides. Without that
+ * room, its round corners would cut off letters.
+ */
+@Composable
+fun LineButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    TextButton(
+        onClick,
+        Modifier.layout { measurable, constraints ->
+            val side = LINE_BUTTON_SIDE.roundToPx()
+            val button = measurable.measure(constraints.offset(horizontal = 2 * side))
+            layout(constraints.constrainWidth(button.width - 2 * side), button.height) { button.placeRelative(-side, 0) }
+        },
+        enabled, contentPadding = PaddingValues(horizontal = LINE_BUTTON_SIDE, vertical = Dimens.Inner),
+    ) { Text(text) }
+}
+
+private val LINE_BUTTON_SIDE = 12.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

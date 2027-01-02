@@ -7,9 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -20,6 +18,7 @@ import app.glaida.data.SongSort
 import app.glaida.data.SongView
 import app.glaida.ui.common.ChipSection
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.SwitchLine
 
@@ -29,7 +28,7 @@ import app.glaida.ui.common.SwitchLine
 internal fun FolderViewSheet(order: SongOrder, onSort: (SongSort) -> Unit, onDismiss: () -> Unit) {
     val st = LocalSettingsState.current
     val custom = order.sort == SongSort.Custom
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    GlaidaSheet(onDismiss) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Gutter).padding(bottom = Dimens.Gutter),
             verticalArrangement = Arrangement.spacedBy(Dimens.Gap),

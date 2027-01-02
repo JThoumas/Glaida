@@ -15,9 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +30,15 @@ import app.glaida.R
 import app.glaida.data.UiText
 import app.glaida.data.db.LinkedPlaylist
 import app.glaida.download.DownloadOptions
+import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.rememberGlaidaSheetState
 import app.glaida.ui.sheet.AudioChoices
 import app.glaida.ui.sheet.FileToggles
 import app.glaida.ui.sheet.Hint
+import app.glaida.ui.sheet.Labeled
 import app.glaida.ui.sheet.LyricsToggle
 import app.glaida.ui.sheet.SubtitlesToggle
 import app.glaida.ui.sheet.VideoChoices
@@ -45,7 +47,8 @@ import kotlinx.coroutines.launch
 
 /**
  * What a sync downloads, such as "Audio · MP3 · 256 kbps · lyrics". A [customFormat] in the settings goes before the format of a
- * song that isn't converted (see RequestBuilder), so that isn't mentioned then. A bitrate only counts for one that is.
+ * song that isn't converted (see RequestBuilder), so that isn't mentioned then. A bitrate only counts for one that is. The options
+ * are those [DownloadOptions.forSync].
  */
 internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): UiText {
     val converted = o.isAudio && o.audioConvert != "none"
@@ -79,11 +82,11 @@ private val OptionsSaver = Saver<DownloadOptions, String>(save = { it.toJson() }
 internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDismiss: () -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberGlaidaSheetState()
     var o by rememberSaveable(stateSaver = OptionsSaver) { mutableStateOf(saved) }
 
-    ModalBottomSheet(
-        onDismiss, sheetState = sheetState,
+    GlaidaSheet(
+        onDismiss, state = sheetState,
         // As in the download sheet, or a tall sheet doesn't come to rest.
         modifier = Modifier.statusBarsPadding(), contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
     ) {
@@ -100,14 +103,20 @@ internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDi
                 )
             }
             Column {
-                FileToggles(
-                    o.saveThumbnail, { o = o.copy(saveThumbnail = it) }, o.embedThumbnail, { o = o.copy(embedThumbnail = it) },
-                    o.sponsorBlock, { o = o.copy(sponsorBlock = it) },
-                )
+                FileToggles(o.saveThumbnail, { o = o.copy(saveThumbnail = it) }, o.embedThumbnail, { o = o.copy(embedThumbnail = it) })
                 if (o.isAudio) LyricsToggle(o.getLyrics) { o = o.copy(getLyrics = it) }
                 else SubtitlesToggle(o.subtitles) { o = o.copy(subtitles = it) }
             }
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                Labeled(stringResource(R.string.cut_out_sponsors)) {
+                    ChipChoice(
+                        listOf(
+                            null to stringResource(R.string.sponsors_as_in_settings), true to stringResource(R.string.sponsors_always),
+                            false to stringResource(R.string.sponsors_never),
+                        ),
+                        o.syncSponsors, { o = o.copy(syncSponsors = it) },
+                    )
+                }
                 if (o.isAudio) AudioChoices(
                     o.audioFormat, { o = o.copy(audioFormat = it) }, o.audioConvert, { o = o.copy(audioConvert = it) },
                     o.audioQuality, { o = o.copy(audioQuality = it) },

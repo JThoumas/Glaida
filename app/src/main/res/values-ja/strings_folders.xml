@@ -209,6 +209,9 @@
     <string name="sync_lyrics">歌詞</string>
     <string name="sync_subtitles">字幕</string>
     <string name="sync_no_sponsors">スポンサーなし</string>
+    <string name="sponsors_as_in_settings">設定と同じ</string>
+    <string name="sponsors_always">常にカット</string>
+    <string name="sponsors_never">カットしない</string>
     <string name="sync_options_songs">今後ダウンロードする曲に適用されます。すでにある曲は変わりません。</string>
     <string name="sync_options_videos">今後ダウンロードする動画に適用されます。すでにある動画は変わりません。</string>
     <!-- Downloading songs of a playlist again that were deleted from its folder -->

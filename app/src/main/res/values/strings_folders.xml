@@ -242,6 +242,10 @@
     <string name="sync_lyrics">lyrics</string>
     <string name="sync_subtitles">subtitles</string>
     <string name="sync_no_sponsors">no sponsors</string>
+    <!-- Choices under "Cut out sponsors (SponsorBlock)" in the sync options of a playlist -->
+    <string name="sponsors_as_in_settings">As in Settings</string>
+    <string name="sponsors_always">Always</string>
+    <string name="sponsors_never">Never</string>
     <string name="sync_options_songs">For songs downloaded from now on. The ones you have don\'t change.</string>
     <string name="sync_options_videos">For videos downloaded from now on. The ones you have don\'t change.</string>
     <!-- Downloading songs of a playlist again that were deleted from its folder -->

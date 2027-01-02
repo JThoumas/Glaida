@@ -250,6 +250,9 @@
     <string name="sync_lyrics">testi</string>
     <string name="sync_subtitles">sottotitoli</string>
     <string name="sync_no_sponsors">senza sponsor</string>
+    <string name="sponsors_as_in_settings">Come nelle impostazioni</string>
+    <string name="sponsors_always">Sempre</string>
+    <string name="sponsors_never">Mai</string>
     <string name="sync_options_songs">Per i brani scaricati da ora in poi. Quelli che hai già non cambiano.</string>
     <string name="sync_options_videos">Per i video scaricati da ora in poi. Quelli che hai già non cambiano.</string>
     <!-- Downloading deleted songs of a playlist again -->

@@ -45,6 +45,8 @@ data class DownloadOptions(
     val getLyrics: Boolean = false,         // only for audio
     /** The other folders that get a copy. Never for commands, which save where they want, or for linked playlists. */
     val alsoTo: List<Target> = emptyList(),
+    /** Only for syncs, which use this instead of [sponsorBlock]: always, never, or null for as in the settings. */
+    val syncSponsors: Boolean? = null,
 ) {
     val isAudio get() = type == "audio"
 
@@ -66,6 +68,9 @@ data class DownloadOptions(
 
     /** The same once for each folder, because a linked playlist syncs with every one on its own. */
     fun perFolder(): List<DownloadOptions> = folders.map { savedTo(listOf(it)) }
+
+    /** What a sync does now, if the settings say to [cutSponsors] or not. */
+    fun forSync(cutSponsors: Boolean): DownloadOptions = copy(sponsorBlock = syncSponsors ?: cutSponsors)
 
     fun toJson(): String = json.encodeToString(serializer(), this)
 

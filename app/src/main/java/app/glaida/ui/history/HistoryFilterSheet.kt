@@ -9,10 +9,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,13 +19,14 @@ import app.glaida.R
 import app.glaida.data.db.Destination
 import app.glaida.ui.common.ChipSection
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.SwitchLine
 
 /** Everything History can be narrowed down or sorted by. A choice shows in the list right away. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HistoryFilterSheet(filter: HistoryFilter, folders: List<Destination>, onChange: (HistoryFilter) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    GlaidaSheet(onDismiss) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Gutter).padding(bottom = Dimens.Gutter),
             verticalArrangement = Arrangement.spacedBy(Dimens.Gap),

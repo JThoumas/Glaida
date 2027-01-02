@@ -408,7 +408,8 @@ class DownloadManager(
     }
 
     private suspend fun optionsOf(link: LinkedPlaylist): DownloadOptions =
-        (DownloadOptions.fromJson(link.options) ?: throw UiException(R.string.error_saved_options)).inFolder()
+        (DownloadOptions.fromJson(link.options) ?: throw UiException(R.string.error_saved_options))
+            .forSync(settings.snapshot()[P.sponsorBlock]).inFolder()
 
     private fun checkFolder(o: DownloadOptions) {
         if (!Storage.hasAllFilesAccess(ctx)) throw UiException(R.string.error_storage_access, o.destinationName)

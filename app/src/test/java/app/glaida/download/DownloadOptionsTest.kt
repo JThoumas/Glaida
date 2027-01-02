@@ -27,6 +27,21 @@ class DownloadOptionsTest {
         assertEquals(true, DownloadOptions.fromJson(options.copy(getLyrics = true).toJson())!!.getLyrics)
     }
 
+    @Test fun `links from before syncs followed the setting follow it`() {
+        val old = options.toJson()
+        assert("syncSponsors" !in old)
+        assertNull(DownloadOptions.fromJson(old)!!.syncSponsors)
+    }
+
+    @Test fun `syncs cut out sponsors as in the settings, unless the playlist has its own choice`() {
+        for (saved in listOf(true, false)) for (setting in listOf(true, false)) {
+            val link = options.copy(sponsorBlock = saved)
+            assertEquals(setting, link.forSync(setting).sponsorBlock)
+            assertEquals(true, link.copy(syncSponsors = true).forSync(setting).sponsorBlock)
+            assertEquals(false, link.copy(syncSponsors = false).forSync(setting).sponsorBlock)
+        }
+    }
+
     @Test fun `unreadable options are null`() {
         assertNull(DownloadOptions.fromJson("{\"type\":\"audio\"}"))
         assertNull(DownloadOptions.fromJson("not json"))

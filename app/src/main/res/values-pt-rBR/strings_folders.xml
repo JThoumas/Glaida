@@ -237,6 +237,9 @@
     <string name="sync_lyrics">letra</string>
     <string name="sync_subtitles">legendas</string>
     <string name="sync_no_sponsors">sem patrocínios</string>
+    <string name="sponsors_as_in_settings">Como nas configurações</string>
+    <string name="sponsors_always">Sempre</string>
+    <string name="sponsors_never">Nunca</string>
     <string name="sync_options_songs">Para as músicas baixadas a partir de agora. As que você já tem não mudam.</string>
     <string name="sync_options_videos">Para os vídeos baixados a partir de agora. Os que você já tem não mudam.</string>
     <string name="download_deleted_songs">Baixar músicas excluídas</string>

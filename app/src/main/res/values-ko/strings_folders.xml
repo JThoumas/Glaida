@@ -215,6 +215,9 @@
     <string name="sync_lyrics">가사</string>
     <string name="sync_subtitles">자막</string>
     <string name="sync_no_sponsors">스폰서 광고 제외</string>
+    <string name="sponsors_as_in_settings">설정과 동일</string>
+    <string name="sponsors_always">항상</string>
+    <string name="sponsors_never">안 함</string>
     <string name="sync_options_songs">지금부터 다운로드하는 곡에 적용돼요. 이미 있는 곡은 바뀌지 않아요.</string>
     <string name="sync_options_videos">지금부터 다운로드하는 동영상에 적용돼요. 이미 있는 동영상은 바뀌지 않아요.</string>
     <!-- Downloading songs of a playlist again that were deleted from its folder -->

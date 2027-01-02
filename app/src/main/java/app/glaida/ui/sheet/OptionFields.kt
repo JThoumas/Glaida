@@ -34,14 +34,15 @@ internal fun resolutionName(resolution: String): UiText = when (resolution) {
 /** In kbps, for songs that are converted. Blank is the best that the encoder can do. */
 internal val AUDIO_QUALITIES = listOf("", "320", "256", "192", "128", "96", "64", "32")
 
+/** Syncs have more than on and off for [sponsors], so they leave it out. */
 @Composable
 internal fun FileToggles(
     saveCover: Boolean, onSaveCover: (Boolean) -> Unit, embedCover: Boolean, onEmbedCover: (Boolean) -> Unit,
-    sponsors: Boolean, onSponsors: (Boolean) -> Unit,
+    sponsors: Boolean? = null, onSponsors: (Boolean) -> Unit = {},
 ) {
     ToggleLine(stringResource(R.string.save_cover_file), saveCover, onSaveCover)
     ToggleLine(stringResource(R.string.add_cover), embedCover, onEmbedCover)
-    ToggleLine(stringResource(R.string.cut_out_sponsors), sponsors, onSponsors)
+    if (sponsors != null) ToggleLine(stringResource(R.string.cut_out_sponsors), sponsors, onSponsors)
 }
 
 @Composable

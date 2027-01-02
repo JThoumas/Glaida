@@ -216,6 +216,9 @@
     <string name="sync_lyrics">歌詞</string>
     <string name="sync_subtitles">字幕</string>
     <string name="sync_no_sponsors">無贊助片段</string>
+    <string name="sponsors_as_in_settings">與設定相同</string>
+    <string name="sponsors_always">一律</string>
+    <string name="sponsors_never">永不</string>
     <string name="sync_options_songs">適用於之後下載的歌曲。已有的歌曲不會變更。</string>
     <string name="sync_options_videos">適用於之後下載的影片。已有的影片不會變更。</string>
 

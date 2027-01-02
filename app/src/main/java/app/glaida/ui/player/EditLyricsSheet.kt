@@ -29,12 +29,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -64,7 +62,9 @@ import app.glaida.data.TagWriter
 import app.glaida.data.UiText
 import app.glaida.data.saveLyrics
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LocalApp
+import app.glaida.ui.common.rememberGlaidaSheetState
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -110,7 +110,7 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true) { to ->
+    val sheet = rememberGlaidaSheetState { to ->
         (to != SheetValue.Hidden || done || !changed).also { if (!it) leaving = true }
     }
 
@@ -141,8 +141,8 @@ internal fun EditLyricsSheet(path: String, find: Boolean, onDismiss: () -> Unit)
         if (clear > 0 && !changed) fill(list[0], others = list.size > 1) else finding = Finding.List
     }
 
-    ModalBottomSheet(
-        onDismiss, Modifier.statusBarsPadding(), sheetState = sheet, contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal) },
+    GlaidaSheet(
+        onDismiss, Modifier.statusBarsPadding(), state = sheet, contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal) },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // On its side with the keyboard open, there's only room for the text.
