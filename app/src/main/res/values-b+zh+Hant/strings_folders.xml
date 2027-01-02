@@ -194,6 +194,12 @@
     <string name="unlink">取消連結</string>
     <string name="unlink_playlist">要取消連結「%1$s」嗎？</string>
     <string name="unlink_text">你下載的歌曲會保留。Glaida 只會停止同步這個播放清單。</string>
+    <string name="delete_playlist">要刪除「%1$s」及其檔案嗎？</string>
+    <string name="delete_playlist_text">來自這個播放清單的檔案及其封面和字幕會從你的裝置中刪除。這個動作無法復原。線上的播放清單不受影響。</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="other">%1$s 個檔案會保留，因為你之前就有，或其他連結的播放清單中也有。</item>
+    </plurals>
+    <string name="delete_playlist_no_files">沒有可刪除的檔案。Glaida 只會停止同步這個播放清單。</string>
     <string name="sync_running">正在同步…</string>
     <string name="sync_failed">無法同步</string>
     <plurals name="playlists">

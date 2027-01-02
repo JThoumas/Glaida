@@ -72,6 +72,7 @@ import app.glaida.ui.common.SectionHeader
 import app.glaida.ui.common.StorageAccess
 import app.glaida.ui.common.bar
 import app.glaida.ui.common.dragSelect
+import app.glaida.ui.common.keepDrag
 import app.glaida.ui.common.rememberSelection
 import app.glaida.ui.common.rememberStorageAccess
 import app.glaida.ui.common.selectable
@@ -190,7 +191,7 @@ fun FoldersScreen(onOpen: (Long) -> Unit) {
                                 if (i < folders.lastIndex) CustomAccessibilityAction(moveDown) { move(d.id, 1) } else null,
                             )
                         },
-                        handle = if (selection.active) Modifier.draggableHandle(
+                        handle = if (selection.active) Modifier.keepDrag().draggableHandle(
                             onDragStopped = { saveOrder() },
                         ) else null,
                     )

@@ -263,17 +263,25 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
             val text = when {
                 e == null -> stage.text
                 step != null || partsDone >= e.parts -> step ?: SAVING
-                else -> UiText.joined(UiText(R.string.percent, (fraction * 100).toInt()).takeIf { fraction > 0 }, sizes(), speed(), left())
+                else -> UiText.joined(percent(), sizes(), speed(), left())
                     ?: UiText(R.string.progress_downloading)
             }
             return ProgressView(fraction * 100, fraction <= 0 || fraction >= 1, text, items, title, e?.thumbnail, false)
         }
         val total = maxOf(items.size, if (known) 0 else e?.count ?: 0)
         val place = UiText(if (isVideo) R.string.progress_video else R.string.progress_song, (passed + 1).coerceAtMost(total), total)
-        val text = UiText.joined(place, step.takeIf { current >= 0 }, speed(), playlistLeft(total)) ?: place
+        val song = when {
+            e == null || current < 0 -> null
+            step != null || partsDone >= e.parts -> step ?: SAVING
+            else -> percent()
+        }
+        val text = UiText.joined(place, song, speed(), playlistLeft(total)) ?: place
         val done = passed + if (current >= 0) fraction else 0f
         return ProgressView(done / total * 100, done <= 0, text, items, title, e?.thumbnail, true)
     }
+
+    /** How far the current song is. */
+    private fun percent(): UiText? = (fraction * 100).toInt().takeIf { fraction > 0 }?.let { UiText(R.string.percent, it) }
 
     private fun sizes(): UiText? {
         val e = bytes ?: return null
@@ -293,15 +301,14 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
         return (if (e.id == null && e.eta != null && (event?.parts ?: 1) == 1) e.eta else sec)?.takeIf { it > 0 }?.let { UiText(R.string.progress_time_left, clockTime(it)) }
     }
 
-    /** From the average time per song so far, which includes looking it up and converting it. */
+    /** From the average time per song so far, which includes looking it up and converting it. Null for less than a minute. */
     private fun playlistLeft(total: Int): UiText? {
         if (loaded == 0) return null
         val part = if (current >= 0) fraction else 0f
         val sec = (clock() - began) / 1000.0 / (loaded + part) * (total - passed - part)
         val min = Math.round(sec / 60)
         return when {
-            sec <= 0 -> null
-            min < 1 -> UiText(R.string.progress_under_a_minute_left)
+            min < 1 -> null
             min < 60 -> UiText(R.string.progress_minutes_left, min)
             else -> UiText(R.string.progress_hours_left, min / 60, min % 60)
         }

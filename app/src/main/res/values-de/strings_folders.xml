@@ -195,6 +195,13 @@
     <string name="unlink">Verknüpfung lösen</string>
     <string name="unlink_playlist">Verknüpfung mit „%1$s“ lösen?</string>
     <string name="unlink_text">Die heruntergeladenen Songs bleiben erhalten. Glaida synchronisiert nur diese Playlist nicht mehr.</string>
+    <string name="delete_playlist">„%1$s“ und die Dateien daraus löschen?</string>
+    <string name="delete_playlist_text">Die Dateien aus dieser Playlist werden mit Covern und Untertiteln von deinem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Die Playlist selbst bleibt online.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="one">%1$s Datei bleibt, weil du sie schon hattest oder eine andere verknüpfte Playlist sie auch enthält.</item>
+        <item quantity="other">%1$s Dateien bleiben, weil du sie schon hattest oder eine andere verknüpfte Playlist sie auch enthält.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">Es gibt keine Dateien daraus zum Löschen. Glaida synchronisiert nur diese Playlist nicht mehr.</string>
     <string name="sync_running">Wird synchronisiert…</string>
     <string name="sync_failed">Konnte nicht synchronisiert werden</string>
     <plurals name="playlists">

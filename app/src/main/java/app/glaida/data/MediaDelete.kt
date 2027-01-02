@@ -31,10 +31,15 @@ object MediaDelete {
     }
 
     /** Counts what's directly in [dir]. Folders inside it are never part of a delete. */
-    fun size(dir: File): Size {
-        val media = MediaFiles.list(dir)
-        val extras = extras(media.map { it.name }, others(dir, media.mapTo(hashSetOf()) { it.name }))
-        return Size(media.size, extras.size, media.sumOf { it.length() } + extras.sumOf { File(dir, it).length() })
+    fun size(dir: File): Size = size(MediaFiles.list(dir))
+
+    /** Counts [media] files with what would go with them. */
+    fun size(media: Collection<File>): Size {
+        val extras = media.groupBy { it.parentFile }.flatMap { (dir, files) ->
+            val names = files.mapTo(hashSetOf()) { it.name }
+            if (dir == null) emptyList() else extras(names, others(dir, names)).map { File(dir, it) }
+        }
+        return Size(media.size, extras.size, media.sumOf { it.length() } + extras.sumOf { it.length() })
     }
 
     /** Deletes [songs], then the covers and subtitles that no remaining file uses. A song that's already gone counts as deleted. */

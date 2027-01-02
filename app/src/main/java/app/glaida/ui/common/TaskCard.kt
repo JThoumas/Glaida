@@ -141,7 +141,8 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
                 (if (failed) t.error else if (t.status == TaskStatus.Queued) UiText(R.string.download_waiting) else t.said)?.string().orEmpty(),
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = t.ownLyrics == null),
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (t.active) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+                // A playlist has the longest text, and its row is high enough for two lines.
+                maxLines = if (t.active) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
             )
             t.ownLyrics?.let { l ->
                 val it = l.result ?: return@let

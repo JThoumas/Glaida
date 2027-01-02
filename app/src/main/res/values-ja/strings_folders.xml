@@ -188,6 +188,12 @@
     <string name="unlink">連携を解除</string>
     <string name="unlink_playlist">「%1$s」の連携を解除しますか？</string>
     <string name="unlink_text">ダウンロードした曲は残ります。このプレイリストが同期されなくなるだけです。</string>
+    <string name="delete_playlist">「%1$s」とそのファイルを削除しますか？</string>
+    <string name="delete_playlist_text">このプレイリストから保存したファイルとそのカバー画像、字幕がデバイスから削除されます。この操作は元に戻せません。オンラインのプレイリスト自体は残ります。</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="other">%1$s 件のファイルは残ります。以前からあったか、連携中の別のプレイリストにも含まれているためです。</item>
+    </plurals>
+    <string name="delete_playlist_no_files">削除するファイルはありません。このプレイリストが同期されなくなるだけです。</string>
     <string name="sync_running">同期中…</string>
     <string name="sync_failed">同期できませんでした</string>
     <plurals name="playlists">

@@ -309,7 +309,7 @@ private fun Screens(shared: Share?, onConsumed: (Share) -> Unit, folder: Long?, 
             }
             page("folders") { FoldersScreen(onOpen = { nav.navigate("folder/$it") }) }
             page(FOLDER) { e ->
-                FolderScreen(e.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = { nav.popBackStack() }, onSelecting = { selecting = it })
+                FolderScreen(e.arguments?.getString("id")?.toLongOrNull() ?: -1L, onBack = { nav.popBackStack() }, onSponsorBlock = { nav.navigate("settings/sponsorblock") }, onSelecting = { selecting = it })
             }
             page("history") { HistoryScreen() }
             page("settings") { SettingsHome(onOpen = { nav.navigate("settings/$it") }) }

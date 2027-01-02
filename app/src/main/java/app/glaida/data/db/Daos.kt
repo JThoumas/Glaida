@@ -194,6 +194,10 @@ interface HistoryDao {
     @Query("SELECT * FROM history WHERE destinationId = :id")
     suspend fun forDestination(id: Long): List<HistoryItem>
 
+    /** What was saved in a folder or the ones inside it. substr, not LIKE, so _ and % are literal. */
+    @Query("SELECT * FROM history WHERE substr(filePath, 1, length(:dir) + 1) = :dir || '/'")
+    suspend fun inDir(dir: String): List<HistoryItem>
+
     @Query("UPDATE history SET filePath = :newPath WHERE filePath = :oldPath")
     suspend fun updatePath(oldPath: String, newPath: String)
 

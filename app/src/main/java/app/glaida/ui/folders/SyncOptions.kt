@@ -33,6 +33,7 @@ import app.glaida.download.DownloadOptions
 import app.glaida.ui.common.ChipChoice
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.GlaidaSheet
+import app.glaida.ui.common.LineButton
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.rememberGlaidaSheetState
 import app.glaida.ui.sheet.AudioChoices
@@ -76,10 +77,13 @@ internal fun syncSummary(o: DownloadOptions, customFormat: Boolean): UiText {
 
 private val OptionsSaver = Saver<DownloadOptions, String>(save = { it.toJson() }, restore = { DownloadOptions.fromJson(it) })
 
-/** Changes the [saved] options that syncs of [link] use. Audio or video isn't one, because the folder would get both. */
+/**
+ * Changes the [saved] options that syncs of [link] use. Audio or video isn't one, because the folder would get both. [onSponsorBlock]
+ * opens the settings for what is cut out.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDismiss: () -> Unit) {
+internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onSponsorBlock: () -> Unit, onDismiss: () -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberGlaidaSheetState()
@@ -116,6 +120,7 @@ internal fun SyncOptionsSheet(link: LinkedPlaylist, saved: DownloadOptions, onDi
                         ),
                         o.syncSponsors, { o = o.copy(syncSponsors = it) },
                     )
+                    LineButton(stringResource(R.string.sponsorblock_settings), onSponsorBlock)
                 }
                 if (o.isAudio) AudioChoices(
                     o.audioFormat, { o = o.copy(audioFormat = it) }, o.audioConvert, { o = o.copy(audioConvert = it) },

@@ -103,6 +103,20 @@ class PlaylistSyncTest {
         assertEquals(listOf("a=new.m4a"), names(mapOf("youtube a" to "new.m4a"), earlier, listOf("a.m4a", "new.m4a"), archive = setOf("youtube a")))
     }
 
+    @Test fun `a file is the song that was downloaded, and not another video of the same title`() {
+        // The first three can't be downloaded.
+        val entries = listOf("Ring", "Farewell", "Flourishing", "Welcome", "Flourishing", "Ring").mapIndexed { i, title -> entry("${i + 1}", title, i + 1) }
+        val files = listOf("Flourishing.opus", "Ring.opus", "Welcome.opus")
+        val saved = setOf("youtube 4", "youtube 5", "youtube 6")
+        val all = listOf("4=Welcome.opus", "5=Flourishing.opus", "6=Ring.opus")
+        assertEquals("by name", all, names(files = files, entries = entries, archive = saved))
+        assertEquals("one that lost them gets them back", all, names(earlier = listOf(LinkedSong("youtube 4", "Welcome.opus")), files = files, entries = entries, archive = saved))
+        // The other video's length can be nearer.
+        val read: suspend (File) -> ExistingSongs.SavedFile = { ExistingSongs.SavedFile(it, "Ring", null, 12_000) }
+        val ring = listOf(PlaylistEntry(1, "Ring", 12, "youtube 1"), PlaylistEntry(2, "Ring", 10, "youtube 2"))
+        assertEquals("by tags", listOf("2=01.opus"), names(files = listOf("01.opus"), entries = ring, archive = setOf("youtube 2"), read = read))
+    }
+
     @Test fun `songs that were never downloaded are left out, and one listed twice counts once`() {
         assertEquals(listOf("a=A"), names(mapOf("youtube a" to "A", "youtube z" to "Z"), entries = songs + songs, archive = setOf("youtube a")))
     }

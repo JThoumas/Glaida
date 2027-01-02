@@ -134,7 +134,7 @@ class DownloadProgressTest {
 
     // --- playlists ---
 
-    @Test fun `a playlist shows the song, speed and time left, and fills one bar`() {
+    @Test fun `a playlist shows the song, its percent, speed and time left, and fills one bar`() {
         val t = tracker(*Array(4) { item(it + 1, "s$it") })
         t.feed(started("s0", 10 * mb, index = 1, count = 4))
         now = 60_000
@@ -143,9 +143,26 @@ class DownloadProgressTest {
         assertEquals("Song 2 of 4 · about 3 min left", t.view().text.english())
         t.feed(started("s1", 10 * mb, index = 2, count = 4), bytes("s1", 5 * mb, 10 * mb, 2.1 * mb))
         now = 90_000
-        assertEquals("Song 2 of 4 · 2.1 MB/s · about 3 min left", t.view().text.english())
+        assertEquals("Song 2 of 4 · 50% · 2.1 MB/s · about 3 min left", t.view().text.english())
         assertEquals(37.5f, t.view().percent, 0.1f)
         assertEquals(listOf(ItemStatus.Done, ItemStatus.Downloading, ItemStatus.Waiting, ItemStatus.Waiting), t.view().items.map { it.status })
+    }
+
+    @Test fun `less than a minute left isn't worth a word`() {
+        val t = tracker(item(1, "a"), item(2, "b"))
+        t.feed(started("a", mb, index = 1, count = 2))
+        now = 20_000
+        t.saved(isNew = true)
+        t.feed(started("b", 10 * mb, index = 2, count = 2), bytes("b", mb, 10 * mb, 1.0 * mb))
+        assertEquals("Song 2 of 2 · 10% · 1.0 MB/s", t.view().text.english())
+    }
+
+    @Test fun `a song of a playlist that's converted or saved shows that instead of a percent`() {
+        val t = tracker(item(1, "a"), item(2, "b"))
+        t.feed(started("a", mb, index = 1, count = 2), bytes("a", mb, mb, status = "finished"))
+        assertEquals("Song 1 of 2 · Saving…", t.view().text.english())
+        t.feed("@glaida-pp|a|started|ExtractAudio")
+        assertEquals("Song 1 of 2 · Converting…", t.view().text.english())
     }
 
     @Test fun `songs yt-dlp passes over silently are skipped`() {

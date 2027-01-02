@@ -211,6 +211,13 @@
     <string name="unlink">Bağını kaldır</string>
     <string name="unlink_playlist">“%1$s” listesinin bağı kaldırılsın mı?</string>
     <string name="unlink_text">İndirdiğiniz şarkılar kalır. Glaida yalnızca bu oynatma listesini senkronize etmeyi bırakır.</string>
+    <string name="delete_playlist">“%1$s” ve dosyaları silinsin mi?</string>
+    <string name="delete_playlist_text">Bu oynatma listesinden gelen dosyalar, kapakları ve altyazılarıyla birlikte cihazınızdan silinir. Bu işlem geri alınamaz. Oynatma listesinin kendisi çevrimiçi kalır.</string>
+    <plurals name="delete_playlist_staying">
+        <item quantity="one">%1$s dosya kalır, çünkü zaten sizdeydi veya bağlı başka bir oynatma listesinde de var.</item>
+        <item quantity="other">%1$s dosya kalır, çünkü zaten sizdeydi veya bağlı başka bir oynatma listesinde de var.</item>
+    </plurals>
+    <string name="delete_playlist_no_files">Silinecek dosyası yok. Glaida yalnızca bu oynatma listesini senkronize etmeyi bırakır.</string>
     <!-- The state of the only playlist of a folder -->
     <string name="sync_running">Senkronize ediliyor…</string>
     <string name="sync_failed">Senkronize edilemedi</string>

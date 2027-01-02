@@ -197,7 +197,7 @@ class DownloadManager(
                 val before = db.playlists().find(options.destinationId, info.url)?.let { DownloadOptions.fromJson(it.options) }
                 val kept = options.copy(syncSponsors = before?.syncSponsors)
                 val link = db.playlists().save(options.destinationId, info.url, info.title, kept.toJson())
-                if (existing.isNotEmpty()) Files.playlistArchive(ctx, link.id).appendText(existing.joinToString("") { "$it\n" })
+                if (existing.isNotEmpty()) Files.playlistArchive(ctx, link.id).appendText(PlaylistSync.linesForExisting(existing))
                 sync(link, info.thumbnail, existing.size)
             }
         }
@@ -227,6 +227,33 @@ class DownloadManager(
 
     private fun TaskState.isSyncOf(playlistId: Long) = this.playlistId == playlistId
 
+    /** What deleting [link] with its songs deletes. */
+    suspend fun filesOf(link: LinkedPlaylist): PlaylistFiles = withContext(Dispatchers.IO) {
+        val folders = db.destinations().getAll()
+        val root = folders.find { it.id == link.destinationId }?.let { File(it.path) } ?: return@withContext PlaylistFiles(emptyList(), 0)
+        // Folders in this one that are saved in Glaida on their own. What was moved there isn't the playlist's any more.
+        val apart = folders.mapTo(hashSetOf()) { it.path } - root.path
+        val links = db.playlists().forDestination(link.destinationId).map { l ->
+            val sites = l.songs.mapTo(hashSetOf()) { it.key.substringBefore(' ') }
+            val dirs = ExistingSongs.dirs(root, l.title, sites, subfolder = true, bySite = true).filter { it.path !in apart }
+            val inSubfolder = DownloadOptions.fromJson(l.options)?.playlistSubfolder == true
+            PlaylistFiles.of(l, (if (inSubfolder) dirs.reversed() else dirs).map(MediaFiles::list))
+        }
+        val (own, others) = links.partition { it.link.id == link.id }
+        if (own.isEmpty()) return@withContext PlaylistFiles(emptyList(), 0)
+        // A sync that's running only tells the history and the link at its end.
+        val syncing = links.flatMap { l -> _tasks.value.filter { it.isSyncOf(l.link.id) }.flatMap { it.created }.map { File(it) to l.link.url } }
+        val saved = (db.history().inDir(root.path).map { File(it.filePath!!) to it.url } + syncing)
+            .filter { (f, _) -> f.parent !in apart && MediaFiles.isMedia(f.name) && f.isFile }
+        PlaylistFiles.choose(own.single(), others, saved, PlaylistSync.hadBefore(archived(Files.playlistArchive(ctx, link.id))))
+    }
+
+    /** Cancels the syncs of [link] and waits until they have stopped, so none saves a file afterwards. */
+    suspend fun stopSync(link: LinkedPlaylist) {
+        dropSyncs(listOf(link.id))
+        syncsStopped(listOf(link.id))
+    }
+
     /** Stops syncing [link] and forgets what it downloaded. The files stay. */
     suspend fun unlink(link: LinkedPlaylist) {
         dropSyncs(listOf(link.id))
@@ -234,6 +261,7 @@ class DownloadManager(
         // One that's still stopping could write the archive again.
         syncsStopped(listOf(link.id))
         Files.playlistArchive(ctx, link.id).delete()
+        dropUnfinished(listOf(link.id))
     }
 
     /** Removes a saved folder with its playlist links. The files stay. */
@@ -242,7 +270,12 @@ class DownloadManager(
         dropSyncs(links)
         syncsStopped(links)
         Folders.remove(db, settings, d) { Files.playlistArchive(ctx, it) }
+        dropUnfinished(links)
     }
+
+    /** Linked again, a playlist gets another id, so nothing would go on with these. */
+    private suspend fun dropUnfinished(playlists: List<Long>) =
+        withContext(Dispatchers.IO) { playlists.forEach { Files.playlistTemp(ctx, it).deleteRecursively() } }
 
     /** Cancels the downloads into the folder with this [id] and waits until they have stopped, so none saves a file afterwards. */
     suspend fun stopInto(id: Long) {
@@ -469,7 +502,7 @@ class DownloadManager(
         val paths = hashMapOf<String, String>()
         // One playlist can be linked to two folders. Their own temp folders keep parallel syncs of it apart.
         fun request(o: DownloadOptions, short: Boolean) =
-            if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, File(Files.tempDir(ctx), "playlist-${link.id}"), short)
+            if (link != null) RequestBuilder.build(ctx, task.url, o, s, isPlaylist, linkArchive, Files.playlistTemp(ctx, link.id), short)
             else RequestBuilder.build(ctx, task.url, o, s, isPlaylist, short = short)
         // yt-dlp also prints the path of a file it found already there, which isn't a new download. Lowercase,
         // because shared storage ignores case. Not for a single video, because listing a big folder takes a while.
