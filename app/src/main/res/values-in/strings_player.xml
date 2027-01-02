@@ -8,6 +8,17 @@
     <string name="repeat_folder">Ulangi folder</string>
     <string name="repeat_all">Ulangi semua folder</string>
 
+    <!-- What shuffle mixes. The notes are below the names in the menu -->
+    <string name="shuffle_off">Acak nonaktif</string>
+    <string name="shuffle_all">Acak semua</string>
+    <string name="shuffle_all_note">Semua lagu dari semua folder</string>
+    <string name="shuffle_songs">Acak lagu</string>
+    <string name="shuffle_songs_note">Urutan folder tetap</string>
+    <string name="shuffle_folders">Acak folder</string>
+    <string name="shuffle_folders_note">Urutan lagu tetap</string>
+    <string name="shuffle_songs_folders">Acak lagu dan folder</string>
+    <string name="shuffle_songs_folders_note">Folder demi folder</string>
+
     <string name="now_playing">Sedang diputar</string>
     <string name="plays_next">Diputar berikutnya</string>
     <string name="added_to_queue">Ditambahkan ke antrean</string>
@@ -26,6 +37,8 @@
     <string name="player_next">Berikutnya</string>
     <string name="player_shuffle">Acak</string>
     <string name="repeat_mode">Mode pengulangan</string>
+    <!-- What holding the shuffle or repeat button does -->
+    <string name="choose_mode">memilih</string>
     <string name="song_position">Posisi dalam lagu</string>
     <string name="volume">Volume</string>
     <string name="open_player">Buka pemutar</string>

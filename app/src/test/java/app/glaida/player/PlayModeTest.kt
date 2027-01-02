@@ -35,5 +35,27 @@ class PlayModeTest {
         assertEquals(PlayMode.DEFAULT, PlayMode.of(P.playMode.default))
     }
 
+    @Test fun `mixing folders turns a mode into the one for all folders, which repeats if it did before`() {
+        assertEquals(
+            listOf(PlayMode.ALL_ONCE, PlayMode.ALL_ONCE, PlayMode.ALL_ONCE, PlayMode.ALL_REPEAT, PlayMode.ALL_REPEAT, PlayMode.ALL_REPEAT),
+            PlayMode.entries.map { it.withAllFolders() },
+        )
+    }
+
+    @Test fun `with one folder in the queue, shuffle mixes its songs, whatever was picked`() {
+        PlayMode.entries.forEach { mode ->
+            ShuffleMode.entries.filter { it != ShuffleMode.OFF }.forEach { picked ->
+                assertEquals(if (mode.allFolders) picked else ShuffleMode.SONGS, ShuffleMode.now(true, picked, mode))
+                assertEquals(ShuffleMode.OFF, ShuffleMode.now(false, picked, mode))
+            }
+        }
+    }
+
+    @Test fun `the picked shuffle is read back`() {
+        (ShuffleMode.entries - ShuffleMode.OFF).forEach { assertEquals(it, ShuffleMode.of(it.id)) }
+        assertEquals(ShuffleMode.ALL, ShuffleMode.of(P.shufflePicked.default))
+        assertEquals(ShuffleMode.ALL, ShuffleMode.of("off"))
+    }
+
     @Test fun `the modern player is the default style`() = assertEquals("modern", P.playerStyle.default)
 }

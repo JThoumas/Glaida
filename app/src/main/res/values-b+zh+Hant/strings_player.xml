@@ -8,6 +8,17 @@
     <string name="repeat_folder">重複播放資料夾</string>
     <string name="repeat_all">重複播放所有資料夾</string>
 
+    <!-- What shuffle mixes. The notes are below the names in the menu -->
+    <string name="shuffle_off">隨機播放已關閉</string>
+    <string name="shuffle_all">全部隨機播放</string>
+    <string name="shuffle_all_note">所有資料夾中的所有歌曲</string>
+    <string name="shuffle_songs">隨機播放歌曲</string>
+    <string name="shuffle_songs_note">資料夾順序不變</string>
+    <string name="shuffle_folders">隨機播放資料夾</string>
+    <string name="shuffle_folders_note">歌曲順序不變</string>
+    <string name="shuffle_songs_folders">隨機播放歌曲和資料夾</string>
+    <string name="shuffle_songs_folders_note">逐一播放各個資料夾</string>
+
     <string name="now_playing">現正播放</string>
     <string name="plays_next">將接著播放</string>
     <string name="added_to_queue">已加入待播清單</string>
@@ -26,6 +37,8 @@
     <string name="player_next">下一首</string>
     <string name="player_shuffle">隨機播放</string>
     <string name="repeat_mode">重複播放模式</string>
+    <!-- What holding the shuffle or repeat button does -->
+    <string name="choose_mode">選擇</string>
     <string name="song_position">歌曲播放位置</string>
     <string name="volume">音量</string>
     <string name="open_player">開啟播放器</string>

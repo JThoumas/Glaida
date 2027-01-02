@@ -186,4 +186,122 @@ class QueueEditorTest {
         player.repeatMode = Player.REPEAT_MODE_ALL
         assertEquals("not around and around", 4 - ahead().size + 1, placeInQueue(player))
     }
+
+    private fun folderSongs(vararg names: String) = names.map { MediaItem.Builder().setMediaId("/m/$it").setUri(Uri.fromFile(File("/m/$it"))).build() }
+    private val three = arrayOf("a/1", "a/2", "a/3", "b/1", "b/2", "b/3", "c/1", "c/2", "c/3")
+    private fun order(): List<String> {
+        val t = player.currentTimeline
+        return generateSequence(t.getFirstWindowIndex(player.shuffleModeEnabled)) { i ->
+            t.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled).takeIf { it != C.INDEX_UNSET }
+        }.map(::name).toList()
+    }
+    private fun List<String>.folders() = map { it.substringBefore('/') }.fold(listOf<String>()) { all, f -> if (all.lastOrNull() == f) all else all + f }
+
+    /** Shuffles the three folders with their second one's second song playing, many times, because one order could be right by luck. */
+    private fun orders(mode: ShuffleMode) = List(40) {
+        editor.shuffle(ShuffleMode.OFF)
+        player.setMediaItems(folderSongs(*three), 4, 0L)
+        editor.shuffle(mode)
+        assertEquals("b/2", current())
+        order().also { assertEquals(three.toSet(), it.toSet()); assertEquals(three.size, it.size) }
+    }
+
+    @Test fun `shuffle all mixes everything and starts at the current song`() {
+        val all = orders(ShuffleMode.ALL)
+        assertTrue(all.all { it.first() == "b/2" })
+        assertTrue(all.any { it.folders().size > 3 })
+    }
+
+    @Test fun `shuffle songs keeps the folders in order`() {
+        val all = orders(ShuffleMode.SONGS)
+        assertTrue(all.all { it.folders() == listOf("a", "b", "c") && it[3] == "b/2" })
+        assertTrue(all.map { it.takeLast(3) }.toSet().size > 1)
+    }
+
+    @Test fun `shuffle folders keeps their songs in order and starts with the current folder`() {
+        val all = orders(ShuffleMode.FOLDERS)
+        assertTrue(all.all { it.take(3) == listOf("b/1", "b/2", "b/3") && it.folders().size == 3 && it.groupBy { s -> s[0] }.values.all { f -> f == f.sorted() } })
+        assertEquals(setOf(listOf("b", "a", "c"), listOf("b", "c", "a")), all.map { it.folders() }.toSet())
+    }
+
+    @Test fun `shuffle songs and folders mixes both, one folder after another`() {
+        val all = orders(ShuffleMode.SONGS_AND_FOLDERS)
+        assertTrue(all.all { it.first() == "b/2" && it.folders().size == 3 })
+        assertTrue(all.map { it.folders() }.toSet().size == 2 && all.map { it.take(3) }.toSet().size == 2)
+    }
+
+    @Test fun `songs added by hand keep their place in every kind of shuffle`() = (ShuffleMode.entries - ShuffleMode.OFF).forEach { mode ->
+        repeat(20) {
+            editor.shuffle(ShuffleMode.OFF)
+            player.setMediaItems(folderSongs(*three), 4, 0L)
+            editor.add(folderSongs("x/1"), next = true)
+            editor.add(folderSongs("y/1"), next = false)
+            editor.shuffle(mode)
+            assertEquals("x/1", ahead()[1])
+            assertEquals("y/1", ahead().last())
+            assertEquals(three.toSet() + "x/1" + "y/1", order().toSet())
+        }
+    }
+
+    @Test fun `with a song playing that was added by hand, the folder it came after goes on`() = repeat(20) {
+        editor.shuffle(ShuffleMode.OFF)
+        player.setMediaItems(folderSongs(*three), 4, 0L)
+        editor.add(folderSongs("x/1"), next = true)
+        player.seekToNextMediaItem()
+        editor.shuffle(ShuffleMode.FOLDERS)
+        assertEquals("x/1", current())
+        assertEquals("b/3", ahead()[1])
+        assertEquals(10, order().size)
+    }
+
+    @Test fun `the folders that a new mode adds are mixed in the same way, and nothing heard comes again`() = repeat(20) {
+        editor.shuffle(ShuffleMode.OFF)
+        player.setMediaItems(folderSongs("b/1", "b/2", "b/3"), 0, 0L)
+        editor.shuffle(ShuffleMode.SONGS)
+        player.seekToNextMediaItem()
+        val heard = order().take(2)
+        editor.shuffle(ShuffleMode.SONGS_AND_FOLDERS)
+        editor.change(folderSongs(*three), "/m/b")
+        assertEquals("b", order().folders().first())
+        assertEquals(3, order().folders().size)
+        editor.shuffle(ShuffleMode.SONGS)
+        assertEquals(listOf("a", "b", "c"), order().folders())
+        assertEquals(heard.last(), current())
+    }
+
+    @Test fun `a folder that is played with shuffle on starts its turn with the tapped song`() = repeat(20) {
+        editor.shuffle(ShuffleMode.ALL)
+        editor.expect(three.map { "/m/$it" })
+        player.setMediaItems(folderSongs(*three), 4, 0L)
+        assertEquals(listOf("b/2"), order().take(1))
+        assertEquals(9, ahead().size)
+    }
+
+    @Test fun `going from all folders back to one doesn't repeat what was heard`() = repeat(20) {
+        editor.shuffle(ShuffleMode.OFF)
+        player.setMediaItems(folderSongs("a/1", "a/2", "a/3", "a/4", "a/5"), 0, 0L)
+        editor.shuffle(ShuffleMode.ALL)
+        player.seekToNextMediaItem()
+        player.seekToNextMediaItem()
+        val heard = order().take(3)
+        editor.shuffle(ShuffleMode.SONGS)
+        assertEquals(heard, order().take(3))
+    }
+
+    @Test fun `picking shuffle all in the last folder still plays the songs of the others`() =
+        listOf(ShuffleMode.SONGS, ShuffleMode.FOLDERS, ShuffleMode.SONGS_AND_FOLDERS).forEach { before ->
+            editor.shuffle(ShuffleMode.OFF)
+            player.setMediaItems(folderSongs(*three), 8, 0L)
+            editor.shuffle(before)
+            while (player.hasNextMediaItem()) player.seekToNextMediaItem()
+            editor.shuffle(ShuffleMode.ALL)
+            assertEquals("after $before", three.toSet(), ahead().toSet())
+        }
+
+    @Test fun `going from shuffled folders to shuffled songs plays the folder's songs before the current one too`() {
+        player.setMediaItems(folderSongs(*three), 4, 0L)
+        editor.shuffle(ShuffleMode.FOLDERS)
+        editor.shuffle(ShuffleMode.SONGS)
+        assertEquals(setOf("b/1", "b/2", "b/3"), ahead().take(3).toSet())
+    }
 }

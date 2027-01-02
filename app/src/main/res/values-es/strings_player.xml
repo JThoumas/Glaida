@@ -7,6 +7,16 @@
     <string name="repeat_folder">Repetir la carpeta</string>
     <string name="repeat_all">Repetir todas las carpetas</string>
 
+    <string name="shuffle_off">Aleatorio desactivado</string>
+    <string name="shuffle_all">Mezclar todo</string>
+    <string name="shuffle_all_note">Todas las canciones de todas las carpetas</string>
+    <string name="shuffle_songs">Mezclar canciones</string>
+    <string name="shuffle_songs_note">Las carpetas siguen en orden</string>
+    <string name="shuffle_folders">Mezclar carpetas</string>
+    <string name="shuffle_folders_note">Las canciones siguen en orden</string>
+    <string name="shuffle_songs_folders">Mezclar canciones y carpetas</string>
+    <string name="shuffle_songs_folders_note">Una carpeta tras otra</string>
+
     <string name="now_playing">En reproducción</string>
     <string name="plays_next">Sonará a continuación</string>
     <string name="added_to_queue">Añadida a la cola</string>
@@ -28,6 +38,7 @@
     <string name="player_next">Siguiente</string>
     <string name="player_shuffle">Aleatorio</string>
     <string name="repeat_mode">Modo de repetición</string>
+    <string name="choose_mode">elegir</string>
     <string name="song_position">Posición en la canción</string>
     <string name="volume">Volumen</string>
     <string name="open_player">Abrir el reproductor</string>

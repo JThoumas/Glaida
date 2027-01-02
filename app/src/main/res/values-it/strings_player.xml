@@ -8,6 +8,17 @@
     <string name="repeat_folder">Ripeti la cartella</string>
     <string name="repeat_all">Ripeti tutte le cartelle</string>
 
+    <!-- What shuffle mixes. The notes are below the names in the menu -->
+    <string name="shuffle_off">Riproduzione casuale disattivata</string>
+    <string name="shuffle_all">Mescola tutto</string>
+    <string name="shuffle_all_note">Tutti i brani di tutte le cartelle</string>
+    <string name="shuffle_songs">Mescola i brani</string>
+    <string name="shuffle_songs_note">Le cartelle restano in ordine</string>
+    <string name="shuffle_folders">Mescola le cartelle</string>
+    <string name="shuffle_folders_note">I brani restano in ordine</string>
+    <string name="shuffle_songs_folders">Mescola brani e cartelle</string>
+    <string name="shuffle_songs_folders_note">Una cartella dopo l’altra</string>
+
     <string name="now_playing">In riproduzione</string>
     <string name="plays_next">Verrà riprodotto dopo questo</string>
     <string name="added_to_queue">Aggiunto alla coda</string>
@@ -30,6 +41,8 @@
     <string name="player_next">Successivo</string>
     <string name="player_shuffle">Riproduzione casuale</string>
     <string name="repeat_mode">Modalità di ripetizione</string>
+    <!-- What holding the shuffle or repeat button does -->
+    <string name="choose_mode">scegliere</string>
     <string name="song_position">Posizione nel brano</string>
     <string name="volume">Volume</string>
     <string name="open_player">Apri player</string>

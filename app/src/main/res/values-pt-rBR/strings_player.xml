@@ -7,6 +7,16 @@
     <string name="repeat_folder">Repetir a pasta</string>
     <string name="repeat_all">Repetir todas as pastas</string>
 
+    <string name="shuffle_off">Ordem aleatória desativada</string>
+    <string name="shuffle_all">Misturar tudo</string>
+    <string name="shuffle_all_note">Todas as músicas de todas as pastas</string>
+    <string name="shuffle_songs">Misturar músicas</string>
+    <string name="shuffle_songs_note">As pastas continuam em ordem</string>
+    <string name="shuffle_folders">Misturar pastas</string>
+    <string name="shuffle_folders_note">As músicas continuam em ordem</string>
+    <string name="shuffle_songs_folders">Misturar músicas e pastas</string>
+    <string name="shuffle_songs_folders_note">Uma pasta depois da outra</string>
+
     <string name="now_playing">Tocando agora</string>
     <string name="plays_next">Toca a seguir</string>
     <string name="added_to_queue">Adicionada à fila</string>
@@ -28,6 +38,7 @@
     <string name="player_next">Próxima</string>
     <string name="player_shuffle">Ordem aleatória</string>
     <string name="repeat_mode">Modo de repetição</string>
+    <string name="choose_mode">escolher</string>
     <string name="song_position">Posição na música</string>
     <string name="volume">Volume</string>
     <string name="open_player">Abrir o player</string>

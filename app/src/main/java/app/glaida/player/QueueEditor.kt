@@ -7,6 +7,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
@@ -21,6 +22,65 @@ import kotlin.random.Random
 @OptIn(UnstableApi::class) // The shuffle order isn't marked stable yet.
 class QueueEditor(private val player: ExoPlayer) {
     private val items get() = (0 until player.mediaItemCount).map(player::getMediaItemAt)
+
+    var mode = ShuffleMode.OFF
+        private set
+
+    /** Shuffles by [new] from the current song on, or goes back to the folders' order. */
+    fun shuffle(new: ShuffleMode) {
+        val old = mode
+        mode = new
+        val current = player.currentMediaItem?.mediaId
+        if (new != ShuffleMode.OFF && current != null) {
+            val order = if (old != ShuffleMode.OFF) shuffled() else items.map { it.mediaId }
+            // What was heard of the folder stays heard. Mixing all of them starts anew, or those before this one would never play.
+            mix(order, if (old.mixesSongs && !new.allFolders) order.take(order.indexOf(current) + 1) else listOf(current), current)
+        }
+        player.shuffleModeEnabled = new != ShuffleMode.OFF
+    }
+
+    @Volatile private var expected: List<String>? = null
+
+    /**
+     * Shuffles the queue with these [ids] as soon as it's set. Media3 gives its current song any place, and what is before it
+     * wouldn't play. A command from the app can't do it, because Media3 delivers those before the queue.
+     */
+    fun expect(ids: List<String>) { expected = ids }
+
+    init {
+        player.addListener(object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                val current = player.currentMediaItem?.mediaId ?: return
+                val ids = items.map { it.mediaId }
+                if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED || ids != expected) return
+                expected = null
+                if (mode != ShuffleMode.OFF) mix(ids, listOf(current), current)
+            }
+        })
+    }
+
+    /**
+     * Gives the songs of the folders a new order by [mode], where [kept] ones keep their turn. In the playing [order], the songs
+     * added by hand can be heard already, come right after the [current] one, or later. Later ones go to the end.
+     */
+    private fun mix(order: List<String>, kept: List<String>, current: String) {
+        val ids = items.map { it.mediaId }
+        val hand = items.filter(::isAdded).mapTo(hashSetOf()) { it.mediaId }
+        val own = ids.filter { it !in hand }
+        // With a song that was added by hand, it's about the one that was played from a folder before it.
+        val from = if (current in hand) order.take(order.indexOf(current)).lastOrNull { it !in hand } ?: own.firstOrNull() else current
+        val keep = kept.filter { it !in hand }.ifEmpty { listOfNotNull(from) }
+        val mixed = when {
+            from == null -> own
+            mode.keepsFolders -> PlayQueue.inFolders(own, keep, from, mode.mixesSongs, mode.mixesFolders)
+            else -> PlayQueue.reshuffle(keep, from, own)
+        }
+        val heard = mixed.take(mixed.indexOf(from) + 1)
+        val (next, _) = PlayQueue.handPlaced(order, current, hand)
+        val before = order.take(order.indexOf(current)).filter { it in hand }
+        val later = order.filter { it in hand && it != current && it !in next && it !in before }
+        shuffleTo((before + heard + current + next + mixed.drop(heard.size) + later).distinct())
+    }
 
     /** Puts [songs] right after the current one or at the end. Those already queued move there. With nothing playing, they start. */
     fun add(songs: List<MediaItem>, next: Boolean) {
@@ -63,7 +123,8 @@ class QueueEditor(private val player: ExoPlayer) {
         if (change.keep.first > 0) player.removeMediaItems(0, change.keep.first)
         if (change.after.isNotEmpty()) player.addMediaItems(change.after.map(byId::getValue))
         if (change.before.isNotEmpty()) player.addMediaItems(0, change.before.map(byId::getValue))
-        shuffleTo(PlayQueue.arrange(PlayQueue.reshuffle(order, current, items.map { it.mediaId }), current, next, last))
+        if (mode.keepsFolders) mix(order, order, current)
+        else shuffleTo(PlayQueue.arrange(PlayQueue.reshuffle(order, current, items.map { it.mediaId }), current, next, last))
         return true
     }
 

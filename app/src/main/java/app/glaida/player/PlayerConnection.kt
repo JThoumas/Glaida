@@ -27,11 +27,14 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -50,7 +53,6 @@ data class NowPlaying(
     /** Which song of the queue it is, counted from 1 in the order they play, and how many there are. */
     val place: Int = 0,
     val count: Int = 0,
-    val shuffle: Boolean = false,
     /** Goes up whenever the position jumps (a seek, from here or the notification), so the UI reads it again. */
     val jumps: Int = 0,
     /** False until the player service has answered, so no [path] doesn't mean yet that nothing is queued. */
@@ -75,8 +77,12 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     private val _mode = MutableStateFlow(mode)
     val mode: StateFlow<PlayMode> = _mode.asStateFlow()
 
+    private val shuffleOn = MutableStateFlow(false)
+    private val shufflePicked = MutableStateFlow(ShuffleMode.ALL)
+
     private val audio = app.getSystemService(AudioManager::class.java)
     private val scope = MainScope()
+    val shuffle: StateFlow<ShuffleMode> = combine(shuffleOn, shufflePicked, _mode, ShuffleMode::now).stateIn(scope, SharingStarted.Eagerly, ShuffleMode.OFF)
     private var future: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var requeue: Job? = null
@@ -116,6 +122,11 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
         scope.launch { app.changedFiles.collect { matchQueue() } }
         // The service follows the saved mode; see PlaybackService.
         scope.launch { _mode.drop(1).collect { withContext(NonCancellable) { app.settings.set(P.playMode, it.id) } } }
+        // The service changes it too, when a car or a headset does.
+        scope.launch {
+            app.settings.flow.map { it[P.shuffle] to ShuffleMode.of(it[P.shufflePicked]) }.distinctUntilChanged()
+                .collect { (on, picked) -> shuffleOn.value = on; shufflePicked.value = picked }
+        }
     }
 
     fun release() {
@@ -173,7 +184,23 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     fun previous() { controller?.run { goingBack = true; seekToPrevious(); recover() } }
     fun previousSong() { controller?.run { goingBack = true; seekToPreviousMediaItem(); recover() } }
     fun seekTo(ms: Long) { controller?.seekTo(ms) }
-    fun toggleShuffle() { controller?.run { shuffleModeEnabled = !shuffleModeEnabled } }
+
+    /** Turns shuffle off, or on as it was last picked. Returns what it does now. */
+    fun toggleShuffle(): ShuffleMode {
+        val on = !shuffleOn.value
+        shuffleOn.value = on
+        scope.launch { withContext(NonCancellable) { app.settings.setShuffle(on) } }
+        return ShuffleMode.now(on, shufflePicked.value, mode.value)
+    }
+
+    /** One that mixes folders needs all of them in the queue. */
+    fun setShuffle(new: ShuffleMode) {
+        if (new.allFolders) setMode(mode.value.withAllFolders())
+        val on = new != ShuffleMode.OFF
+        shuffleOn.value = on
+        if (on) shufflePicked.value = new
+        scope.launch { withContext(NonCancellable) { app.settings.setShuffle(on, new.id.takeIf { on }) } }
+    }
 
     /** After an error the player does nothing until it's prepared again. [BrokenSongs] does that only if there's a song to go on with. */
     private fun MediaController.recover() { if (playbackState == Player.STATE_IDLE) prepare() }
@@ -181,8 +208,11 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
     /** Media3 only lets controllers read the phone's volume, not set it. */
     fun setVolume(level: Int) { audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0) }
 
-    fun nextMode() {
-        _mode.value = mode.value.next()
+    fun nextMode() = setMode(mode.value.next())
+
+    fun setMode(new: PlayMode) {
+        if (new == mode.value) return
+        _mode.value = new
         matchQueue()
     }
 
@@ -257,7 +287,6 @@ class PlayerConnection(private val app: GlaidaApp, mode: PlayMode) {
             wentBack = if (item.mediaId == _state.value.path) _state.value.wentBack else goingBack,
             place = placeInQueue(p),
             count = p.mediaItemCount,
-            shuffle = p.shuffleModeEnabled,
             jumps = jumps,
             connected = true,
         )

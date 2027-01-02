@@ -92,7 +92,7 @@ private fun Controls(np: NowPlaying, colors: PlayerColors, state: PlayerOverlayS
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ModeButton(name, colors)
             ModeName(name, colors, Modifier.weight(1f))
-            ShuffleButton(np, colors)
+            ShuffleButton(name, colors)
         }
         Spacer(Modifier.height(gap))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {

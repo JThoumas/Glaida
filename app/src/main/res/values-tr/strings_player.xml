@@ -8,6 +8,17 @@
     <string name="repeat_folder">Klasörü tekrarla</string>
     <string name="repeat_all">Tüm klasörleri tekrarla</string>
 
+    <!-- What shuffle mixes. The notes are below the names in the menu -->
+    <string name="shuffle_off">Karıştırma kapalı</string>
+    <string name="shuffle_all">Tümünü karıştır</string>
+    <string name="shuffle_all_note">Tüm klasörlerdeki tüm şarkılar</string>
+    <string name="shuffle_songs">Şarkıları karıştır</string>
+    <string name="shuffle_songs_note">Klasör sırası değişmez</string>
+    <string name="shuffle_folders">Klasörleri karıştır</string>
+    <string name="shuffle_folders_note">Şarkı sırası değişmez</string>
+    <string name="shuffle_songs_folders">Şarkıları ve klasörleri karıştır</string>
+    <string name="shuffle_songs_folders_note">Klasörler birbiri ardına</string>
+
     <string name="now_playing">Şimdi çalıyor</string>
     <string name="plays_next">Bundan sonra çalacak</string>
     <string name="added_to_queue">Sıraya eklendi</string>
@@ -28,6 +39,8 @@
     <string name="player_next">Sonraki</string>
     <string name="player_shuffle">Karıştır</string>
     <string name="repeat_mode">Tekrar modu</string>
+    <!-- What holding the shuffle or repeat button does -->
+    <string name="choose_mode">seçmek</string>
     <string name="song_position">Şarkıdaki konum</string>
     <string name="volume">Ses düzeyi</string>
     <string name="open_player">Oynatıcıyı aç</string>

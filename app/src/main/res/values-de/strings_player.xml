@@ -7,6 +7,16 @@
     <string name="repeat_folder">Ordner wiederholen</string>
     <string name="repeat_all">Alle Ordner wiederholen</string>
 
+    <string name="shuffle_off">Zufällige Reihenfolge aus</string>
+    <string name="shuffle_all">Alles mischen</string>
+    <string name="shuffle_all_note">Alle Songs aller Ordner</string>
+    <string name="shuffle_songs">Songs mischen</string>
+    <string name="shuffle_songs_note">Ordner bleiben in Reihenfolge</string>
+    <string name="shuffle_folders">Ordner mischen</string>
+    <string name="shuffle_folders_note">Songs bleiben in Reihenfolge</string>
+    <string name="shuffle_songs_folders">Songs und Ordner mischen</string>
+    <string name="shuffle_songs_folders_note">Ein Ordner nach dem anderen</string>
+
     <string name="now_playing">Aktuelle Wiedergabe</string>
     <string name="plays_next">Wird als Nächstes gespielt</string>
     <string name="added_to_queue">Zur Warteschlange hinzugefügt</string>
@@ -26,6 +36,7 @@
     <string name="player_next">Weiter</string>
     <string name="player_shuffle">Zufällige Reihenfolge</string>
     <string name="repeat_mode">Wiederholung</string>
+    <string name="choose_mode">auswählen</string>
     <string name="song_position">Position im Song</string>
     <string name="volume">Lautstärke</string>
     <string name="open_player">Player öffnen</string>
