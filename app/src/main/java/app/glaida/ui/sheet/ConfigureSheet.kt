@@ -39,14 +39,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -94,9 +92,11 @@ import app.glaida.download.Streams
 import app.glaida.download.Target
 import app.glaida.download.isSingleVideo
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.formatDuration
+import app.glaida.ui.common.rememberGlaidaSheetState
 import app.glaida.ui.folders.FolderDialog
 import coil.compose.AsyncImage
 import kotlinx.coroutines.CompletableDeferred
@@ -166,7 +166,7 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
     val app = LocalApp.current
     val st = LocalSettingsState.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberGlaidaSheetState()
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
     val templates by app.db.commands().observeAll().collectAsState(emptyList())
 
@@ -378,8 +378,8 @@ fun ConfigureSheet(url: String, onDismiss: () -> Unit, onQueued: () -> Unit, fol
         )
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = sheetState,
+    GlaidaSheet(
+        onDismiss, state = sheetState,
         // Material pads the content by how far the sheet reaches into the status bar, which changes the sheet's height and
         // so its place. After a fling, that kept a tall sheet moving forever, and a moving sheet ignores taps.
         modifier = Modifier.statusBarsPadding(),

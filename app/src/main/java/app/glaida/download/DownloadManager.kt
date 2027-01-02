@@ -193,7 +193,10 @@ class DownloadManager(
         // The sheet that calls this can go away at any moment, which must not leave a link that was never synced.
         withContext(NonCancellable + Dispatchers.IO) {
             for ((options, existing) in links) {
-                val link = db.playlists().save(options.destinationId, info.url, info.title, options.toJson())
+                // Only the playlist's own options ask about sponsors, so what was chosen there stays.
+                val before = db.playlists().find(options.destinationId, info.url)?.let { DownloadOptions.fromJson(it.options) }
+                val kept = options.copy(syncSponsors = before?.syncSponsors)
+                val link = db.playlists().save(options.destinationId, info.url, info.title, kept.toJson())
                 if (existing.isNotEmpty()) Files.playlistArchive(ctx, link.id).appendText(existing.joinToString("") { "$it\n" })
                 sync(link, info.thumbnail, existing.size)
             }
@@ -408,7 +411,8 @@ class DownloadManager(
     }
 
     private suspend fun optionsOf(link: LinkedPlaylist): DownloadOptions =
-        (DownloadOptions.fromJson(link.options) ?: throw UiException(R.string.error_saved_options)).inFolder()
+        (DownloadOptions.fromJson(link.options) ?: throw UiException(R.string.error_saved_options))
+            .forSync(settings.snapshot()[P.sponsorBlock]).inFolder()
 
     private fun checkFolder(o: DownloadOptions) {
         if (!Storage.hasAllFilesAccess(ctx)) throw UiException(R.string.error_storage_access, o.destinationName)

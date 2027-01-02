@@ -210,6 +210,9 @@
     <string name="sync_lyrics">lirik</string>
     <string name="sync_subtitles">subtitel</string>
     <string name="sync_no_sponsors">tanpa sponsor</string>
+    <string name="sponsors_as_in_settings">Sama seperti Setelan</string>
+    <string name="sponsors_always">Selalu</string>
+    <string name="sponsors_never">Jangan pernah</string>
     <string name="sync_options_songs">Untuk lagu yang didownload mulai sekarang. Lagu yang sudah ada tidak berubah.</string>
     <string name="sync_options_videos">Untuk video yang didownload mulai sekarang. Video yang sudah ada tidak berubah.</string>
     <!-- Downloading deleted songs of a playlist again -->

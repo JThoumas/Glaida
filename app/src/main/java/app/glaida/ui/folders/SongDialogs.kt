@@ -7,9 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,9 +24,11 @@ import app.glaida.data.db.Destination
 import app.glaida.data.string
 import app.glaida.data.transferSongs
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.NavRow
 import app.glaida.ui.common.RowScaffold
+import app.glaida.ui.common.rememberGlaidaSheetState
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -42,7 +42,7 @@ internal fun TransferSheet(transfer: Transfer, onDismiss: () -> Unit, onDone: ()
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheet = rememberGlaidaSheetState()
     var adding by remember { mutableStateOf(false) }
     // With songs from several folders, each of those can still take the others.
     val source = remember(transfer) { transfer.files.map { it.parent }.distinct().singleOrNull() }
@@ -52,7 +52,7 @@ internal fun TransferSheet(transfer: Transfer, onDismiss: () -> Unit, onDone: ()
         scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() }
     }
 
-    ModalBottomSheet(onDismiss, sheetState = sheet) {
+    GlaidaSheet(onDismiss, state = sheet) {
         Text(
             if (transfer.copy) stringResource(R.string.copy_to_folder) else stringResource(R.string.move_to_folder), style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = Dimens.RowInset, vertical = Dimens.Inner),

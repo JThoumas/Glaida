@@ -23,9 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,10 +50,12 @@ import app.glaida.data.deleteSongs
 import app.glaida.ui.common.ActionButton
 import app.glaida.ui.common.DeleteFilesDialog
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.enabledIf
 import app.glaida.ui.common.formatDuration
+import app.glaida.ui.common.rememberGlaidaSheetState
 import app.glaida.ui.common.shareFiles
 import app.glaida.ui.folders.CANT_EDIT
 import app.glaida.ui.folders.EditTagsPage
@@ -75,7 +75,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
     val ctx = LocalContext.current
     val player = LocalPlayer.current
     val scope = rememberCoroutineScope()
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheet = rememberGlaidaSheetState()
     val file = remember(path) { File(path) }
     val folders by app.db.destinations().observeAll().collectAsState(emptyList())
     val folder = folders.firstOrNull { it.path == file.parent }
@@ -85,7 +85,7 @@ internal fun SongMenu(path: String, onFolder: (Long) -> Unit, onDismiss: () -> U
     fun leave(then: () -> Unit) { scope.launch { sheet.hide() }.invokeOnCompletion { if (it == null) then() } }
 
     when (step) {
-        Step.Menu -> ModalBottomSheet(onDismiss, sheetState = sheet) {
+        Step.Menu -> GlaidaSheet(onDismiss, state = sheet) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Dimens.Inner)) {
                 Header(path)
                 Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.Inner, vertical = Dimens.Inner)) {

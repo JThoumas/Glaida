@@ -32,11 +32,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +60,7 @@ import app.glaida.download.DownloadOptions
 import app.glaida.download.TaskState
 import app.glaida.download.TaskStatus
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LinkKeyboard
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.LocalSettingsState
@@ -102,7 +101,7 @@ fun LinkedPlaylistsSheet(links: List<LinkedPlaylist>, tasks: List<TaskState>, on
     // A drag handle keeps the function it got first, and that one would save the order from before the last drag.
     val saveDragged by rememberUpdatedState { saveOrder() }
 
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    GlaidaSheet(onDismiss) {
         Column(Modifier.padding(horizontal = Dimens.Gutter, vertical = Dimens.Inner)) {
             Text(stringResource(R.string.linked_playlists), style = MaterialTheme.typography.titleLarge)
             if (shown.size > 1) Text(
@@ -168,7 +167,7 @@ private fun PlaylistRow(
                     syncStatus(link, task).string(), maxLines = if (failed) 3 else 2, overflow = TextOverflow.Ellipsis,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (options != null) Text(syncSummary(options, customFormat).string())
+                if (options != null) Text(syncSummary(options.forSync(st[P.sponsorBlock]), customFormat).string())
                 DownloadAgain(link, enabled = task?.active != true)
             }
         },

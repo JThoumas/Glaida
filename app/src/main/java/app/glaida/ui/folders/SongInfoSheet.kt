@@ -24,9 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,9 +59,11 @@ import app.glaida.data.UiText
 import app.glaida.data.db.Play
 import app.glaida.data.string
 import app.glaida.ui.common.Dimens
+import app.glaida.ui.common.GlaidaSheet
 import app.glaida.ui.common.LocalApp
 import app.glaida.ui.common.enabledIf
 import app.glaida.ui.common.formatDuration
+import app.glaida.ui.common.rememberGlaidaSheetState
 import app.glaida.ui.player.Artwork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,7 +79,7 @@ internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () ->
     val app = LocalApp.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheet = rememberGlaidaSheetState()
     val version = MediaInfo.version(file.path)
     val info by produceState(MediaInfo.peek(file), file, version) { value = MediaInfo.load(ctx, file) }
     val details by produceState<SongDetails?>(null, file, version) { value = SongDetails.load(ctx, file) }
@@ -88,7 +88,7 @@ internal fun SongInfoSheet(file: File, onFolder: (() -> Unit)?, onDismiss: () ->
     val canEdit = remember(file) { TagWriter.canEdit(file.name) }
     var editing by rememberSaveable { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismiss, sheetState = sheet) {
+    GlaidaSheet(onDismiss, state = sheet) {
         SelectionContainer {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Dimens.RowInset).padding(bottom = Dimens.Gutter),

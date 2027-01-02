@@ -28,6 +28,14 @@ class SyncSummaryTest {
         assertEquals("Audio · M4A · no sponsors", summary(audio.copy(audioQuality = "", sponsorBlock = true)))
     }
 
+    @Test fun `sponsors are as the next sync treats them`() {
+        fun summary(choice: Boolean?, setting: Boolean) = summary(audio.copy(syncSponsors = choice).forSync(setting))
+        assertEquals("Audio · M4A · no sponsors", summary(null, setting = true))
+        assertEquals("Audio · M4A", summary(null, setting = false))
+        assertEquals("Audio · M4A · no sponsors", summary(true, setting = false))
+        assertEquals("Audio · M4A", summary(false, setting = true))
+    }
+
     @Test fun `converting decides about the format, and has a bitrate`() {
         val mp3 = audio.copy(audioFormat = "opus", audioConvert = "mp3")
         assertEquals("Audio · MP3 · 256 kbps", summary(mp3))

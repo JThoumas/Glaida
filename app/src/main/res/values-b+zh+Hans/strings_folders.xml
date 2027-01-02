@@ -206,6 +206,9 @@
     <string name="sync_lyrics">歌词</string>
     <string name="sync_subtitles">字幕</string>
     <string name="sync_no_sponsors">无赞助内容</string>
+    <string name="sponsors_as_in_settings">跟随设置</string>
+    <string name="sponsors_always">始终</string>
+    <string name="sponsors_never">从不</string>
     <string name="sync_options_songs">适用于今后下载的歌曲。已有的歌曲不会改变。</string>
     <string name="sync_options_videos">适用于今后下载的视频。已有的视频不会改变。</string>
     <!-- Downloading songs of a playlist again that were deleted from its folder -->

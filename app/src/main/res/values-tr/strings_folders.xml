@@ -236,6 +236,9 @@
     <string name="sync_lyrics">şarkı sözleri</string>
     <string name="sync_subtitles">altyazılar</string>
     <string name="sync_no_sponsors">sponsorsuz</string>
+    <string name="sponsors_as_in_settings">Ayarlardaki gibi</string>
+    <string name="sponsors_always">Her zaman</string>
+    <string name="sponsors_never">Hiçbir zaman</string>
     <string name="sync_options_songs">Bundan sonra indirilen şarkılar için. Mevcut şarkılarınız değişmez.</string>
     <string name="sync_options_videos">Bundan sonra indirilen videolar için. Mevcut videolarınız değişmez.</string>
     <!-- Downloading songs of a playlist again that were deleted from its folder -->
