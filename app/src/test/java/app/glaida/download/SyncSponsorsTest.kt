@@ -67,4 +67,17 @@ class SyncSponsorsTest {
         manager.sync(link(saved = true, choice = false))
         assertEquals(false, ended().options.sponsorBlock)
     }
+
+    @Test fun `linking a playlist again keeps its choice, because the download sheet doesn't ask for it`() = runBlocking(Dispatchers.IO) {
+        settings.set(P.sponsorBlock, true)
+        val link = link(saved = true, choice = false)
+        val again = DownloadOptions.fromJson(link.options)!!.copy(audioFormat = "mp3", syncSponsors = null)
+        val playlist = MediaInfo(
+            url = "u", title = "Songs", uploader = "", thumbnail = null, durationSec = 0, isPlaylist = true, entries = emptyList(),
+            formats = emptyList(),
+        )
+        manager.linkAndSync(playlist, listOf(again to emptyList()))
+        assertEquals(again.copy(syncSponsors = false), DownloadOptions.fromJson(db.playlists().get(link.id)!!.options))
+        assertEquals(false, ended().options.sponsorBlock)
+    }
 }

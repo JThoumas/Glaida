@@ -18,7 +18,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,11 +65,18 @@ internal fun speedLeft(velocity: Float, pulled: Float, scrolled: Float): Float =
 /** How far a [sheet] of this height has to be pulled down to close without a flick. In pixels, like the height of the [screen]. */
 internal fun closingDistance(screen: Int, sheet: Int): Float = min(screen / 4f, sheet / 2f)
 
+/** What the state of a sheet and its [FlickGuard] tell each other. */
+internal class Pull {
+    /** Of the whole sheet, with the handle and what's behind the navigation bar. */
+    var size by mutableStateOf(IntSize.Zero)
+
+    /** Whether there's a swipe that the guard hasn't seen the end of. */
+    var swiping = false
+}
+
 /** The state of a [GlaidaSheet]. */
 @OptIn(ExperimentalMaterial3Api::class)
-class GlaidaSheetState internal constructor(internal val material: SheetState, content: MutableState<IntSize>) {
-    internal var size by content
-
+class GlaidaSheetState internal constructor(internal val material: SheetState, internal val pull: Pull) {
     suspend fun hide() = material.hide()
 }
 
@@ -78,17 +84,19 @@ class GlaidaSheetState internal constructor(internal val material: SheetState, c
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberGlaidaSheetState(confirm: (SheetValue) -> Boolean = { true }): GlaidaSheetState {
-    val content = remember { mutableStateOf(IntSize.Zero) }
+    val pull = remember { Pull() }
     val screen by rememberUpdatedState(LocalWindowInfo.current.containerSize.height)
     val confirmNow by rememberUpdatedState(confirm)
     val values = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    val distance = { closingDistance(screen, content.value.height) }
+    // Material asks when a swipe ends. If that's before the guard knows, the finger went up, if only by a tremble, and Material
+    // compares how far the sheet is from the bottom instead. Real swipes up open it without asking.
+    val distance = { closingDistance(screen, pull.size.height).let { if (pull.swiping) pull.size.height - it else it } }
     // Material doesn't use this one for a modal sheet. GlaidaSheet sees to flicks.
     val flick = { Float.MAX_VALUE }
     val material = rememberSaveable(saver = SheetState.Saver(values, distance, flick, { confirmNow(it) })) {
         SheetState(values, distance, flick, SheetValue.Hidden, { confirmNow(it) })
     }
-    return remember(material) { GlaidaSheetState(material, content) }
+    return remember(material) { GlaidaSheetState(material, pull) }
 }
 
 /**
@@ -102,33 +110,36 @@ fun GlaidaSheet(
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets }, content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    val guard = Modifier.nestedScroll(remember(state, density) { FlickGuard(state.material, density.density) })
+    val guard = Modifier.nestedScroll(remember(state, density) { FlickGuard(state.material, state.pull, density.density) })
         // Material moves the sheet itself where nothing scrolls, and then the guard isn't asked. This takes those drags.
         .scrollable(remember { ScrollableState { 0f } }, Orientation.Vertical, flingBehavior = KeepsSpeed)
     ModalBottomSheet(
-        onDismiss, modifier, sheetState = state.material, contentWindowInsets = contentWindowInsets,
+        onDismiss, modifier.onSizeChanged { state.pull.size = it }, sheetState = state.material, contentWindowInsets = contentWindowInsets,
         dragHandle = {
             Box {
                 BottomSheetDefaults.DragHandle()
                 // As wide as the sheet, for drags beside the handle. The handle stays as it is, because a tap on it closes the sheet.
-                Box(Modifier.matchParentSize().wrapContentWidth(unbounded = true).width(with(density) { state.size.width.toDp() }).then(guard))
+                Box(Modifier.matchParentSize().wrapContentWidth(unbounded = true).width(with(density) { state.pull.size.width.toDp() }).then(guard))
             }
         },
     ) {
-        Column(Modifier.fillMaxWidth().onSizeChanged { state.size = it }.then(guard), content = content)
+        Column(Modifier.fillMaxWidth().then(guard), content = content)
     }
 }
 
 /** Keeps the speed of a swipe from the sheet, except for what [speedLeft] leaves it. */
 @OptIn(ExperimentalMaterial3Api::class)
-private class FlickGuard(private val sheet: SheetState, private val density: Float) : NestedScrollConnection {
+private class FlickGuard(private val sheet: SheetState, private val pull: Pull, private val density: Float) : NestedScrollConnection {
     /** Where the sheet was when the finger came down. Null while there's none. */
     private var start: Float? = null
     private var scrolled = 0f
     private var left: (Float) -> Float = { it }
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (source == NestedScrollSource.UserInput && start == null) start = sheet.requireOffset()
+        if (source == NestedScrollSource.UserInput) {
+            if (start == null) start = sheet.requireOffset()
+            pull.swiping = true
+        }
         return Offset.Zero
     }
 
@@ -144,6 +155,7 @@ private class FlickGuard(private val sheet: SheetState, private val density: Flo
         left = { speedLeft(it / density, pulled / density, before / density) * density }
         start = null
         scrolled = 0f
+        pull.swiping = false
         return Velocity.Zero
     }
 
