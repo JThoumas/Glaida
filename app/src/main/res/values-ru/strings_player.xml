@@ -8,6 +8,16 @@
     <string name="repeat_folder">Повторять папку</string>
     <string name="repeat_all">Повторять все папки</string>
 
+    <string name="shuffle_off">Перемешивание выключено</string>
+    <string name="shuffle_all">Перемешать всё</string>
+    <string name="shuffle_all_note">Все песни из всех папок</string>
+    <string name="shuffle_songs">Перемешать песни</string>
+    <string name="shuffle_songs_note">Папки идут по порядку</string>
+    <string name="shuffle_folders">Перемешать папки</string>
+    <string name="shuffle_folders_note">Песни идут по порядку</string>
+    <string name="shuffle_songs_folders">Перемешать песни и папки</string>
+    <string name="shuffle_songs_folders_note">Папка за папкой</string>
+
     <string name="now_playing">Сейчас играет</string>
     <string name="plays_next">Прозвучит далее</string>
     <string name="added_to_queue">Добавлено в очередь</string>
@@ -32,6 +42,7 @@
     <string name="player_next">Следующая</string>
     <string name="player_shuffle">Перемешать</string>
     <string name="repeat_mode">Режим повтора</string>
+    <string name="choose_mode">выбрать</string>
     <string name="song_position">Позиция в песне</string>
     <string name="volume">Громкость</string>
     <string name="open_player">Открыть плеер</string>

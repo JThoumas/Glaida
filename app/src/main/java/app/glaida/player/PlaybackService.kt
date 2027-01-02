@@ -118,6 +118,16 @@ class PlaybackService : MediaSessionService() {
         player.addListener(BrokenSongs(player, ::tellBroken))
 
         val queue = QueueEditor(player)
+        scope.launch {
+            app.settings.flow.map { ShuffleMode.now(it[P.shuffle], ShuffleMode.of(it[P.shufflePicked]), PlayMode.of(it[P.playMode])) }
+                .distinctUntilChanged().collect(queue::shuffle)
+        }
+        player.addListener(object : Player.Listener {
+            // A car or a headset can change it too. Then it's saved, which comes back here as what shuffle does when it's on.
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                if (shuffleModeEnabled != (queue.mode != ShuffleMode.OFF)) scope.launch { app.settings.set(P.shuffle, shuffleModeEnabled) }
+            }
+        })
         scope.launch { app.movedFiles.collect(queue::moved) }
         scope.launch { app.changedFiles.collect(queue::changed) }
 
@@ -230,6 +240,7 @@ class PlaybackService : MediaSessionService() {
             return Futures.submit<MediaSession.MediaItemsWithStartPosition>({
                 val found = mediaItems.map(::playable)
                 if (found.getOrNull(startIndex) == null) mediaItems.getOrNull(startIndex)?.let { main.execute { tellBroken(it) } }
+                queue.expect(found.mapNotNull { it?.mediaId })
                 MediaSession.MediaItemsWithStartPosition(found.filterNotNull(), PlayQueue.startAmong(found.map { it != null }, startIndex), startPositionMs)
             }, fileChecks)
         }

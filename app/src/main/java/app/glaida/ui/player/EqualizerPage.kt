@@ -181,8 +181,8 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
                     ) else Sliders(setup.simple, on, onShow = { setup = setup.copy(simple = it) }, onDone = { save(setup) })
                 }
             }
-            val bottom = @Composable {
-                EqGraph(setup.profile, on, eachBand = setup.advanced, Modifier.fillMaxWidth().padding(top = Dimens.Gap).height(120.dp))
+            val graph = @Composable { EqGraph(setup.profile, on, eachBand = setup.advanced, Modifier.fillMaxWidth().padding(top = Dimens.Gap).height(120.dp)) }
+            val presets = @Composable {
                 PresetLine(
                     setup, saved, onChoose = { choosing = true }, onSave = { saving = true },
                     onReset = { replace(setup.with(EqSetup.builtIn(setup.advanced).first().second)) }, onCopy = { replace(setup.copyToAdvanced()) },
@@ -195,7 +195,7 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
             if (landscape) Row(
                 Modifier.fillMaxSize().padding(pad).padding(horizontal = Dimens.Gutter), horizontalArrangement = Arrangement.spacedBy(Dimens.Gutter),
             ) {
-                Column(Modifier.weight(2f).fillMaxHeight().verticalScroll(rememberScrollState())) { tabs(); bottom() }
+                Column(Modifier.weight(2f).fillMaxHeight().verticalScroll(rememberScrollState())) { tabs(); graph(); presets() }
                 BoxWithConstraints(Modifier.weight(3f).fillMaxHeight()) {
                     val height = max(maxHeight, lowest)
                     Column(Modifier.verticalScroll(rememberScrollState())) { controls(Modifier.height(height)) }
@@ -204,8 +204,9 @@ internal fun EqualizerPage(onDismiss: () -> Unit) {
                 val small = maxHeight < lowest + 270.dp
                 Column(Modifier.widthIn(max = 640.dp).fillMaxSize().then(if (small) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = Dimens.Gutter)) {
                     tabs()
+                    graph()
                     controls(Modifier.padding(top = Dimens.Gutter).then(if (small) Modifier.height(lowest) else Modifier.weight(1f)))
-                    bottom()
+                    presets()
                 }
             }
         }

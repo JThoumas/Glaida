@@ -8,6 +8,17 @@
     <string name="repeat_folder">폴더 반복</string>
     <string name="repeat_all">모든 폴더 반복</string>
 
+    <!-- What shuffle mixes. The notes are below the names in the menu -->
+    <string name="shuffle_off">셔플 꺼짐</string>
+    <string name="shuffle_all">전체 셔플</string>
+    <string name="shuffle_all_note">모든 폴더의 모든 곡</string>
+    <string name="shuffle_songs">곡 셔플</string>
+    <string name="shuffle_songs_note">폴더 순서는 그대로</string>
+    <string name="shuffle_folders">폴더 셔플</string>
+    <string name="shuffle_folders_note">곡 순서는 그대로</string>
+    <string name="shuffle_songs_folders">곡과 폴더 셔플</string>
+    <string name="shuffle_songs_folders_note">폴더를 하나씩 차례로</string>
+
     <string name="now_playing">지금 재생 중</string>
     <string name="plays_next">다음에 재생돼요</string>
     <string name="added_to_queue">대기열에 추가했어요</string>
@@ -26,6 +37,8 @@
     <string name="player_next">다음</string>
     <string name="player_shuffle">셔플</string>
     <string name="repeat_mode">반복 모드</string>
+    <!-- What holding the shuffle or repeat button does -->
+    <string name="choose_mode">선택</string>
     <string name="song_position">곡 재생 위치</string>
     <string name="volume">볼륨</string>
     <string name="open_player">플레이어 열기</string>

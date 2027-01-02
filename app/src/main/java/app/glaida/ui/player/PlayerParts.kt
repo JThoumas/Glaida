@@ -1,5 +1,6 @@
 package app.glaida.ui.player
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -8,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,22 +21,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardTab
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderCopy
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -53,10 +62,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -65,8 +82,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -82,6 +101,7 @@ import app.glaida.data.UiText
 import app.glaida.player.NowPlaying
 import app.glaida.player.PlayMode
 import app.glaida.player.PlayerConnection
+import app.glaida.player.ShuffleMode
 import app.glaida.ui.common.Dimens
 import app.glaida.ui.common.LocalSettingsState
 import app.glaida.ui.common.formatDuration
@@ -180,8 +200,8 @@ internal class SongPosition(private val player: PlayerConnection, private val no
     private val duration = durationMs.coerceAtLeast(1L)
     val known get() = durationMs > 0
     var finger by mutableStateOf<Float?>(null)
-    /** From 0 to 1. */
-    val part get() = finger ?: (now.longValue.toFloat() / duration).coerceIn(0f, 1f)
+    /** From 0 to 1. Right after a song change the length isn't known yet, and that isn't the end. */
+    val part get() = finger ?: if (known) (now.longValue.toFloat() / duration).coerceIn(0f, 1f) else 0f
     /** [part] in steps too small to see. It changes on every frame, and a slider is built again for every new value. */
     val slider by derivedStateOf { finger ?: inSteps(part) }
     private val seconds by derivedStateOf { (finger?.let { (it * duration).toLong() } ?: now.longValue).coerceIn(0L, duration) / 1000 }
@@ -209,19 +229,45 @@ internal fun rememberSongPosition(np: NowPlaying, state: PlayerOverlayState): So
     return remember(player, np.path, np.durationMs, now) { SongPosition(player, now, np.durationMs) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PositionSlider(at: SongPosition, colors: PlayerColors, modifier: Modifier = Modifier) {
     val name = stringResource(R.string.song_position)
     val res = LocalResources.current
+    val slider = remember { SliderState() }
+    slider.value = at.slider
     Slider(
-        value = at.slider, onValueChange = { at.finger = it }, onValueChangeFinished = at::letGo,
+        slider, onValueChange = { at.finger = it }, onValueChangeFinished = at::letGo,
         modifier = modifier.semantics { contentDescription = name; stateDescription = at.spoken.resolve(res) },
         enabled = at.known,
-        colors = SliderDefaults.colors(
-            thumbColor = colors.accent, activeTrackColor = colors.accent, inactiveTrackColor = colors.content.copy(alpha = 0.2f),
-            disabledThumbColor = colors.dim, disabledActiveTrackColor = colors.dim, disabledInactiveTrackColor = colors.content.copy(alpha = 0.12f),
-        ),
+        colors = SliderDefaults.colors(thumbColor = colors.accent, disabledThumbColor = colors.dim),
+        track = {
+            if (at.known) PositionTrack({ at.slider }, colors.accent, colors.content.copy(alpha = 0.2f))
+            else PositionTrack({ at.slider }, colors.dim, colors.content.copy(alpha = 0.12f))
+        },
     )
+}
+
+/**
+ * Material's track leaves the played part out until it's wider than its round end, and then shows all of it at once. This one
+ * cuts both parts out of the same round bar, so they start and end with nothing and grow evenly.
+ */
+@Composable
+private fun PositionTrack(part: () -> Float, played: Color, left: Color) = Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+    val round = CornerRadius(size.height / 2)
+    val inner = CornerRadius(2.dp.toPx())
+    val gap = 8.dp.toPx() // Half of the handle and the space beside it.
+    val at = size.width * part()
+    val bar = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), round)) }
+    clipPath(bar) {
+        // Each part goes on outside of the bar, which leaves its inner corners only.
+        val end = at - gap
+        if (end > 0f) drawRoundRect(played, Offset(-size.height, 0f), Size(end + size.height, size.height), inner)
+        val start = at + gap
+        if (start < size.width) drawRoundRect(left, Offset(start, 0f), Size(size.width - start + size.height, size.height), inner)
+    }
+    val dot = Offset(size.width - size.height / 2, center.y)
+    if (at + gap < dot.x - 2.dp.toPx()) drawCircle(played, 2.dp.toPx(), dot)
 }
 
 /** The time and the length of the song, with [middle] between them. */
@@ -245,11 +291,16 @@ internal fun SeekSlider(np: NowPlaying, colors: PlayerColors, state: PlayerOverl
     }
 }
 
-/** Shows the name of a newly picked repeat mode for a moment. */
+/** Shows the name of a newly picked repeat or shuffle mode for a moment. */
 @Stable
 internal class ModeNameState {
     var taps by mutableIntStateOf(0)
+        private set
     var visible by mutableStateOf(false)
+    var label by mutableIntStateOf(0)
+        private set
+
+    fun show(@StringRes new: Int) { label = new; taps++ }
 }
 
 @Composable
@@ -261,10 +312,9 @@ internal fun rememberModeName(): ModeNameState {
 
 @Composable
 internal fun ModeName(name: ModeNameState, colors: PlayerColors, modifier: Modifier = Modifier) {
-    val mode by LocalPlayer.current.mode.collectAsState()
     Box(modifier, contentAlignment = Alignment.Center) {
         AnimatedVisibility(name.visible, enter = fadeIn(), exit = fadeOut()) {
-            Text(stringResource(mode.label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge, color = colors.content, maxLines = 1)
+            Text(stringResource(name.label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge, color = colors.content, maxLines = 1)
         }
     }
 }
@@ -273,15 +323,73 @@ internal fun ModeName(name: ModeNameState, colors: PlayerColors, modifier: Modif
 internal fun ModeButton(name: ModeNameState, colors: PlayerColors) {
     val player = LocalPlayer.current
     val mode by player.mode.collectAsState()
-    val label = stringResource(mode.label)
-    IconButton({ player.nextMode(); name.taps++ }, Modifier.semantics { stateDescription = label }) { ModeIcon(mode, colors) }
+    ChoiceButton(
+        PlayMode.entries, mode, { it.label }, { null }, colors, stringResource(R.string.repeat_mode),
+        onClick = { player.nextMode(); name.show(player.mode.value.label) }, onPick = { player.setMode(it); name.show(it.label) },
+    ) { ModeIcon(it, colors) }
 }
 
 @Composable
-internal fun ShuffleButton(np: NowPlaying, colors: PlayerColors) {
-    val state = stringResource(if (np.shuffle) R.string.on else R.string.off)
-    IconButton(LocalPlayer.current::toggleShuffle, Modifier.semantics { stateDescription = state }) {
-        Icon(Icons.Rounded.Shuffle, stringResource(R.string.player_shuffle), tint = if (np.shuffle) colors.accent else colors.dim)
+internal fun ShuffleButton(name: ModeNameState, colors: PlayerColors) {
+    val player = LocalPlayer.current
+    val mode by player.shuffle.collectAsState()
+    ChoiceButton(
+        ShuffleMode.entries, mode, { it.label }, { it.note }, colors, stringResource(R.string.player_shuffle),
+        onClick = { name.show(player.toggleShuffle().label) }, onPick = { player.setShuffle(it); name.show(it.label) },
+    ) { ShuffleIcon(it, colors) }
+}
+
+/** A button that goes on to another of the [choices] when it's tapped, and shows all of them in a menu when it's held. */
+@Composable
+private fun <T> ChoiceButton(
+    choices: List<T>, chosen: T, label: (T) -> Int, note: (T) -> Int?, colors: PlayerColors, name: String, onClick: () -> Unit, onPick: (T) -> Unit,
+    icon: @Composable (T) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val state = stringResource(label(chosen))
+    Box {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape)
+                .combinedClickable(role = Role.Button, onLongClickLabel = stringResource(R.string.choose_mode), onLongClick = { open = true }, onClick = onClick)
+                .semantics { contentDescription = name; stateDescription = state },
+            contentAlignment = Alignment.Center,
+        ) { icon(chosen) }
+        // It grows out of the button.
+        DropdownMenu(
+            open, { open = false }, shape = RoundedCornerShape(24.dp), containerColor = colors.content.copy(alpha = 0.1f).compositeOver(colors.background),
+        ) {
+            choices.forEach { choice ->
+                val isChosen = choice == chosen
+                DropdownMenuItem(
+                    {
+                        Column(Modifier.padding(vertical = Dimens.Inner)) {
+                            Text(stringResource(label(choice)), style = MaterialTheme.typography.bodyLarge)
+                            note(choice)?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = colors.dim) }
+                        }
+                    },
+                    { open = false; onPick(choice) }, Modifier.semantics { selected = isChosen },
+                    leadingIcon = { Box(Modifier.size(40.dp), contentAlignment = Alignment.CenterStart) { icon(choice) } },
+                    trailingIcon = { if (isChosen) Icon(Icons.Rounded.Check, null, tint = colors.accent) },
+                    colors = MenuDefaults.itemColors(textColor = colors.content),
+                )
+            }
+        }
+    }
+}
+
+/** Crossing arrows, and what stays whole or is mixed beside them: songs, folders or both. */
+@Composable
+private fun ShuffleIcon(mode: ShuffleMode, colors: PlayerColors) {
+    val tint = if (mode == ShuffleMode.OFF) colors.dim else colors.accent
+    val what = when (mode) {
+        ShuffleMode.OFF, ShuffleMode.ALL -> null
+        ShuffleMode.SONGS -> Icons.Rounded.MusicNote
+        ShuffleMode.FOLDERS -> Icons.Rounded.Folder
+        ShuffleMode.SONGS_AND_FOLDERS -> Icons.Rounded.LibraryMusic
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Shuffle, null, Modifier.size(24.dp), tint = tint)
+        if (what != null) Icon(what, null, Modifier.size(14.dp), tint = tint)
     }
 }
 
@@ -295,7 +403,7 @@ private fun ModeIcon(mode: PlayMode, colors: PlayerColors) {
         else -> Icons.Rounded.Folder
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (mode.repeats) Icons.Rounded.Repeat else Icons.AutoMirrored.Rounded.KeyboardTab, stringResource(R.string.repeat_mode), Modifier.size(24.dp), tint = tint)
+        Icon(if (mode.repeats) Icons.Rounded.Repeat else Icons.AutoMirrored.Rounded.KeyboardTab, null, Modifier.size(24.dp), tint = tint)
         Icon(what, null, Modifier.size(14.dp), tint = tint)
     }
 }

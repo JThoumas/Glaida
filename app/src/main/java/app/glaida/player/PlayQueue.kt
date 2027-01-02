@@ -75,6 +75,23 @@ object PlayQueue {
         return kept.take(heard) + ahead
     }
 
+    /**
+     * The songs in [queue] with each [folder] in one piece, and the [folders], the [songs] in them or both mixed. What is in
+     * [kept] keeps its turn, as in [reshuffle]: with only the [current] song there, it's the first to play of everything mixed.
+     */
+    fun inFolders(
+        queue: List<String>, kept: List<String>, current: String, songs: Boolean, folders: Boolean, random: Random = Random,
+        folder: (String) -> String = { it.substringBeforeLast('/') },
+    ): List<String> {
+        val all = queue.groupBy(folder)
+        val before = kept.groupBy(folder)
+        val names = all.keys.toList()
+        return (if (folders) reshuffle(before.keys.toList(), folder(current), names, random) else names).flatMap { name ->
+            val own = all.getValue(name)
+            if (songs) reshuffle(before[name].orEmpty(), current, own, random) else own
+        }
+    }
+
     /** The songs [added] by hand that play right after the [current] one, and those that play at the very end. */
     fun handPlaced(order: List<String>, current: String, added: Set<String>): Pair<List<String>, List<String>> {
         val rest = order.drop(order.indexOf(current) + 1)

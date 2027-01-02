@@ -138,6 +138,8 @@ object P {
     val playerVolume = bool("player_volume", true)
     val playerLyrics = bool("player_lyrics", true)
     val playMode = str("play_mode", "folder_once")           // the ids in PlayMode
+    val shuffle = bool("shuffle", false)
+    val shufflePicked = str("shuffle_picked", "all")         // the ids in ShuffleMode: what shuffle does when it's on
     val eqOn = bool("eq_on", false)
     val eqSetup = str("eq_setup", "")                        // an EqSetup as JSON
 
@@ -176,6 +178,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun <T> set(pref: Pref<T>, value: T) {
         context.dataStore.edit { it[pref.key] = value }
+    }
+
+    /** Turns shuffle [on] or off, and keeps what was [picked] for it, if anything. In one step, so nothing sees only half of it. */
+    suspend fun setShuffle(on: Boolean, picked: String? = null) {
+        context.dataStore.edit { it[P.shuffle.key] = on; if (picked != null) it[P.shufflePicked.key] = picked }
     }
 
     /** Makes the choices for a download the defaults, for the next one and in Settings. */

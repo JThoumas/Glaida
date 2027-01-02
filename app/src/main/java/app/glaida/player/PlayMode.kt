@@ -26,6 +26,9 @@ enum class PlayMode(
 
     fun next(): PlayMode = entries[(ordinal + 1) % entries.size]
 
+    /** The closest one that plays all folders. */
+    fun withAllFolders(): PlayMode = if (allFolders) this else if (repeats) ALL_REPEAT else ALL_ONCE
+
     companion object {
         val DEFAULT = FOLDER_ONCE
         fun of(id: String): PlayMode = entries.firstOrNull { it.id == id } ?: DEFAULT
