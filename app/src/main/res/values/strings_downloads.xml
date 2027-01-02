@@ -93,6 +93,11 @@
         <item quantity="one">%1$s without lyrics</item>
         <item quantity="other">%1$s without lyrics</item>
     </plurals>
+    <!-- A sync found them for songs that were in the folder already. %1$s is the number of songs -->
+    <plurals name="songs_new_lyrics">
+        <item quantity="one">new lyrics for %1$s</item>
+        <item quantity="other">new lyrics for %1$s</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="one">couldn\'t get lyrics for %1$s</item>
         <item quantity="other">couldn\'t get lyrics for %1$s</item>

@@ -113,6 +113,7 @@ class DeletedSongsTest {
         val done = PlaylistSync.Outcome.UpToDate(UiText.Plain("Up to date"))
         assertEquals("Up to date", PlaylistSync.line(done, 0, 0).english())
         assertEquals("Up to date · 5 deleted", PlaylistSync.line(done, 0, 5).english())
+        assertEquals("Up to date · 5 deleted · new lyrics for 3", PlaylistSync.line(done, 0, 5, 3).english())
         assertEquals("2 new songs · 3 already in the folder · 1 deleted", PlaylistSync.line(PlaylistSync.Outcome.Synced(UiText.Plain("2 new songs")), 3, 1).english())
     }
 }

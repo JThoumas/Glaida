@@ -79,6 +79,9 @@
     <plurals name="songs_without_lyrics">
         <item quantity="other">%1$s 首沒有歌詞</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="other">%1$s 首新增歌詞</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="other">無法取得 %1$s 首的歌詞</item>
     </plurals>

@@ -89,6 +89,8 @@
     <string name="add_tags">Aggiungi titolo, artista e album al file</string>
     <string name="get_lyrics">Scarica i testi per l\'audio</string>
     <string name="get_lyrics_text">Cerca ogni brano su lrclib.net</string>
+    <string name="sync_missing_lyrics">Scarica i testi mancanti durante la sincronizzazione</string>
+    <string name="sync_missing_lyrics_text">Cerca anche i brani già nella cartella</string>
 
     <!-- Format and quality -->
     <string name="video_priority">Priorità per i video</string>

@@ -87,6 +87,8 @@
     <string name="add_tags">ファイルにタイトル、アーティスト、アルバムを追加</string>
     <string name="get_lyrics">オーディオの歌詞を取得</string>
     <string name="get_lyrics_text">各曲を lrclib.net で検索します</string>
+    <string name="sync_missing_lyrics">同期時に不足している歌詞を取得</string>
+    <string name="sync_missing_lyrics_text">すでにフォルダにある曲も検索します</string>
 
     <!-- Format and quality -->
     <string name="video_priority">動画の優先事項</string>

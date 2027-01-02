@@ -88,6 +88,10 @@
         <item quantity="one">%1$s şarkının sözleri yok</item>
         <item quantity="other">%1$s şarkının sözleri yok</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="one">%1$s şarkıya söz eklendi</item>
+        <item quantity="other">%1$s şarkıya söz eklendi</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="one">%1$s şarkının sözleri alınamadı</item>
         <item quantity="other">%1$s şarkının sözleri alınamadı</item>

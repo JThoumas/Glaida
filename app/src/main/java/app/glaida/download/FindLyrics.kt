@@ -3,7 +3,9 @@ package app.glaida.download
 import app.glaida.R
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
+import app.glaida.data.MediaFiles
 import app.glaida.data.UiText
+import app.glaida.data.db.LinkedSong
 import app.glaida.download.RecentLyrics.Lookup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -56,13 +58,38 @@ internal suspend fun hasLyrics(
     song: LrcLib.Song, search: suspend (String) -> Answer = LrcLib::search, recent: RecentLyrics = RecentLyrics.shared,
 ): LyricsResult = findLyrics(listOf(song), { it }, search, recent = recent).results.getValue(song)
 
-/** What a download says about the lyrics of its songs at its end, or null if all of them have some. */
-internal fun lyricsText(songs: Collection<LyricsResult>): UiText? {
+/**
+ * The files of the [songs] of a playlist among [files] that have no lyrics. Not those with the paths in [done], in lowercase, which
+ * the sync has just looked up. That's checked first, because [hasLyrics] has to read the file.
+ */
+internal suspend fun withoutLyrics(songs: List<LinkedSong>, files: List<File>, done: Set<String>, hasLyrics: suspend (File) -> Boolean): List<File> {
+    val names = songs.mapTo(hashSetOf()) { it.name }
+    return files.filter { it.name in names && MediaFiles.isMedia(it.name) && !MediaFiles.isVideo(it.name) }
+        .filter { it.path.lowercase() !in done }
+        // One that can't be read can't get any either.
+        .filter { try { !hasLyrics(it) } catch (e: CancellationException) { throw e } catch (_: Exception) { false } }
+}
+
+/**
+ * The [found] lyrics without those for files that are about another song by now, because their tags were edited during the lookup.
+ * [asked] is what was looked up for a file, and [about] what it's about now.
+ */
+internal suspend fun stillFor(found: Map<File, String>, asked: Map<File, LrcLib.Song>, about: suspend (File) -> LrcLib.Song): Map<File, String> =
+    found.filter { (file, _) ->
+        val before = asked[file] ?: return@filter true
+        try { about(file) == before } catch (e: CancellationException) { throw e } catch (_: Exception) { true }
+    }
+
+/** How many songs of a playlist the files with these [paths] are. A copy in another folder of the playlist has the same name. */
+internal fun countSongs(paths: Collection<String>): Int = paths.distinctBy { File(it).name }.size
+
+/** What a download says about the lyrics of its songs at its end, or null if all have some. A [sync] has more songs than these. */
+internal fun lyricsText(songs: Collection<LyricsResult>, sync: Boolean = false): UiText? {
     val without = songs.count { it == LyricsResult.None }
     val failed = songs.count { it == LyricsResult.Failed }
     return when {
         without + failed == 0 -> null
-        songs.size == 1 -> UiText(if (failed > 0) R.string.lyrics_failed else R.string.lyrics_none)
+        songs.size == 1 && !sync -> UiText(if (failed > 0) R.string.lyrics_failed else R.string.lyrics_none)
         else -> UiText.joined(
             UiText.count(R.plurals.songs_without_lyrics, without).takeIf { without > 0 },
             UiText.count(R.plurals.songs_lyrics_failed, failed).takeIf { failed > 0 },
@@ -73,6 +100,24 @@ internal fun lyricsText(songs: Collection<LyricsResult>): UiText? {
 /** With their files among the [songs] that lyrics are looked for. [paths] are the files that yt-dlp told, by archive key. */
 internal fun List<TaskItem>.withFiles(paths: Map<String, String>, songs: Set<String>): List<TaskItem> =
     if (songs.isEmpty()) this else map { it.copy(file = paths[it.key]?.takeIf(songs::contains)) }
+
+/**
+ * The songs that a sync shows, with the ones in [files], which were there before, in the order of the playlist. [songs] has the key
+ * of each file, and [entries] is the playlist. A song that's in the list already isn't added again.
+ */
+internal fun List<TaskItem>.withExisting(files: List<String>, songs: List<LinkedSong>, entries: List<PlaylistEntry>): List<TaskItem> {
+    val keys = songs.associate { it.name to it.key }
+    val byKey = entries.associateBy { it.archiveKey }
+    return files.fold(this) { items, path ->
+        val name = File(path).name
+        val key = keys[name]
+        val at = if (key == null) -1 else items.indexOfFirst { it.key == key && it.file == null }
+        if (at >= 0) return@fold items.mapIndexed { i, item -> if (i == at) item.copy(file = path) else item }
+        val entry = key?.let(byKey::get)
+        val title = entry?.takeUnless { it.isUntitled }?.title ?: MediaFiles.baseName(name)
+        items + TaskItem(entry?.index ?: Int.MAX_VALUE, title, key, ItemStatus.There, UiText(R.string.already_in_this_folder), path)
+    }.sortedBy { it.index }
+}
 
 /**
  * This download after its songs were looked up. [found] is what came of them, by their key in [TaskState.lyrics], and the files in

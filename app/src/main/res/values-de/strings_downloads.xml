@@ -84,6 +84,10 @@
         <item quantity="one">%1$s ohne Songtext</item>
         <item quantity="other">%1$s ohne Songtext</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="one">neuer Songtext für %1$s</item>
+        <item quantity="other">neue Songtexte für %1$s</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="one">Songtext für %1$s konnte nicht geladen werden</item>
         <item quantity="other">Songtexte für %1$s konnten nicht geladen werden</item>

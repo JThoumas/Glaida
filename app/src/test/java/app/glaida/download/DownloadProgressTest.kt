@@ -197,7 +197,7 @@ class DownloadProgressTest {
         t.feed(started("a", mb, index = 1, count = 2))
         t.saved(isNew = false)
         t.finish()
-        assertEquals(listOf(ItemStatus.Skipped, ItemStatus.Skipped), t.view().items.map { it.status })
+        assertEquals(listOf(ItemStatus.There, ItemStatus.Skipped), t.view().items.map { it.status })
         assertEquals("Already in this folder", t.view().items[0].reason?.english())
     }
 

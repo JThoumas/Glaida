@@ -92,6 +92,11 @@
         <item quantity="many">%1$s sans paroles</item>
         <item quantity="other">%1$s sans paroles</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="one">nouvelles paroles pour %1$s</item>
+        <item quantity="many">nouvelles paroles pour %1$s</item>
+        <item quantity="other">nouvelles paroles pour %1$s</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="one">impossible de récupérer les paroles pour %1$s</item>
         <item quantity="many">impossible de récupérer les paroles pour %1$s</item>

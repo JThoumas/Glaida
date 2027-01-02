@@ -103,6 +103,12 @@
         <item quantity="many">%1$s без текста</item>
         <item quantity="other">%1$s без текста</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="one">новые тексты для %1$s песни</item>
+        <item quantity="few">новые тексты для %1$s песен</item>
+        <item quantity="many">новые тексты для %1$s песен</item>
+        <item quantity="other">новые тексты для %1$s песни</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="one">не удалось получить текст для %1$s песни</item>
         <item quantity="few">не удалось получить тексты для %1$s песен</item>

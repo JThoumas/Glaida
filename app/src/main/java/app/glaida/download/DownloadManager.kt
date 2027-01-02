@@ -72,6 +72,8 @@ class DownloadManager(
     /** The jobs that use the archive of a linked playlist, by its id. A canceled one uses it until it has stopped. */
     private val syncJobs = ConcurrentHashMap<Long, List<Job>>()
 
+    private val noLyrics = NoLyrics(Files.noLyrics(ctx))
+
     private val _tasks = MutableStateFlow<List<TaskState>>(emptyList())
     val tasks: StateFlow<List<TaskState>> = _tasks
 
@@ -372,18 +374,19 @@ class DownloadManager(
     ) {
         val inFolder = filesFor(info, o)
         val songs = songs(info, link, inFolder, names)
-        if (result is PlaylistSync.Outcome.Failed) {
-            // One song that never works must not keep the others from their order.
-            db.playlists().setSongs(link.id, songs)
-            throw UiException(result.text)
-        }
-        val deleted = deleted(info, o, link, inFolder).size
-        db.playlists().setSynced(link.id, info.title, System.currentTimeMillis(), songs)
+        val failed = result is PlaylistSync.Outcome.Failed
+        // One song that never works must not keep the others from their order, or from their lyrics.
+        if (failed) db.playlists().setSongs(link.id, songs)
+        val deleted = if (failed) 0 else deleted(info, o, link, inFolder).size
+        // Before the lyrics, because those can take minutes, and the playlist is synced without them.
+        if (!failed) db.playlists().setSynced(link.id, info.title, System.currentTimeMillis(), songs)
+        val newLyrics = getMissingLyrics(task.id, o, info, songs, inFolder)
+        if (failed) throw UiException(result.text)
         end(task.id) {
             it.copy(
                 status = if (result is PlaylistSync.Outcome.UpToDate) TaskStatus.Skipped else TaskStatus.Done,
                 title = info.title, progress = 100f,
-                line = PlaylistSync.line(result, task.existing, deleted),
+                line = PlaylistSync.line(result, task.existing, deleted, newLyrics),
             )
         }
     }
@@ -681,34 +684,81 @@ class DownloadManager(
         }
         currentCoroutineContext().ensureActive()
         patch(id) { it.copy(lyrics = before, items = it.items.withFiles(paths, before.keys)) }
+        lookUpLyrics(app, id, songs, before.filterValues { it.result == null }.keys.toList())
+    }
+
+    /**
+     * Adds lyrics to the [songs] of a linked playlist that are [inFolder] without any, if that's turned on in Settings. Returns how
+     * many got some. Those that were downloaded just now were looked up already, if [o] asks for it. The card lists the ones that
+     * still have none, also those that LRCLIB isn't asked for again yet.
+     */
+    private suspend fun getMissingLyrics(id: String, o: DownloadOptions, info: MediaInfo, songs: List<LinkedSong>, inFolder: List<File>): Int {
+        if (!o.isAudio || !settings.snapshot()[P.syncMissingLyrics]) return 0
+        val app = ctx.applicationContext as? GlaidaApp ?: return 0
+        val done = _tasks.value.firstOrNull { it.id == id }?.lyrics.orEmpty().values.flatMapTo(hashSetOf()) { l -> l.files.keys.map { it.lowercase() } }
+        val without = withoutLyrics(songs, inFolder, done) { Lyrics.load(it) != null }
+        currentCoroutineContext().ensureActive()
+        if (without.isEmpty()) return 0
+        val none = noLyrics.keys()
+        val (known, new) = without.partition { FileInfo.key(it) in none }
+        patch(id) { t ->
+            t.copy(lyrics = t.lyrics + known.associate { it.path to SongLyrics(mapOf(it.path to LyricsResult.None)) } + new.associate { it.path to SongLyrics(mapOf(it.path to null)) })
+        }
+        val open = new.associate { it.path to listOf(it) }
+        val got = if (open.isEmpty()) 0 else countSongs(lookUpLyrics(app, id, open, open.keys.toList()))
+        patch(id) { t -> t.copy(items = t.items.withExisting(without.map { it.path }.filter { t.lyrics[it]?.without != null }, songs, info.entries)) }
+        return got
+    }
+
+    /**
+     * Looks up the lyrics of the [open] ones of these [songs], which the download with this [id] knows already, and saves them.
+     * Returns those that got some.
+     */
+    private suspend fun lookUpLyrics(app: GlaidaApp, id: String, songs: Map<String, List<File>>, open: List<String>): List<String> {
         // Where they are now. A retry that was asked for after a cancel has emptied the list.
         fun now(song: String): List<File> =
             _tasks.value.firstOrNull { it.id == id }?.lyrics?.ifEmpty { null }?.let { l -> l[song]?.files?.keys.orEmpty().map(::File) } ?: songs.getValue(song)
         try {
-            val open = before.filterValues { it.result == null }.keys.toList()
             val texts = linkedMapOf<String, String>()
+            // From before the lookup, because the songs can be edited, moved or downloaded again during it.
+            val asked = hashMapOf<File, LrcLib.Song>()
+            val keys = hashMapOf<String, List<String>>()
+            val none = mutableListOf<String>()
             var unsaved = emptySet<File>()
+            suspend fun about(song: String): LrcLib.Song {
+                val files = now(song)
+                keys[song] = files.map(FileInfo::key)
+                return LrcLib.song(ctx, files.first()).also { asked[files.first()] = it }
+            }
             val found = try {
-                findLyrics(open, { LrcLib.song(ctx, now(it).first()) }, LrcLib::search, texts, recent = RecentLyrics.shared) { n ->
+                findLyrics(open, ::about, LrcLib::search, texts, { song, r -> if (r == LyricsResult.None) none += keys[song].orEmpty() }, RecentLyrics.shared) { n ->
                     val line = if (open.size > 1) UiText(R.string.looking_for_lyrics_place, n, open.size) else UiText(R.string.looking_for_lyrics)
                     patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
                 }
             } finally {
+                noLyrics.add(none)
                 // Also when it's canceled, because the songs are there and aren't looked up again.
                 if (texts.isNotEmpty()) {
-                    unsaved = withContext(NonCancellable) { app.addLyrics(texts.flatMap { (song, text) -> now(song).map { it to text } }.toMap()) }
+                    unsaved = withContext(NonCancellable) {
+                        val all = texts.flatMap { (song, text) -> now(song).map { it to text } }.toMap()
+                        val right = stillFor(all, asked) { LrcLib.song(ctx, it) }
+                        app.addLyrics(right) + (all.keys - right.keys)
+                    }
                     // The download doesn't wait for the copies from earlier.
                     val done = texts.keys.mapNotNull { now(it).firstOrNull() }
                     app.appScope.launch { app.addToCopies(done) }
                 }
             }
             patch(id) { it.withResults(found.results, unsaved.mapTo(hashSetOf()) { f -> f.path }) }
+            // Not one that was deleted in the meantime.
+            return texts.keys.filter { song -> now(song).any { it.exists() && it !in unsaved } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w("DownloadManager", "Lyrics", e)
             // Those that got theirs before it went wrong are known already.
             patch(id) { it.withResults(emptyMap()) }
+            return emptyList()
         }
     }
 

@@ -87,6 +87,8 @@
     <string name="add_tags">Tambahkan judul, artis, dan album ke file</string>
     <string name="get_lyrics">Ambil lirik untuk audio</string>
     <string name="get_lyrics_text">Mencari setiap lagu di lrclib.net</string>
+    <string name="sync_missing_lyrics">Ambil lirik yang belum ada saat sinkronisasi</string>
+    <string name="sync_missing_lyrics_text">Juga mencari lagu yang sudah ada di folder</string>
 
     <!-- Format and quality -->
     <string name="video_priority">Prioritas video</string>

@@ -98,12 +98,14 @@ object PlaylistSync {
     }
 
     /**
-     * What a sync says at the end. [existing] songs were there before the first one, and [deleted] ones aren't there any more.
+     * What a sync says at the end. [existing] songs were there before the first one, [deleted] ones aren't there any more, and
+     * [newLyrics] is how many that were there got lyrics.
      */
-    fun line(result: Outcome, existing: Int, deleted: Int): UiText = UiText.joined(
+    fun line(result: Outcome, existing: Int, deleted: Int, newLyrics: Int = 0): UiText = UiText.joined(
         result.text,
         existing.takeIf { it > 0 }?.let { UiText.count(R.plurals.songs_already_in_folder, it) },
         deleted.takeIf { it > 0 }?.let { UiText.count(R.plurals.songs_deleted, it) },
+        newLyrics.takeIf { it > 0 }?.let { UiText.count(R.plurals.songs_new_lyrics, it) },
     ) ?: result.text
 
     /** The playlist itself marks it as private or deleted. */

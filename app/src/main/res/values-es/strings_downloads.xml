@@ -92,6 +92,11 @@
         <item quantity="many">%1$s sin letra</item>
         <item quantity="other">%1$s sin letra</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="one">letra nueva para %1$s</item>
+        <item quantity="many">letra nueva para %1$s</item>
+        <item quantity="other">letra nueva para %1$s</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="one">no se pudo obtener la letra de %1$s</item>
         <item quantity="many">no se pudo obtener la letra de %1$s</item>

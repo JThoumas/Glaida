@@ -80,6 +80,9 @@
     <plurals name="songs_without_lyrics">
         <item quantity="other">%1$s 件は歌詞なし</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="other">%1$s 件に歌詞を追加</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="other">%1$s 件の歌詞を取得できませんでした</item>
     </plurals>
