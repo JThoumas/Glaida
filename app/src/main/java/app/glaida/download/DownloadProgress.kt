@@ -220,7 +220,7 @@ internal class ProgressTracker(items: List<TaskItem>, private val isVideo: Boole
     fun saved(isNew: Boolean) {
         if (current < 0) return
         if (isNew) loaded++
-        end(current, if (isNew) ItemStatus.Done else ItemStatus.Skipped, if (isNew) null else UiText(R.string.already_in_this_folder))
+        end(current, if (isNew) ItemStatus.Done else ItemStatus.There, if (isNew) null else UiText(R.string.already_in_this_folder))
     }
 
     /** An error line of yt-dlp, such as "ERROR: [youtube] BaW_jenozKc: Private video". */

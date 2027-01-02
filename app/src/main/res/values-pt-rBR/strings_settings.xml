@@ -85,6 +85,8 @@
     <string name="add_tags">Adicionar título, artista e álbum ao arquivo</string>
     <string name="get_lyrics">Buscar a letra para áudio</string>
     <string name="get_lyrics_text">Procura cada música em lrclib.net</string>
+    <string name="sync_missing_lyrics">Buscar as letras que faltam ao sincronizar</string>
+    <string name="sync_missing_lyrics_text">Procura também as músicas que já estão na pasta</string>
 
     <string name="video_priority">Prioridade do vídeo</string>
     <string name="priority_compatibility">Compatibilidade (MP4, H.264)</string>

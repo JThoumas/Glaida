@@ -88,6 +88,8 @@
     <string name="add_tags">Başlığı, sanatçıyı ve albümü dosyaya ekle</string>
     <string name="get_lyrics">Ses dosyaları için şarkı sözlerini al</string>
     <string name="get_lyrics_text">Her şarkıyı lrclib.net sitesinde arar</string>
+    <string name="sync_missing_lyrics">Senkronize ederken eksik şarkı sözlerini al</string>
+    <string name="sync_missing_lyrics_text">Zaten klasörde olan şarkıları da arar</string>
 
     <!-- Format and quality -->
     <string name="video_priority">Video önceliği</string>

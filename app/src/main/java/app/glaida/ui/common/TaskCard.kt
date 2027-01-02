@@ -135,7 +135,6 @@ fun TaskCard(t: TaskState, onOpen: (() -> Unit)? = null) {
             when (t.status) {
                 TaskStatus.Failed -> StatusIcon(Icons.Rounded.ErrorOutline, null, MaterialTheme.colorScheme.error)
                 TaskStatus.Done -> StatusIcon(Icons.Rounded.CheckCircle, null, MaterialTheme.colorScheme.primary)
-                TaskStatus.Skipped -> StatusIcon(Icons.Rounded.SkipNext, null, MaterialTheme.colorScheme.tertiary)
                 else -> Unit
             }
             Text(
@@ -209,6 +208,8 @@ private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsRes
                 Modifier.size(18.dp).semantics { contentDescription = downloading }, strokeWidth = 2.dp,
             )
             ItemStatus.Done -> StatusIcon(Icons.Rounded.CheckCircle, stringResource(R.string.saved), MaterialTheme.colorScheme.primary)
+            // The reason below the title says it.
+            ItemStatus.There -> StatusIcon(Icons.Rounded.CheckCircle, null, quiet)
             ItemStatus.Skipped -> StatusIcon(Icons.Rounded.SkipNext, stringResource(R.string.item_skipped), quiet)
             ItemStatus.Unavailable -> StatusIcon(Icons.Rounded.CloudOff, stringResource(R.string.item_unavailable), quiet)
             ItemStatus.Failed -> StatusIcon(Icons.Rounded.ErrorOutline, stringResource(R.string.item_failed), MaterialTheme.colorScheme.error)
@@ -216,7 +217,7 @@ private fun ItemRow(item: TaskItem, song: SongLyrics?, onAdd: (String, LyricsRes
         Column(Modifier.weight(1f)) {
             Text(
                 item.shownTitle.string(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
-                color = if (item.status == ItemStatus.Skipped || item.status == ItemStatus.Unavailable) quiet else MaterialTheme.colorScheme.onSurface,
+                color = if (item.status == ItemStatus.There || item.status == ItemStatus.Skipped || item.status == ItemStatus.Unavailable) quiet else MaterialTheme.colorScheme.onSurface,
             )
             item.reason?.let {
                 Text(

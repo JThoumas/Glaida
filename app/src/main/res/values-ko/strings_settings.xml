@@ -87,6 +87,8 @@
     <string name="add_tags">파일에 제목, 아티스트, 앨범 추가</string>
     <string name="get_lyrics">오디오 가사 가져오기</string>
     <string name="get_lyrics_text">곡마다 lrclib.net에서 조회해요</string>
+    <string name="sync_missing_lyrics">동기화할 때 없는 가사 가져오기</string>
+    <string name="sync_missing_lyrics_text">폴더에 이미 있는 곡도 조회해요</string>
 
     <!-- Format and quality -->
     <string name="video_priority">동영상 우선순위</string>

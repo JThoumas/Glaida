@@ -80,6 +80,9 @@
     <plurals name="songs_without_lyrics">
         <item quantity="other">%1$s 首没有歌词</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="other">%1$s 首新增歌词</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="other">%1$s 首无法获取歌词</item>
     </plurals>

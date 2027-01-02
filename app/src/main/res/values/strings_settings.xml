@@ -90,6 +90,8 @@
     <string name="add_tags">Add title, artist and album to file</string>
     <string name="get_lyrics">Get lyrics for audio</string>
     <string name="get_lyrics_text">Looks up each song on lrclib.net</string>
+    <string name="sync_missing_lyrics">Get missing lyrics when syncing</string>
+    <string name="sync_missing_lyrics_text">Also looks up songs that are already in the folder</string>
 
     <!-- Format and quality -->
     <string name="video_priority">Video priority</string>

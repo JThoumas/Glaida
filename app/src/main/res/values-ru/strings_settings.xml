@@ -90,6 +90,8 @@
     <string name="add_tags">Добавлять в файл название, исполнителя и альбом</string>
     <string name="get_lyrics">Скачивать тексты песен для аудио</string>
     <string name="get_lyrics_text">Ищет каждую песню на lrclib.net</string>
+    <string name="sync_missing_lyrics">Скачивать недостающие тексты при синхронизации</string>
+    <string name="sync_missing_lyrics_text">Ищет и песни, которые уже есть в папке</string>
 
     <!-- Format and quality -->
     <string name="video_priority">Приоритет для видео</string>

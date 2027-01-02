@@ -86,6 +86,8 @@
     <string name="add_tags">将标题、艺术家和专辑添加到文件</string>
     <string name="get_lyrics">获取音频的歌词</string>
     <string name="get_lyrics_text">在 lrclib.net 上查找每首歌曲</string>
+    <string name="sync_missing_lyrics">同步时获取缺少的歌词</string>
+    <string name="sync_missing_lyrics_text">也会查找文件夹中已有的歌曲</string>
 
     <!-- Format and quality -->
     <string name="video_priority">视频优先级</string>

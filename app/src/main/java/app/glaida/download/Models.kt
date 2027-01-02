@@ -151,7 +151,10 @@ data class MediaInfo(
 enum class TaskStatus { Queued, Running, Done, Skipped, Failed, Canceled }
 
 enum class ItemStatus {
-    Waiting, Downloading, Done, Skipped, Unavailable, Failed;
+    Waiting, Downloading, Done,
+    /** The folder had it already. */
+    There,
+    Skipped, Unavailable, Failed;
 
     /** Still to come. */
     val open get() = this == Waiting || this == Downloading

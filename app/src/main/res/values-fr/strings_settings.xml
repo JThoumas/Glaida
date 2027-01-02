@@ -85,6 +85,8 @@
     <string name="add_tags">Ajouter le titre, l’artiste et l’album au fichier</string>
     <string name="get_lyrics">Récupérer les paroles pour l’audio</string>
     <string name="get_lyrics_text">Recherche chaque morceau sur lrclib.net</string>
+    <string name="sync_missing_lyrics">Récupérer les paroles manquantes à la synchronisation</string>
+    <string name="sync_missing_lyrics_text">Recherche aussi les morceaux déjà dans le dossier</string>
 
     <string name="video_priority">Priorité pour les vidéos</string>
     <string name="priority_compatibility">Compatibilité (MP4, H.264)</string>

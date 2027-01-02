@@ -61,6 +61,7 @@ object P {
     val cropArtwork = bool("crop_artwork", true)
     val embedMetadata = bool("embed_metadata", true)
     val getLyrics = bool("get_lyrics", false)                // only for audio
+    val syncMissingLyrics = bool("sync_missing_lyrics", false)
 
     // Format
     val videoPreference = str("video_preference", "compat")  // compat | quality

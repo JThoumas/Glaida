@@ -84,6 +84,8 @@
     <string name="add_tags">Titel, Interpret und Album in die Datei einfügen</string>
     <string name="get_lyrics">Songtexte für Audio laden</string>
     <string name="get_lyrics_text">Sucht jeden Song auf lrclib.net</string>
+    <string name="sync_missing_lyrics">Fehlende Songtexte beim Synchronisieren laden</string>
+    <string name="sync_missing_lyrics_text">Sucht auch Songs, die schon im Ordner sind</string>
 
     <string name="video_priority">Vorrang bei Videos</string>
     <string name="priority_compatibility">Kompatibilität (MP4, H.264)</string>

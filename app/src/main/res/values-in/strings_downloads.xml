@@ -80,6 +80,9 @@
     <plurals name="songs_without_lyrics">
         <item quantity="other">%1$s tanpa lirik</item>
     </plurals>
+    <plurals name="songs_new_lyrics">
+        <item quantity="other">lirik baru untuk %1$s lagu</item>
+    </plurals>
     <plurals name="songs_lyrics_failed">
         <item quantity="other">tidak dapat mengambil lirik untuk %1$s lagu</item>
     </plurals>

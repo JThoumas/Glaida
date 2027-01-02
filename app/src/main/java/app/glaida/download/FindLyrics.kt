@@ -3,7 +3,9 @@ package app.glaida.download
 import app.glaida.R
 import app.glaida.data.LrcLib
 import app.glaida.data.LrcLib.Answer
+import app.glaida.data.MediaFiles
 import app.glaida.data.UiText
+import app.glaida.data.db.LinkedSong
 import app.glaida.download.RecentLyrics.Lookup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -55,6 +57,20 @@ internal suspend fun <T> findLyrics(
 internal suspend fun hasLyrics(
     song: LrcLib.Song, search: suspend (String) -> Answer = LrcLib::search, recent: RecentLyrics = RecentLyrics.shared,
 ): LyricsResult = findLyrics(listOf(song), { it }, search, recent = recent).results.getValue(song)
+
+/**
+ * The files of the [songs] of a playlist among [files] that a sync has to look up lyrics for. Not those with the paths in [done], in
+ * lowercase, or the keys in [none], which LRCLIB has none for. That's checked first, because [hasLyrics] has to read the file.
+ */
+internal suspend fun withoutLyrics(
+    songs: List<LinkedSong>, files: List<File>, done: Set<String>, none: Set<String>, key: (File) -> String, hasLyrics: suspend (File) -> Boolean,
+): List<File> {
+    val names = songs.mapTo(hashSetOf()) { it.name }
+    return files.filter { it.name in names && MediaFiles.isMedia(it.name) && !MediaFiles.isVideo(it.name) }
+        .filter { it.path.lowercase() !in done && key(it) !in none }
+        // One that can't be read can't get any either.
+        .filter { try { !hasLyrics(it) } catch (e: CancellationException) { throw e } catch (_: Exception) { false } }
+}
 
 /** What a download says about the lyrics of its songs at its end, or null if all of them have some. */
 internal fun lyricsText(songs: Collection<LyricsResult>): UiText? {

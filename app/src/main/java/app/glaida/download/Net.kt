@@ -14,6 +14,8 @@ object Files {
     fun archiveFile(ctx: Context) = File(ctx.filesDir, "download_archive.txt")
     /** What a linked playlist has already downloaded, separate from the global archive. */
     fun playlistArchive(ctx: Context, id: Long) = File(File(ctx.filesDir, "playlists").also { it.mkdirs() }, "$id.txt")
+    /** See [NoLyrics]. */
+    fun noLyrics(ctx: Context) = File(ctx.filesDir, "no_lyrics.txt")
     fun tempDir(ctx: Context) = File(ctx.cacheDir, "ytdl-tmp").also { it.mkdirs() }
 }
 

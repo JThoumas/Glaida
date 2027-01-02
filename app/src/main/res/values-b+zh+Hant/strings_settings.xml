@@ -87,6 +87,8 @@
     <string name="add_tags">將標題、演出者和專輯加入檔案</string>
     <string name="get_lyrics">取得音訊的歌詞</string>
     <string name="get_lyrics_text">在 lrclib.net 上查詢每首歌曲</string>
+    <string name="sync_missing_lyrics">同步時取得缺少的歌詞</string>
+    <string name="sync_missing_lyrics_text">也會查詢資料夾中已有的歌曲</string>
 
     <!-- Format and quality -->
     <string name="video_priority">影片優先考量</string>

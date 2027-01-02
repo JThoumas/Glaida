@@ -214,6 +214,7 @@ private fun GeneralPage() {
         SwitchRow(stringResource(R.string.square_covers), P.cropArtwork)
         SwitchRow(stringResource(R.string.add_tags), P.embedMetadata)
         SwitchRow(stringResource(R.string.get_lyrics), P.getLyrics, stringResource(R.string.get_lyrics_text))
+        SwitchRow(stringResource(R.string.sync_missing_lyrics), P.syncMissingLyrics, stringResource(R.string.sync_missing_lyrics_text))
     }
     if (showArchive) {
         val n = remembered ?: 0

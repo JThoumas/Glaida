@@ -6,6 +6,7 @@ import app.glaida.data.LrcLib.Found
 import app.glaida.data.LrcLib.Song
 import app.glaida.data.Lyrics
 import app.glaida.data.UiText
+import app.glaida.data.db.LinkedSong
 import app.glaida.data.english
 import app.glaida.download.LyricsResult.Failed
 import app.glaida.download.LyricsResult.None
@@ -22,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -49,6 +51,22 @@ class FindLyricsTest {
         val all = Answer.Results(listOf(found("Paper Boats"), found("Harbor", sec = 230)))
         assertEquals(listOf(Saved, None), listOf(song("Paper Boats"), song("Harbor")).map { hasLyrics(it, { all }, RecentLyrics()) })
         assertEquals(Failed, hasLyrics(song("Paper Boats"), { Answer.Failed(UiText.Plain("No")) }, RecentLyrics()))
+    }
+
+    @Test fun `a sync looks up the playlist's songs that have no lyrics`() = runTest {
+        val read = mutableListOf<String>()
+        suspend fun open(done: Set<String> = emptySet(), none: Set<String> = emptySet()) = withoutLyrics(
+            listOf("Harbor.m4a", "Tides.m4a", "Broken.m4a", "Film.mp4", "Gone.m4a").map { LinkedSong("youtube $it", it) },
+            listOf("Harbor.m4a", "Tides.m4a", "Broken.m4a", "Film.mp4", "Own song.m4a").map { File("/Music/$it") }, done, none, { it.name },
+        ) { read += it.name; if (it.name == "Broken.m4a") error("Can't read") else it.name == "Tides.m4a" }.map { it.name }
+
+        assertEquals(listOf("Harbor.m4a"), open())
+        assertEquals(listOf("Harbor.m4a", "Tides.m4a", "Broken.m4a"), read)
+        read.clear()
+        // Looked up a moment ago, or not long ago without a result.
+        assertEquals(emptyList<String>(), open(done = setOf("/music/harbor.m4a")))
+        assertEquals(emptyList<String>(), open(none = setOf("Harbor.m4a")))
+        assertEquals(false, "Harbor.m4a" in read)
     }
 
     @Test fun `stops after two failures in a row`() = runTest {
