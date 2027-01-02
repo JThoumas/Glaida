@@ -99,7 +99,7 @@ class DeletedDownloadTest {
         assertEquals("Saved", one.said?.english())
         assertEquals("/m/A.m4a", one.ownLyrics?.without)
         // A sync shows no icon, also with only one new song.
-        assertEquals("Saved · no lyrics found", one.copy(playlistId = 1).said?.english())
+        assertEquals("Saved · 1 without lyrics", one.copy(playlistId = 1).said?.english())
     }
 
     private val copied = task("copied", TaskStatus.Done, "/m/A.m4a", "/p/A.m4a").copy(
@@ -213,6 +213,12 @@ class DeletedDownloadTest {
 
     @Test fun `a retry doesn't show the lyrics of the first try`() =
         assertEquals(emptyMap<String, SongLyrics>(), song.copy(status = TaskStatus.Canceled, lyrics = mapOf("/m/A.m4a" to lyrics("/m/A.m4a" to LyricsResult.Saved))).restarted().lyrics)
+
+    @Test fun `a sync that is tried again doesn't show songs from the folder as waiting`() {
+        val failed = song.copy(status = TaskStatus.Failed, isPlaylist = true, itemsKnown = true, items = listOf(TaskItem(1, "A", "youtube a", ItemStatus.There)))
+        assertEquals(listOf(ItemStatus.Waiting), failed.restarted().items.map { it.status })
+        assertEquals(emptyList<TaskItem>(), failed.copy(playlistId = 1).restarted().items)
+    }
 
     @Test fun `a video that is there already is found by its name, whatever its ending`() {
         val dir = File(folder.root, "Music").apply { mkdirs() }

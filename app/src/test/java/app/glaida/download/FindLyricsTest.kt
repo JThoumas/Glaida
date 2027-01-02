@@ -55,17 +55,16 @@ class FindLyricsTest {
 
     @Test fun `a sync looks up the playlist's songs that have no lyrics`() = runTest {
         val read = mutableListOf<String>()
-        suspend fun open(done: Set<String> = emptySet(), none: Set<String> = emptySet()) = withoutLyrics(
+        suspend fun open(done: Set<String> = emptySet()) = withoutLyrics(
             listOf("Harbor.m4a", "Tides.m4a", "Broken.m4a", "Film.mp4", "Gone.m4a").map { LinkedSong("youtube $it", it) },
-            listOf("Harbor.m4a", "Tides.m4a", "Broken.m4a", "Film.mp4", "Own song.m4a").map { File("/Music/$it") }, done, none, { it.name },
+            listOf("Harbor.m4a", "Tides.m4a", "Broken.m4a", "Film.mp4", "Own song.m4a").map { File("/Music/$it") }, done,
         ) { read += it.name; if (it.name == "Broken.m4a") error("Can't read") else it.name == "Tides.m4a" }.map { it.name }
 
         assertEquals(listOf("Harbor.m4a"), open())
         assertEquals(listOf("Harbor.m4a", "Tides.m4a", "Broken.m4a"), read)
         read.clear()
-        // Looked up a moment ago, or not long ago without a result.
+        // Looked up a moment ago.
         assertEquals(emptyList<String>(), open(done = setOf("/music/harbor.m4a")))
-        assertEquals(emptyList<String>(), open(none = setOf("Harbor.m4a")))
         assertEquals(false, "Harbor.m4a" in read)
     }
 
@@ -77,6 +76,20 @@ class FindLyricsTest {
         assertEquals(setOf(same, moved), stillFor(found, asked) { if (it == edited) song("Harbour") else asked.getValue(it) }.keys)
         // One that can't be read any more is for the saving to find out.
         assertEquals(found.keys, stillFor(found, asked) { error("Can't read") }.keys)
+    }
+
+    @Test fun `a sync lists the songs of the folder that have no lyrics`() {
+        fun entry(i: Int, title: String) = PlaylistEntry(i, title, 200, "youtube $i")
+        val entries = listOf(entry(1, "Harbor"), entry(2, "Tides"), entry(3, PlaylistEntry.untitled(3)), entry(4, "Paper Boats"))
+        val songs = listOf("Harbor.m4a", "Tides.m4a", "Lanterns.m4a", "Paper Boats.m4a").mapIndexed { i, name -> LinkedSong("youtube ${i + 1}", name) }
+        // Downloaded just now, one of them without "Get lyrics".
+        val new = listOf(TaskItem(2, "Tides", "youtube 2", ItemStatus.Done), TaskItem(4, "Paper Boats", "youtube 4", ItemStatus.Done, file = "/Music/Paper Boats.m4a"))
+
+        val all = new.withExisting(listOf("/Music/Lanterns.m4a", "/Music/Tides.m4a", "/Music/Harbor.m4a"), songs, entries)
+        assertEquals(listOf("Harbor", "Tides", "Lanterns", "Paper Boats"), all.map { it.title })
+        assertEquals(listOf(ItemStatus.There, ItemStatus.Done, ItemStatus.There, ItemStatus.Done), all.map { it.status })
+        assertEquals(listOf("Harbor", "Tides", "Lanterns", "Paper Boats").map { "/Music/$it.m4a" }, all.map { it.file })
+        assertEquals(new, new.withExisting(emptyList(), songs, entries))
     }
 
     @Test fun `copies of a song count as one with new lyrics`() {
@@ -131,6 +144,7 @@ class FindLyricsTest {
         assertNull(text(0, 0, 0))
         assertEquals("no lyrics found", text(0, 1, 0))
         assertEquals("couldn't get lyrics", text(0, 0, 1))
+        assertEquals("1 without lyrics", lyricsText(listOf(None), sync = true)?.english())
         assertEquals("3 without lyrics", text(28, 3, 0))
         assertEquals("3 without lyrics · couldn't get lyrics for 2", text(26, 3, 2))
     }

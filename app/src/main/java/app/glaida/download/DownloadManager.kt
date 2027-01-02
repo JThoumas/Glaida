@@ -380,7 +380,7 @@ class DownloadManager(
         val deleted = if (failed) 0 else deleted(info, o, link, inFolder).size
         // Before the lyrics, because those can take minutes, and the playlist is synced without them.
         if (!failed) db.playlists().setSynced(link.id, info.title, System.currentTimeMillis(), songs)
-        val newLyrics = getMissingLyrics(task.id, o, songs, inFolder)
+        val newLyrics = getMissingLyrics(task.id, o, info, songs, inFolder)
         if (failed) throw UiException(result.text)
         end(task.id) {
             it.copy(
@@ -689,17 +689,25 @@ class DownloadManager(
 
     /**
      * Adds lyrics to the [songs] of a linked playlist that are [inFolder] without any, if that's turned on in Settings. Returns how
-     * many got some. Those that were downloaded just now were looked up already, if [o] asks for it.
+     * many got some. Those that were downloaded just now were looked up already, if [o] asks for it. The card lists the ones that
+     * still have none, also those that LRCLIB isn't asked for again yet.
      */
-    private suspend fun getMissingLyrics(id: String, o: DownloadOptions, songs: List<LinkedSong>, inFolder: List<File>): Int {
+    private suspend fun getMissingLyrics(id: String, o: DownloadOptions, info: MediaInfo, songs: List<LinkedSong>, inFolder: List<File>): Int {
         if (!o.isAudio || !settings.snapshot()[P.syncMissingLyrics]) return 0
         val app = ctx.applicationContext as? GlaidaApp ?: return 0
         val done = _tasks.value.firstOrNull { it.id == id }?.lyrics.orEmpty().values.flatMapTo(hashSetOf()) { l -> l.files.keys.map { it.lowercase() } }
-        val open = withoutLyrics(songs, inFolder, done, noLyrics.keys(), FileInfo::key) { Lyrics.load(it) != null }.associate { it.path to listOf(it) }
+        val without = withoutLyrics(songs, inFolder, done) { Lyrics.load(it) != null }
         currentCoroutineContext().ensureActive()
-        if (open.isEmpty()) return 0
-        patch(id) { it.copy(lyrics = it.lyrics + open.mapValues { (path, _) -> SongLyrics(mapOf(path to null)) }) }
-        return countSongs(lookUpLyrics(app, id, open, open.keys.toList()))
+        if (without.isEmpty()) return 0
+        val none = noLyrics.keys()
+        val (known, new) = without.partition { FileInfo.key(it) in none }
+        patch(id) { t ->
+            t.copy(lyrics = t.lyrics + known.associate { it.path to SongLyrics(mapOf(it.path to LyricsResult.None)) } + new.associate { it.path to SongLyrics(mapOf(it.path to null)) })
+        }
+        val open = new.associate { it.path to listOf(it) }
+        val got = if (open.isEmpty()) 0 else countSongs(lookUpLyrics(app, id, open, open.keys.toList()))
+        patch(id) { t -> t.copy(items = t.items.withExisting(without.map { it.path }.filter { t.lyrics[it]?.without != null }, songs, info.entries)) }
+        return got
     }
 
     /**

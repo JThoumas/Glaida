@@ -234,7 +234,7 @@ data class TaskState(
     val ownLyrics get() = lyrics.values.singleOrNull()?.takeIf { gotThrough && it.result != null && !isPlaylist && playlistId == null }
 
     /** The [line], and how many songs have no lyrics. The card of a single song shows that with an icon instead. */
-    val said get() = UiText.joined(line, if (gotThrough && ownLyrics == null) lyricsText(lyrics.values.mapNotNull { it.result }) else null)
+    val said get() = UiText.joined(line, if (gotThrough && ownLyrics == null) lyricsText(lyrics.values.mapNotNull { it.result }, sync = playlistId != null) else null)
 
     /** The files that its card can delete. Not those that were there before, or that are only a guess after a command. */
     val deletable get() = if (active || options.type == "command") emptyList() else created
@@ -274,9 +274,12 @@ data class TaskState(
     fun saved(files: List<String>, created: List<String>) =
         copy(files = (this.files + files).distinct(), created = (this.created + created).distinct())
 
-    /** The same from the start. What it made stays its own, because the next try finds that already there. */
+    /**
+     * The same from the start. What it made stays its own, because the next try finds that already there. A sync finds out again
+     * which songs are new.
+     */
     fun restarted() = copy(
         status = TaskStatus.Queued, progress = 0f, indeterminate = true, error = null, line = null, files = created, lyrics = emptyMap(),
-        items = if (itemsKnown) items.map(TaskItem::reset) else emptyList(),
+        items = if (itemsKnown && playlistId == null) items.map(TaskItem::reset) else emptyList(),
     )
 }
