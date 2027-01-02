@@ -72,6 +72,19 @@ internal suspend fun withoutLyrics(
         .filter { try { !hasLyrics(it) } catch (e: CancellationException) { throw e } catch (_: Exception) { false } }
 }
 
+/**
+ * The [found] lyrics without those for files that are about another song by now, because their tags were edited during the lookup.
+ * [asked] is what was looked up for a file, and [about] what it's about now.
+ */
+internal suspend fun stillFor(found: Map<File, String>, asked: Map<File, LrcLib.Song>, about: suspend (File) -> LrcLib.Song): Map<File, String> =
+    found.filter { (file, _) ->
+        val before = asked[file] ?: return@filter true
+        try { about(file) == before } catch (e: CancellationException) { throw e } catch (_: Exception) { true }
+    }
+
+/** How many songs of a playlist the files with these [paths] are. A copy in another folder of the playlist has the same name. */
+internal fun countSongs(paths: Collection<String>): Int = paths.distinctBy { File(it).name }.size
+
 /** What a download says about the lyrics of its songs at its end, or null if all of them have some. */
 internal fun lyricsText(songs: Collection<LyricsResult>): UiText? {
     val without = songs.count { it == LyricsResult.None }

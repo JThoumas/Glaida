@@ -699,31 +699,43 @@ class DownloadManager(
         currentCoroutineContext().ensureActive()
         if (open.isEmpty()) return 0
         patch(id) { it.copy(lyrics = it.lyrics + open.mapValues { (path, _) -> SongLyrics(mapOf(path to null)) }) }
-        return lookUpLyrics(app, id, open, open.keys.toList())
+        return countSongs(lookUpLyrics(app, id, open, open.keys.toList()))
     }
 
     /**
      * Looks up the lyrics of the [open] ones of these [songs], which the download with this [id] knows already, and saves them.
-     * Returns how many songs got some.
+     * Returns those that got some.
      */
-    private suspend fun lookUpLyrics(app: GlaidaApp, id: String, songs: Map<String, List<File>>, open: List<String>): Int {
+    private suspend fun lookUpLyrics(app: GlaidaApp, id: String, songs: Map<String, List<File>>, open: List<String>): List<String> {
         // Where they are now. A retry that was asked for after a cancel has emptied the list.
         fun now(song: String): List<File> =
             _tasks.value.firstOrNull { it.id == id }?.lyrics?.ifEmpty { null }?.let { l -> l[song]?.files?.keys.orEmpty().map(::File) } ?: songs.getValue(song)
         try {
             val texts = linkedMapOf<String, String>()
+            // From before the lookup, because the songs can be edited, moved or downloaded again during it.
+            val asked = hashMapOf<File, LrcLib.Song>()
+            val keys = hashMapOf<String, List<String>>()
             val none = mutableListOf<String>()
             var unsaved = emptySet<File>()
+            suspend fun about(song: String): LrcLib.Song {
+                val files = now(song)
+                keys[song] = files.map(FileInfo::key)
+                return LrcLib.song(ctx, files.first()).also { asked[files.first()] = it }
+            }
             val found = try {
-                findLyrics(open, { LrcLib.song(ctx, now(it).first()) }, LrcLib::search, texts, { song, r -> if (r == LyricsResult.None) none += song }, RecentLyrics.shared) { n ->
+                findLyrics(open, ::about, LrcLib::search, texts, { song, r -> if (r == LyricsResult.None) none += keys[song].orEmpty() }, RecentLyrics.shared) { n ->
                     val line = if (open.size > 1) UiText(R.string.looking_for_lyrics_place, n, open.size) else UiText(R.string.looking_for_lyrics)
                     patch(id) { if (it.active) it.copy(line = line, indeterminate = true) else it }
                 }
             } finally {
-                noLyrics.add(none.flatMap { now(it) }.map(FileInfo::key))
+                noLyrics.add(none)
                 // Also when it's canceled, because the songs are there and aren't looked up again.
                 if (texts.isNotEmpty()) {
-                    unsaved = withContext(NonCancellable) { app.addLyrics(texts.flatMap { (song, text) -> now(song).map { it to text } }.toMap()) }
+                    unsaved = withContext(NonCancellable) {
+                        val all = texts.flatMap { (song, text) -> now(song).map { it to text } }.toMap()
+                        val right = stillFor(all, asked) { LrcLib.song(ctx, it) }
+                        app.addLyrics(right) + (all.keys - right.keys)
+                    }
                     // The download doesn't wait for the copies from earlier.
                     val done = texts.keys.mapNotNull { now(it).firstOrNull() }
                     app.appScope.launch { app.addToCopies(done) }
@@ -731,14 +743,14 @@ class DownloadManager(
             }
             patch(id) { it.withResults(found.results, unsaved.mapTo(hashSetOf()) { f -> f.path }) }
             // Not one that was deleted in the meantime.
-            return texts.keys.count { song -> now(song).any { it.exists() && it !in unsaved } }
+            return texts.keys.filter { song -> now(song).any { it.exists() && it !in unsaved } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w("DownloadManager", "Lyrics", e)
             // Those that got theirs before it went wrong are known already.
             patch(id) { it.withResults(emptyMap()) }
-            return 0
+            return emptyList()
         }
     }
 

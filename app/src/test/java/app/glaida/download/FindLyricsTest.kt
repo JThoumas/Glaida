@@ -69,6 +69,20 @@ class FindLyricsTest {
         assertEquals(false, "Harbor.m4a" in read)
     }
 
+    @Test fun `a song that got other tags during the lookup doesn't get the lyrics of the old ones`() = runTest {
+        val (edited, same, moved) = listOf("Edited.m4a", "Same.m4a", "Moved.m4a").map { File("/Music/$it") }
+        val found = listOf(edited, same, moved).associateWith { "words of ${it.name}" }
+        val asked = mapOf(edited to song("Harbor"), same to song("Tides"), File("/Old/Moved.m4a") to song("Paper Boats"))
+
+        assertEquals(setOf(same, moved), stillFor(found, asked) { if (it == edited) song("Harbour") else asked.getValue(it) }.keys)
+        // One that can't be read any more is for the saving to find out.
+        assertEquals(found.keys, stillFor(found, asked) { error("Can't read") }.keys)
+    }
+
+    @Test fun `copies of a song count as one with new lyrics`() {
+        assertEquals(2, countSongs(listOf("/Music/Harbor.m4a", "/Music/Boats/Harbor.m4a", "/Music/Tides.m4a")))
+    }
+
     @Test fun `stops after two failures in a row`() = runTest {
         val songs = listOf("One", "Two", "Three", "Four", "Five").map { song(it) }
         val f = find(*songs.toTypedArray()) { if ("Two" in it) Answer.Results(listOf(found("Two"))) else Answer.Failed(UiText.Plain("No")) }
